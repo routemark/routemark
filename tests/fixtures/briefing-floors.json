@@ -1,0 +1,139 @@
+{
+  "briefing": 1,
+  "org": "northwind",
+  "version": 7,
+  "as_of": "2026-10-17T21:04:11Z",
+  "preferences": [
+    {
+      "kind": "avoid",
+      "provider": "nvidia",
+      "model": "glm-5.3-flash",
+      "reason": "took 8 attempts on the last task",
+      "set_at": "2026-10-17T13:00:00Z",
+      "set_by": "Sam",
+      "scope": {
+        "organisation": true
+      }
+    },
+    {
+      "kind": "prefer",
+      "provider": "ollama-cloud",
+      "model": null,
+      "reason": "on our contract",
+      "set_at": "2026-10-16T09:12:00Z",
+      "set_by": "Sam",
+      "scope": {
+        "project": "billing"
+      }
+    }
+  ],
+  "skill": [
+    {
+      "scope": {
+        "organisation": true
+      },
+      "version": 3,
+      "approved_at": "2026-10-17T13:20:00Z",
+      "approved_by": "Sam",
+      "text": "Before you finish, run `flutter analyze` and fix what it finds.\n\nSplit any task that would touch more than 30 files."
+    }
+  ],
+  "record": [
+    {
+      "kind": {
+        "word": "flutter widget"
+      },
+      "harness": "opencode",
+      "provider": "ollama-cloud",
+      "model": "kimi-k3",
+      "tasks": 4,
+      "merged": 4,
+      "attempts": 9,
+      "attempts_per_merged": 2.25,
+      "merged_first_time": 1,
+      "check_not_passed_most": {
+        "number": 2,
+        "count": 3
+      },
+      "first": "2026-10-08",
+      "last": "2026-10-15"
+    },
+    {
+      "kind": {
+        "hash": "9f2c0a7e1b3d4c5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6"
+      },
+      "harness": "opencode",
+      "provider": "nvidia",
+      "model": "glm-5.3",
+      "tasks": 4,
+      "merged": 4,
+      "attempts": 22,
+      "attempts_per_merged": 5.5,
+      "merged_first_time": 0,
+      "check_not_passed_most": null,
+      "first": "2026-10-09",
+      "last": "2026-10-12"
+    }
+  ],
+  "checks": [
+    {
+      "project": "billing",
+      "first": "2026-10-08",
+      "last": "2026-10-16",
+      "merges": 12,
+      "checks": [
+        {
+          "number": 1,
+          "hidden": false,
+          "merges": 12,
+          "did_not_pass": 1,
+          "could_not_run": 0,
+          "accepted_at_merge": 1
+        },
+        {
+          "number": 3,
+          "hidden": false,
+          "merges": 12,
+          "did_not_pass": 11,
+          "could_not_run": 0,
+          "accepted_at_merge": 11
+        }
+      ]
+    }
+  ],
+  "floors": [
+    {
+      "floor": "waiver",
+      "allow": "nobody",
+      "names": [],
+      "scope": {
+        "organisation": true
+      },
+      "set_at": "2026-10-17T12:00:00Z",
+      "set_by": "Sam"
+    },
+    {
+      "floor": "waiver",
+      "allow": "named",
+      "names": [
+        "Sam",
+        "Lee"
+      ],
+      "scope": {
+        "project": "billing"
+      },
+      "set_at": "2026-10-17T12:05:00Z",
+      "set_by": "Sam"
+    },
+    {
+      "floor": "sandboxed",
+      "allow": null,
+      "names": [],
+      "scope": {
+        "organisation": true
+      },
+      "set_at": "2026-10-17T12:10:00Z",
+      "set_by": "Sam"
+    }
+  ]
+}

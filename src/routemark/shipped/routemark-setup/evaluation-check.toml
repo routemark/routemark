@@ -1,0 +1,10 @@
+# What the evaluation task's result is checked against when it is judged: hand
+# it to `routemark delegate --hidden` beside `evaluation-task.toml`. Each line
+# runs in the judged result and its exit code is a fact in the judgement. The
+# final message is yours to read; no command can check it.
+
+commands = [
+  "test \"$(cat words.txt)\" = \"$(printf 'pear\\napple\\nfig\\ncherry\\nbanana')\"",
+  'test "$(sort words.txt)" = "$(cat sorted.txt)"',
+  'test "$(grep -c . sorted.txt)" = "5"',
+]

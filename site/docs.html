@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Routemark developer docs</title>
+<meta name="description" content="How Routemark works: the private copy, the judged tree, the review, the merge, the sandbox, and every command.">
+<link rel="icon" href="favicon.png">
+<link rel="preload" href="fonts/chivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="name" href="index.html"><img src="logo.png" alt="" width="32" height="32"><span class="label">Routemark</span></a>
+    <nav aria-label="The site">
+      <a class="label far" href="index.html#how">How it works</a>
+      <a class="label far" href="index.html#guarantees">Guarantees</a>
+      <a class="label mid" href="index.html#limits">Limits</a>
+      <a class="label mid" href="https://github.com/routemark/routemark">GitHub</a>
+      <a class="label go" href="index.html#install">Install</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="dark page-head">
+    <div class="wrap">
+      <h1>Developer docs</h1>
+      <p>How Routemark works, for people who check a claim before they trust it. Where this page
+        and the tool disagree, the tool is right: <code>routemark --help</code> is the tool.</p>
+    </div>
+  </section>
+
+  <div class="wrap doc">
+    <nav class="toc" aria-label="On this page">
+      <ol>
+        <li><a href="#idea">The idea in one minute</a></li>
+        <li><a href="#words">The words</a></li>
+        <li><a href="#run">The life of a run</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#task">The task</a></li>
+        <li><a href="#checks">Checks, and hidden checks</a></li>
+        <li><a href="#merge">Judging, reviewing, merging</a></li>
+        <li><a href="#going">While a run is going</a></li>
+        <li><a href="#failed">When a run fails</a></li>
+        <li><a href="#cost">What it cost</a></li>
+        <li><a href="#sandbox">The sandbox</a></li>
+        <li><a href="#image">The image</a></li>
+        <li><a href="#launcher">The launcher</a></li>
+        <li><a href="#files">Where everything lives</a></li>
+        <li><a href="#skills">The skills</a></li>
+        <li><a href="#commands">Every command</a></li>
+        <li><a href="#platforms">Platforms and limits</a></li>
+      </ol>
+    </nav>
+
+    <div class="prose">
+
+      <section id="idea">
+        <h2>The idea in one minute</h2>
+        <p>You work in Claude Code or Codex. That model stays in charge: it decides what to hand
+          over, writes the task and reviews the result. Routemark gives it a command line for
+          handing the task to a lower-cost coding agent, and for taking the result back safely.</p>
+        <p>The agent never touches your repository. It works in a private copy. When it finishes,
+          Routemark captures its result as one exact tree, runs your checks on that tree, and
+          shows the exact diff. After the Controller's review, that tree and nothing else is
+          merged. Whether it asks you first is between you and your Controller.</p>
+        <p>Routemark is a command-line tool and a set of skills. It is not a model, not a harness
+          and not a service. Without a key it calls no service. With one, it sends the facts of
+          the projects that name an organisation to that organisation's record, and reads that
+          organisation's lines back.</p>
+      </section>
+
+      <section id="words">
+        <h2>The words</h2>
+        <table>
+          <tr><td><strong>Controller</strong></td><td>The model in charge: Claude Code or Codex. It runs the Routemark commands for you.</td></tr>
+          <tr><td><strong>Harness</strong></td><td>A coding-agent program, such as OpenCode or Prime. It talks to its own provider under its own login.</td></tr>
+          <tr><td><strong>Delegate</strong></td><td>A harness with a provider and a model, doing one task.</td></tr>
+          <tr><td><strong>Project</strong></td><td>One git repository that you have added to Routemark.</td></tr>
+          <tr><td><strong>Run</strong></td><td>One attempt at one task. It has an id, a record and a kept log.</td></tr>
+          <tr><td><strong>Tree</strong></td><td>The delegate's result, captured as one exact git tree. Checks, the review and the merge all work on that tree.</td></tr>
+          <tr><td><strong>Checks</strong></td><td>Commands your project runs to test itself, such as <code>pytest -q</code>.</td></tr>
+          <tr><td><strong>Review</strong></td><td>The Controller's verdict on one exact tree: pass, pass with findings, or fail.</td></tr>
+        </table>
+      </section>
+
+      <section id="run">
+        <h2>The life of a run</h2>
+        <p>Your Controller runs these for you. You can also run them by hand; the
+          <a href="https://github.com/routemark/routemark/blob/main/docs/quickstart.md">quickstart</a>
+          does exactly that once, with the output at each step.</p>
+
+        <h3>1. Delegate</h3>
+        <pre data-copy><code>routemark delegate --project "$HOME/my-project" --task "$HOME/task.txt" --harness opencode --provider kimi-code-plan-global --model k3</code></pre>
+        <p>The names in that line are an example: put your own project, task file, provider and
+          model in. <code>--harness</code>, <code>--provider</code> and <code>--model</code> go
+          together, all three or none. Left out, Routemark uses the last combination that worked
+          on this project, or else on this machine.</p>
+        <p>It prints the run id before anything is spent. It then makes a private copy of the project,
+          starts the harness in that copy and waits. When the run ends having done work, the same
+          command judges it.</p>
+
+        <h3>2. Judge</h3>
+        <p>Judging captures the result as one exact tree, runs every check on that tree, scans
+          what could merge for credentials, and prints the files changed, each check's result,
+          the exact diff that would merge, and the merge command filled in.</p>
+
+        <h3>3. Review</h3>
+        <p>The Controller reads the diff and records a verdict on that tree. Nothing merges
+          without a review on record, unless you waive it yourself.</p>
+
+        <h3>4. Merge, or abandon</h3>
+        <p><code>routemark merge</code> merges exactly the tree that was judged.
+          <code>routemark abandon</code> ends an attempt that will not merge and reclaims what it
+          used. Either way the run's record stays.</p>
+      </section>
+
+      <section id="projects">
+        <h2>Projects</h2>
+        <p>A project is one git repository. Two repositories side by side are two projects, and a
+          task across both is two delegations.</p>
+        <pre data-copy><code>routemark project add "$HOME/my-project"</code></pre>
+        <p>At a terminal it shows the one file, asks open, sandboxed or image, and asks before creating
+          it. Run by your Controller it shows the file and creates nothing. <code>--yes</code>
+          creates it without asking. The file is <code>routemark.toml</code>, at the top of the
+          repository:</p>
+        <pre><code># Routemark project file. This is the only file a project needs.
+containment = "open"    # what a delegate can reach: open, sandboxed or image
+data_policy = "unrestricted"    # where this project's data may go
+
+[checks]
+commands = []    # how this project's checks run, for example ["pytest -q"]</code></pre>
+        <table>
+          <tr><td><code>containment</code></td><td><code>open</code>, the default: the delegate runs as you and can see what you can see. Or <code>sandboxed</code>: it can change only its own private copy. Or <code>image</code>: it runs in a container from an image, and can change only its own private copy (<a href="#image">the image</a>). Set it when you add the project, with <code>--containment sandboxed</code> or <code>--containment image</code>.</td></tr>
+          <tr><td><code>data_policy</code></td><td><code>unrestricted</code> is the only value this version honours. Routemark will not run a project with another value.</td></tr>
+          <tr><td><code>readable</code></td><td>Optional, sandboxed and image projects only: folders outside the copy that a delegate, and the project's checks, may read and never write. On an image project each is mounted read-only at its own path inside the container.</td></tr>
+          <tr><td><code>[checks] commands</code></td><td>The commands that test this project. They run on the judged tree.</td></tr>
+          <tr><td><code>[image] recipe</code></td><td>Image projects only, written empty for you to fill: the recipe the image is built from, one Routemark ships as text (<code>python-node</code>, <code>python</code> or <code>node</code>, each with a README); or, in its place, <code>name</code>, an image by name and digest, a tag your runtime has, or an image id. Routemark never builds or pulls an image: the first delegation on a recipe whose image is not on the machine stops with the exact <code>docker build</code> command, filled in.</td></tr>
+        </table>
+        <p>Routemark reads the file whether git tracks it or not. Commit it as you would any
+          project configuration.</p>
+      </section>
+
+      <section id="task">
+        <h2>The task</h2>
+        <p>The task is a file. It is either plain text, holding the task in your own words, or a
+          contract named <code>.toml</code>, with <code>task = "..."</code> and, when you want
+          them, <code>scope</code>, <code>acceptance</code> or <code>allowed</code>.</p>
+        <p>The task reaches the harness on standard input and never on its command line. A
+          command line can be read by every user of the machine.</p>
+        <p>Routemark adds its own standing words to every task: deploy, publish or release nothing
+          live; install nothing on the machine outside the copy; how to ask a question and wait;
+          work only in the current directory. A sandboxed delegate is also told what the sandbox
+          allows, and an image project's delegate that it works inside a container.</p>
+
+        <h3>Carrying on from an earlier run</h3>
+        <p><code>routemark delegate --after</code> with an earlier run's id carries on from that
+          run. The delegate is given the review's findings and continues the same session where
+          the harness can. Add <code>--instruction</code> with a file to give it a new instruction
+          of your own, for example after a run you stopped by hand.</p>
+      </section>
+
+      <section id="checks">
+        <h2>Checks, and hidden checks</h2>
+        <p>The project's own checks, from <code>routemark.toml</code>, judge the work. They run on
+          the judged tree, not in your repository.</p>
+        <p>A hidden check is one the delegate is never shown and cannot alter. Give it with
+          <code>--hidden</code> when you delegate. It is either a <code>.toml</code> file holding
+          <code>commands = ["..."]</code>, or a script, run by its <code>#!</code> line: sh, bash,
+          zsh or python.</p>
+        <div class="note"><p>Keep a hidden check outside the project directory. A file inside it
+          can be in the delegate's copy, and is in its way either way. Routemark says so and
+          stops before anything is spent.</p></div>
+        <p>Hidden checks are the exception. They earn their place only for what the project's own
+          checks cannot tell you.</p>
+      </section>
+
+      <section id="merge">
+        <h2>Judging, reviewing, merging</h2>
+        <h3>The verdict</h3>
+        <p>A verdict is <code>pass</code>, <code>pass-with-findings</code> or <code>fail</code>,
+          and it belongs to one exact tree. It records the harness and model that reviewed.
+          Routemark records what it is told there and proves none of it.</p>
+        <p>A finding either blocks a merge or does not. A finding that does not block can be
+          accepted at merge time, with a reason; each one must be, or nothing merges.</p>
+        <p>You may ask for a second, adversarial review. It is kept beside the Controller's
+          review and never replaces it, and a merge never reads it.</p>
+
+        <h3>The merge</h3>
+        <ul>
+          <li><strong>The branch has not moved:</strong> the judged tree becomes one new commit on
+            the branch.</li>
+          <li><strong>The branch has moved:</strong> the judged change is applied on top of the
+            branch as it is now, in Routemark's own working area. The combined tree must pass the
+            project's checks before it merges.</li>
+          <li><strong>A check that did not pass:</strong> each check of the judged result that did
+            not exit 0, or could not run, has to be accepted on the merge, with a reason:
+            <code>routemark merge --accept-check 2:"why"</code>. Until each is accepted nothing
+            merges. A passed review does not cover it, and neither does waiving the review. The
+            reasons are kept on the merge's record. After the branch has moved, the combined
+            tree's checks count instead. Every one must pass, and none can be accepted.</li>
+          <li><strong>A conflict:</strong> nothing merges and the files are named.</li>
+          <li><strong>Work you have not committed:</strong> never overwritten. A merge that would
+            overwrite it stops before anything changes and names the files.</li>
+        </ul>
+
+        <h3>Credentials</h3>
+        <p>What could merge is scanned for credentials. A finding the delegate brought in holds
+          the merge. One that was already in your project is reported and does not block. No
+          credential's value is ever printed.</p>
+
+        <h3>Two things only a person can do</h3>
+        <p>Waiving a review and clearing a credential finding work only when a person runs them at
+          a terminal. They work only when standard input is a terminal. A Controller is told to
+          hand them to you.</p>
+        <ul>
+          <li><code>routemark merge --waive-review</code>, with who is waiving and why. It waives
+            the review and nothing else: the credential checks still hold, and what merges is
+            still exactly what was judged.</li>
+          <li><code>routemark merge --clear-credential</code>, with the finding's number, a reason
+            and who is clearing it. It clears that finding and nothing else: the review still has
+            to pass or be waived. It also needs <code>--tree</code>, and every finding must be
+            cleared.</li>
+        </ul>
+      </section>
+
+      <section id="going">
+        <h2>While a run is going</h2>
+        <table>
+          <tr><td><code>routemark progress</code></td><td>How a run is going, or how it went. Facts only. It never locks, signals or stops a run.</td></tr>
+          <tr><td><code>routemark wait</code></td><td>Waits until the run ends, or up to a bound you give, without signalling it. It exits 3, with the run still going, when the bound passes or as soon as the delegate asks a question. Give <code>--run</code> once for each run to wait on several: it returns for the first that needs you.</td></tr>
+          <tr><td><code>routemark runs</code></td><td>Every run that has not finished, and what waits on your decision. For each it says whether its process is alive; "cannot tell" is a real answer.</td></tr>
+          <tr><td><code>routemark stop</code></td><td>Stops a running attempt. It signals only the process Routemark started for it, and records who stopped it.</td></tr>
+          <tr><td><code>routemark answer</code></td><td>Answers a question the delegate asked, from a file.</td></tr>
+        </table>
+        <p>Nothing stops a run except a person, or the budget your Controller gave it. A run that
+          looks stuck is reported, with the facts. A run that reaches its budget is held, never
+          killed: it can be judged as it stands, carried on with a higher budget, or stopped.</p>
+
+        <h3>Questions from the delegate</h3>
+        <p>A delegate that cannot decide something writes its question as plain text into its ask
+          folder, which it knows as <code>$ROUTEMARK_ASK_DIR</code>, and waits.
+          <code>routemark progress</code> shows the question with a number, and
+          <code>routemark answer</code> writes your answer where the delegate looks for it. A wait
+          on that run returns as soon as the question is asked, and prints it with the
+          <code>routemark answer</code> line filled in. The delegate reads an answer only while it
+          is still waiting. If the run ended without one, <code>routemark delegate --after</code>
+          carries it on with your answer as its instruction.</p>
+      </section>
+
+      <section id="failed">
+        <h2>When a run fails</h2>
+        <p>Routemark names no cause. It states what it can measure and quotes the rest as data:
+          the exit code, whether the run did any work, the harness's own reported error, how its
+          last step ended, what it said on standard error, and where the kept log is.</p>
+        <p>A run did work when it reported a session, a finished step or some usage. A run failed
+          when its exit code was not 0, or it did no work at all, or its last call ended in the
+          harness's own reported error.</p>
+        <p>A run whose review said fail is not a failure. It was sent back, and is counted on a
+          line of its own.</p>
+        <p>For a run that failed, or one sent back, the Controller reads the facts, names the
+          cause, and records whose it was:</p>
+        <table>
+          <tr><td><code>delegate</code></td><td>The harness or model did the work badly.</td></tr>
+          <tr><td><code>contract</code></td><td>The task as written was the problem.</td></tr>
+          <tr><td><code>environment</code></td><td>A missing login, a rejected key, a used-up quota or a full disk: nobody's work going wrong.</td></tr>
+          <tr><td><code>routemark</code></td><td>A control of Routemark's stopped good work. That is a defect, and is counted as one.</td></tr>
+        </table>
+        <p><code>routemark report</code> opens with the delegated tasks: merged at the first
+          attempt, merged after more than one, abandoned, and in flight. Beneath them it counts
+          the attempts sent back by review and the attempts that failed, each on a line of its
+          own, and says whose they were. It gives the share of all delegated attempts put down to
+          Routemark or the task contract, with the number not yet attributed beside it. The
+          charter's target is under 10%.</p>
+        <p>It also counts what a merge overrode: credential findings cleared, reviews waived and
+          failed checks accepted. These are stated, none is called a defect, and they are
+          outside the share.</p>
+        <div class="note"><p>A hard stop names the rule it applied, with an id such as
+          <code>MERGE-4</code>. Quote the id when you report a problem.</p></div>
+      </section>
+
+      <section id="cost">
+        <h2>What it cost</h2>
+        <p>After the tasks and their attempts, <code>routemark report</code> gives your
+          Controller's own cost of delegating per merged task: the tokens it spent on the delegation
+          itself, placed by when each turn happened and what it did, never by what it said; what else
+          it spent while the task was open is said beside it. It is the mean over the merged tasks
+          that have a reading of the delegation itself: "over K of N merged task(s)" says how many,
+          and those left out are counted beneath it. The figure is in fresh tokens,
+          which are input, output and cache writes. Cache reads are shown beside it and never
+          counted in it.</p>
+        <p>It is worked out once, when the task closes at the merge or at
+          <code>routemark direct end</code>, from your Controller's own session records on this
+          machine and Routemark's run records, and kept on the run's record. A task closed before
+          that rule is worked out when you ask. It is never estimated. Where a session is gone or
+          cannot be read, the figure is absent and says so.</p>
+        <h3>The baseline</h3>
+        <p>Beside it stands the same figure for work your Controller did itself. That is recorded
+          with <code>routemark direct begin</code> before the work and
+          <code>routemark direct end</code> after it. Nothing is netted and nothing is turned into
+          money.</p>
+        <h3>The console</h3>
+        <pre data-copy><code>routemark console</code></pre>
+        <p>A page in your browser: what is waiting on you, what is running, what finished, and
+          the track record. Without a key, it changes nothing of yours. It keeps Routemark's own
+          index of closed tasks, in Routemark's home. Its Organisations page keeps the key you
+          give it, and a note of what was sent. It ends when its terminal does.
+          <code>routemark console --no-open</code> prints the address without opening a
+          browser.</p>
+      </section>
+
+      <section id="sandbox">
+        <h2>The sandbox</h2>
+        <p>On a sandboxed project, the delegate and the project's checks run inside macOS's
+          sandbox. Routemark checks that the sandbox holds on this machine before each piece of
+          work starts. On another operating system a sandboxed project is refused when work
+          starts.</p>
+        <h3>What it fences</h3>
+        <ul>
+          <li>The delegate can change only its own private copy, and a private home and temporary
+            folder Routemark makes beside it. It cannot write anywhere else.</li>
+          <li>It cannot read your files, apart from the two exceptions below.</li>
+          <li>It cannot run a server or listen on a port.</li>
+          <li>Your global instructions and skills reach it only where they are among the harness's
+            own files below.</li>
+        </ul>
+        <h3>What it does not fence</h3>
+        <ul>
+          <li><strong>The internet is open.</strong> The contents of the copy can still leave the
+            machine. A token in your environment, or in the project itself, is not covered. On Pi
+            or Prime, an OpenRouter, Anthropic or OpenAI key you exported for the run's provider
+            stays outside the sandbox: the delegate is given a stand-in, unless you also export a
+            subscription's token the harness takes first, such as
+            <code>ANTHROPIC_OAUTH_TOKEN</code>: then both are inside.</li>
+          <li><strong>The harness's own files (its settings, its code), and for some harnesses its
+            login, can be read</strong>, because the harness needs them to start and to call a
+            provider. Routemark never opens them.</li>
+          <li><strong>What the project lists as <code>readable</code> can be read.</strong> That
+            opens Routemark's fence only. The harness's own rule about paths outside the copy
+            still applies to the delegate's tools.</li>
+          <li><strong>This machine's localhost can be reached</strong>, and so can the services
+            macOS offers to every program. Routemark closes the clipboard and does not claim the
+            rest.</li>
+          <li><strong>It fences reading and writing, not running.</strong> A program outside the
+            readable folders can still start, but it is denied what it keeps under your
+            home.</li>
+        </ul>
+        <div class="note"><p>Some of macOS's own tools ignore the private temporary folder and ask
+          for the system's own, which the sandbox does not grant. <code>mktemp -d</code> fails
+          there. Keep temporary files inside the copy.</p></div>
+        <h3>An open project</h3>
+        <p>An open project is not sandboxed. The delegate can see what you can see, your files and
+          your network alike. There the guarantees hold against mistakes and ordinary
+          misbehaviour, not against a delegate deliberately attacking Routemark's own files.</p>
+      </section>
+
+      <section id="image">
+        <h2>The image</h2>
+        <p>On an image project, the delegate and the project's checks, hidden ones included, run in
+          containers from an image, on whatever container runtime answers <code>docker</code> on this
+          machine: Docker Desktop, colima, OrbStack, or podman with its <code>docker</code> command.
+          The image is one you build on this machine from one of Routemark's recipes, one the
+          project's file names, or one your organisation's lead pinned by digest. Routemark installs no runtime and never builds or pulls an image.
+          Before work starts it checks, in a throwaway container from the same image, that the fence
+          the run will use holds on this machine; with no runtime, or without the image, work is
+          refused with the exact step to take, and never moved to the sandbox in its place.</p>
+        <h3>What goes in, and nothing else</h3>
+        <ul>
+          <li>The run's private copy and a private home, which it can change, and the run's folder
+            for its questions.</li>
+          <li>The harness's own settings from this machine, read only, with its background service's
+            file and any login file under them masked; its model catalogue does not go in. For
+            OpenCode, each settings file goes in as a copy made when the run starts, without a
+            provider's key or an MCP server's header and environment values typed into it, and every
+            other file at the top of its settings folder but <code>AGENTS.md</code> reads as
+            empty.</li>
+          <li>Each folder the project lists as <code>readable</code>, read only, at its own
+            path.</li>
+          <li>Where Routemark's proxy carries a key, a pass in the key's variable that works nowhere
+            else. Nothing else of your environment goes in: no <code>GIT_*</code>, no other key,
+            and never a login.</li>
+        </ul>
+        <p>Every image run says what went in, in one line at its start.</p>
+        <h3>What it does not fence</h3>
+        <ul>
+          <li><strong>The internet is open</strong>, as on a sandboxed project.</li>
+          <li><strong>What a delegate does through an integration</strong>, an MCP server's own
+            authority, is not fenced. A key written into the harness's own settings where Routemark
+            does not look (for OpenCode, a provider's headers or an MCP server's address) goes in
+            with them, where the delegate can read it.</li>
+          <li><strong>This machine's localhost can be reached</strong> from inside, through the
+            runtime's name for this machine: the proxy's pass is what protects your key there.
+            Inside its container a delegate can listen on a port.</li>
+          <li><strong>The delegate's tools are the image's.</strong> A tool the work needs belongs
+            in the recipe. A check that needs a service beside it, such as a database it starts
+            with <code>docker</code>, does not pass inside.</li>
+        </ul>
+        <div class="note"><p>The delegate runs as root inside a container from Routemark's recipes;
+          an image of your own runs as the user its Dockerfile sets, and the files it makes are that
+          user's. On colima a root delegate's files land in the copy as your own; on a Linux
+          machine's own Docker they land as root's, and you cannot remove a folder it made. So the image containment is made for macOS runtimes
+          today.</p></div>
+      </section>
+
+      <section id="launcher">
+        <h2>The launcher</h2>
+        <p>The launcher is a background service on macOS that starts each delegate for Routemark,
+          instead of the Controller starting it.</p>
+        <p>It exists because of Codex. Codex runs its commands in a sandbox of its own, and macOS
+          will not start a second sandbox inside it. So a Codex Controller reaches a sandboxed
+          project through the launcher, or by running <code>routemark delegate</code> outside its
+          sandbox with your approval.</p>
+        <pre data-copy><code>routemark launcher install</code></pre>
+        <p>This shows what it creates and asks before it creates anything.
+          <code>routemark launcher remove</code> stops it and deletes what install made; running
+          delegates are left alone. On Linux, and on Windows through WSL2, there is no launcher
+          yet.</p>
+      </section>
+
+      <section id="files">
+        <h2>Where everything lives</h2>
+        <p>Everything Routemark keeps is under one directory, <code>~/.routemark</code>. Set
+          <code>ROUTEMARK_HOME</code> to put it elsewhere; <code>routemark home</code> prints
+          where it is. On Windows that directory is in your Linux home inside WSL2, not under
+          <code>C:\Users</code>.</p>
+        <table>
+          <tr><td><code>runs/</code></td><td>One folder per run: its record and its kept log. The track record your reports are read from.</td></tr>
+          <tr><td><code>work/</code></td><td>The private copies delegates work in.</td></tr>
+          <tr><td><code>skills/</code></td><td>The copy of the skills your Controller reads.</td></tr>
+          <tr><td><code>used/</code></td><td>The combinations that worked on this machine.</td></tr>
+          <tr><td><code>organisations/</code></td><td>The key and receipts the console's Organisations page keeps.</td></tr>
+          <tr><td><code>closed</code></td><td>The index of closed tasks.</td></tr>
+        </table>
+        <p>Outside it is only what you agree to:</p>
+        <ul>
+          <li>the <code>routemark.toml</code> in each project you add;</li>
+          <li>the links <code>routemark skills install --yes</code> makes into your Controller, in
+            <code>~/.claude/skills</code> and <code>~/.codex/skills</code>;</li>
+          <li>if you install the launcher, its entry in <code>~/Library/LaunchAgents</code> and
+            its log in <code>~/Library/Logs/routemark</code>.</li>
+        </ul>
+        <p>A project's <code>routemark.toml</code> may carry three more lines, for a team:</p>
+        <table>
+          <tr><td><code>name = "orders-app"</code></td><td>The project's name in the organisation's record, in place of its last folder, so a copy at another path is still the same project.</td></tr>
+          <tr><td><code>org = "northwind"</code></td><td>The organisation this project's facts may go to; a project without it sends nothing, whatever key is on the machine.</td></tr>
+        </table>
+        <p><code>task_text_in_summary = true</code> sends each task's own words and its kind in
+          words, instead of a hash.</p>
+        <p><code>routemark summary --json</code> prints this machine's whole document of facts,
+          and <code>routemark summary --json --org "$ORG"</code>, where ORG is the name an
+          <code>org</code> line gives, prints only what would be sent to that organisation. Each
+          holds run ids, project names, the harness, provider and model, usage, outcomes,
+          verdicts and the facts of a merge; never the task text (it leaves only where a
+          project's own file says so), the contract, file names, diffs, a delegate's questions or logs. A key is put in at
+          one place only, the Organisations page of <code>routemark console</code>: Check key,
+          then Connect and start sending.</p>
+        <p><code>routemark disk</code> says how much each project is using.
+          <code>routemark clean-up</code> takes back what merged and abandoned attempts left
+          behind; a run's record stays. Routemark never reaches into where a harness keeps its
+          sessions. On a sandboxed project they live in the attempt's private home and go with it
+          at merge or abandon. <code>routemark disk --sessions</code> lists them, with the
+          harness's own delete command for each.</p>
+      </section>
+
+      <section id="skills">
+        <h2>The skills</h2>
+        <p>The Controller knows how to use Routemark because it reads Routemark's skills. Ten
+          ship with it:</p>
+        <table>
+          <tr><td><code>routemark</code></td><td>The loop itself: whenever work might go to a delegate, or an attempt needs judging, reviewing, merging or abandoning.</td></tr>
+          <tr><td><code>routemark-setup</code></td><td>When there is no suitable delegate on the machine, or you want to try something new; and before a delegation, to say what the task needs and what the machine has.</td></tr>
+          <tr><td><code>routemark-fix</code></td><td>When a delegation failed, or ended having done no work.</td></tr>
+          <tr><td><code>routemark-claude-code</code></td><td>For Claude Code acting as the Controller.</td></tr>
+          <tr><td><code>routemark-codex</code></td><td>For Codex acting as the Controller.</td></tr>
+          <tr><td><code>routemark-opencode</code></td><td>Setting OpenCode up as a delegate, or after a run with it failed.</td></tr>
+          <tr><td><code>routemark-prime</code></td><td>Setting Prime up as a delegate on an open or a sandboxed project, or after a run with it failed.</td></tr>
+          <tr><td><code>routemark-pi</code></td><td>Setting Pi up as a delegate on an open or a sandboxed project, or after a run with it failed.</td></tr>
+          <tr><td><code>routemark-skill-building</code></td><td>Before writing a new skill or changing one.</td></tr>
+          <tr><td><code>routemark-skill-review</code></td><td>After writing a skill, before you are asked to link it.</td></tr>
+        </table>
+        <div class="note"><p>The one ordering rule: install or upgrade Routemark, then run
+          <code>routemark skills install</code>, and only then open a Controller session. An
+          upgrade leaves the old copy of the skills in place until you run it again.</p></div>
+        <p>A harness is supported by a skill that knows how to install it, configure it, launch
+          it, read it and diagnose it, plus a thin adapter in Routemark. Adding a harness means
+          adding those two things.</p>
+      </section>
+
+      <section id="commands">
+        <h2>Every command</h2>
+        <p>Every command that starts or finishes a step prints the next one to run, filled in.
+          <code>--help</code> on any of them says the rest.</p>
+        <table>
+          <tr><td><code>home</code></td><td>Say where Routemark keeps its state.</td></tr>
+          <tr><td><code>discover</code></td><td>What has worked here, then what is on this machine.</td></tr>
+          <tr><td><code>try</code></td><td>Ask a harness for a one-word reply, to check a provider and model name. It calls the provider, so it costs one short prompt. Nothing requires it.</td></tr>
+          <tr><td><code>project add</code></td><td>Show what adding a project creates, then create it.</td></tr>
+          <tr><td><code>checks</code></td><td>Run a project's checks as they stand, where a judgement would run them; no run is made.</td></tr>
+          <tr><td><code>skills</code></td><td><code>install</code>, <code>remove</code> and <code>check</code> the skills the Controller reads.</td></tr>
+          <tr><td><code>delegate</code></td><td>Hand one task to a delegate, which works in a private copy. A run that did work is then judged.</td></tr>
+          <tr><td><code>progress</code></td><td>How a run is going, or how it went.</td></tr>
+          <tr><td><code>wait</code></td><td>Wait on a run until it ends, or up to a bound.</td></tr>
+          <tr><td><code>runs</code></td><td>Every unfinished run, and what waits on your decision.</td></tr>
+          <tr><td><code>stop</code></td><td>Stop a running attempt.</td></tr>
+          <tr><td><code>answer</code></td><td>Answer a question a running delegate asked.</td></tr>
+          <tr><td><code>attribute</code></td><td>Say whose a failed attempt, or one its review sent back, was.</td></tr>
+          <tr><td><code>judge</code></td><td>Capture a run's result as one exact tree and run every check on it.</td></tr>
+          <tr><td><code>verdict</code></td><td>Record who reviewed the captured tree and what they decided.</td></tr>
+          <tr><td><code>merge</code></td><td>Merge exactly the tree that was judged.</td></tr>
+          <tr><td><code>abandon</code></td><td>End an attempt that will not merge, and reclaim it.</td></tr>
+          <tr><td><code>direct</code></td><td><code>begin</code> and <code>end</code> a piece of work the Controller does itself, so its cost is measured.</td></tr>
+          <tr><td><code>report</code></td><td>Your Controller's own cost of delegating per merged task, the baseline, attempts per merged task, what the delegates used, and whose the failures and the work sent back were.</td></tr>
+          <tr><td><code>console</code></td><td>The same, as a page in your browser.</td></tr>
+          <tr><td><code>summary</code></td><td>Print the facts that would leave this machine for an organisation, as JSON.</td></tr>
+          <tr><td><code>disk</code></td><td>What Routemark is using, per project.</td></tr>
+          <tr><td><code>clean-up</code></td><td>Reclaim what merged and abandoned attempts left behind.</td></tr>
+          <tr><td><code>launcher</code></td><td><code>install</code> or <code>remove</code> the background service that starts delegates on macOS.</td></tr>
+        </table>
+      </section>
+
+      <section id="platforms">
+        <h2>Platforms and limits</h2>
+        <ul>
+          <li><strong>macOS:</strong> open, sandboxed and image projects, and the launcher. Image projects are
+            measured on colima; Docker Desktop and OrbStack are not measured yet.</li>
+          <li><strong>Linux:</strong> open projects. No sandbox and no launcher yet. Image projects run
+            wherever <code>docker</code> answers, but have been run only in the test suite, against a
+            stand-in for the runtime: on a Linux machine's own Docker the files a delegate makes in a
+            container from Routemark's recipes are root's (<a href="#image">the image</a>).</li>
+          <li><strong>Windows:</strong> through WSL2 only, as Linux. The project, Routemark, the
+            harness and the Controller's own process all live on the Linux side; keep the project
+            under your Linux home, never under <code>/mnt/c</code>. Measured: Claude Code's command
+            line inside WSL2, the Claude desktop app with its session's environment set to WSL,
+            and Codex's command line inside WSL2. A Controller on the Windows side can drive
+            Routemark through <code>wsl</code>, with an approval at every command. Its own usage
+            is not measured. The
+            <a href="https://github.com/routemark/routemark/blob/main/docs/walkthrough-windows-wsl2.md">Windows walk</a>
+            says each step.</li>
+          <li><strong>Controllers:</strong> Claude Code and Codex.</li>
+          <li><strong>Delegates:</strong> Pi and Prime on open and sandboxed projects; OpenCode on
+            open projects and, in a container, on image projects, and on sandboxed ones only up to
+            1.x: 2.0 does not run sandboxed until OpenCode offers a way to run without listening on
+            a port. A delegate paid by a
+            subscription login runs on open projects only, except on OpenCode 1.x, which is given
+            its saved logins; a subscription's token you export, such as
+            <code>ANTHROPIC_OAUTH_TOKEN</code>, reaches a sandboxed Pi or Prime, inside the
+            sandbox.</li>
+          <li><strong>Models:</strong> Routemark picks none and concludes nothing from a harness's
+            list of models. A model can work without being listed. A name is settled by trying
+            it, with <code>routemark try</code>; on an image project, by the first delegation, since
+            <code>try</code> asks the harness on this machine, not the one in the image.</li>
+          <li><strong>Codex as the Controller:</strong> its own sandbox stops a delegate harness
+            writing its state and reaching the network, so it is started with both opened; the
+            <a href="index.html#install">install steps</a> give the command. It also asks your
+            approval before every <code>routemark merge</code>, because its sandbox protects
+            <code>.git</code>. Approving is correct. On Linux and in WSL2 it asks before every
+            Routemark command that writes, the first <code>delegate</code> included, because its
+            Linux sandbox makes your home read-only; approving is correct there too.</li>
+          <li><strong>This is an early release</strong>, numbered <code>0.1.0</code>.</li>
+        </ul>
+        <p>Found something here that is wrong?
+          <a href="https://github.com/routemark/routemark/issues">Open an issue</a>, with what you
+          ran and what it printed. A way round one of the guarantees is reported privately:
+          <a href="https://github.com/routemark/routemark/blob/main/SECURITY.md">SECURITY.md</a>
+          says how.</p>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="name" href="index.html"><img src="logo.png" alt="" width="32" height="32"><span class="label">Routemark</span></a>
+    <div class="words">
+      <p>Free under the Apache License 2.0, copyright Saar Inc. The name Routemark is Saar Inc.'s
+        mark, and the licence grants no right to it, except to say where the software comes from. Claude and Codex are the names of other
+        companies' products; Routemark is not affiliated with either.</p>
+      <nav aria-label="The site's other pages">
+        <a class="label" href="index.html">Home</a>
+        <a class="label" href="terms.html">Terms and privacy</a>
+        <a class="label" href="https://saarinc.tech">Saar Inc.</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.documentElement.classList.add('js');
+  document.querySelectorAll('pre[data-copy]').forEach(function (pre) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'copy'; b.textContent = 'Copy';
+    b.setAttribute('data-copy', pre.textContent.trim());
+    pre.appendChild(b);
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button.copy');
+    if (!b || !navigator.clipboard) return;
+    navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function () {
+      b.textContent = 'Copied';
+      setTimeout(function () { b.textContent = 'Copy'; }, 1600);
+    });
+  });
+})();
+</script>
+</body>
+</html>

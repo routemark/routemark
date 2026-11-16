@@ -1,0 +1,96 @@
+{
+  "runs": [
+    {
+      "run": "20260924T201500-ab12cd",
+      "kind": "models refactor",
+      "project": "/private/tmp/rm-demo/proj",
+      "controller": "claude-code",
+      "direct": false,
+      "harness": "opencode",
+      "provider": "kimi-code-plan-global",
+      "model": "k3",
+      "started": "2026-09-24T20:15:00+00:00",
+      "since_last_said": 42.5,
+      "alive": "alive",
+      "after": null,
+      "waiting": [
+        1
+      ],
+      "finishing": null
+    },
+    {
+      "run": "20260924T202000-cd34ef",
+      "kind": null,
+      "project": "/private/tmp/rm-demo/proj",
+      "controller": "codex",
+      "direct": false,
+      "harness": "opencode",
+      "provider": "ollama-cloud",
+      "model": "kimi-k3",
+      "started": "2026-09-24T20:20:00+00:00",
+      "since_last_said": null,
+      "alive": "cannot tell",
+      "after": "20260924T190000-00aa11",
+      "waiting": [],
+      "finishing": "opencode ended at 2026-09-24T20:40:00+00:00. Since then, for 42s, Routemark has been finishing its own checks of the copy (the credential scans of what can merge and of what the harness said); the run's record ends when they do."
+    }
+  ],
+  "unreadable": [
+    "20260924T100000-dead00"
+  ],
+  "live_together": [
+    {
+      "project": "/private/tmp/rm-demo/proj",
+      "live": [
+        {
+          "run": "20260924T201500-ab12cd",
+          "controller": "claude-code",
+          "started": "2026-09-24T20:15:00+00:00",
+          "ended": null,
+          "working": "alive",
+          "scope": [
+            "src/app/models.py",
+            "tests/test_models.py"
+          ],
+          "scope_more": 0,
+          "whole_project": false
+        },
+        {
+          "run": "20260924T202000-cd34ef",
+          "controller": "codex",
+          "started": "2026-09-24T20:20:00+00:00",
+          "ended": null,
+          "working": "cannot tell",
+          "scope": [
+            "src/app/models.py",
+            "src/app/views.py"
+          ],
+          "scope_more": 0,
+          "whole_project": false
+        }
+      ],
+      "merged": [
+        {
+          "run": "20260924T160000-33dd44",
+          "controller": "claude-code",
+          "merged": "2026-09-24T20:17:00+00:00"
+        }
+      ],
+      "merged_more": 0,
+      "overlaps": [],
+      "between": [
+        {
+          "runs": [
+            "20260924T201500-ab12cd",
+            "20260924T202000-cd34ef"
+          ],
+          "whole_project": false,
+          "paths": [
+            "src/app/models.py"
+          ],
+          "paths_more": 0
+        }
+      ]
+    }
+  ]
+}

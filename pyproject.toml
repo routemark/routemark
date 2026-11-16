@@ -1,0 +1,50 @@
+[project]
+name = "routemark"
+version = "0.1.0"
+description = "Let Claude Code or Codex hand execution work to a lower-cost coding agent on your machine, review it, and merge exactly what passed."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Saar Inc." }]
+requires-python = ">=3.11"
+dependencies = []
+keywords = ["claude-code", "codex", "opencode", "coding-agent", "delegation", "code-review", "sandbox", "llm"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development",
+]
+
+[project.urls]
+Homepage = "https://routemark.ai"
+Repository = "https://github.com/routemark/routemark"
+Changelog = "https://github.com/routemark/routemark/blob/main/CHANGELOG.md"
+
+[project.scripts]
+routemark = "routemark.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.10.7,<0.12"]
+build-backend = "uv_build"
+
+# macOS's Finder leaves a .DS_Store in every folder it has shown. Git ignores it and the build did not: it went
+# out in the wheel and the sdist (seen at the 0.1.0b55 build). `scripts/build_and_verify_package.py` checks both.
+[tool.uv.build-backend]
+source-exclude = ["**/.DS_Store"]
+wheel-exclude = ["**/.DS_Store"]
+
+[dependency-groups]
+dev = ["pytest>=9", "pytest-xdist>=3.8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests/support"]
+addopts = "-p safe_home -n 6"  # every test has its own pretend machine, so they run side by side; more workers contend on git

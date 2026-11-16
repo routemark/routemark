@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Routemark console</title>
+<link rel="stylesheet" href="/console.css">
+<link rel="icon" type="image/png" href="/favicon.png">
+<script src="/console.js" defer></script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="#overview" aria-label="Routemark console: the overview"><span class="mark" id="mark"></span><span class="brand-name">Routemark</span><span class="brand-label">Console</span></a>
+<nav class="tabs" aria-label="Views">
+<a href="#overview" data-view="overview">Overview</a>
+<span class="tab-menu"><a href="#machine" data-view="machine">This machine</a><span class="menu"><a href="#delegates" data-sub="delegates">Delegates</a><a href="#controllers" data-sub="controllers">Controllers</a><a href="#skills" data-sub="skills">Skills</a></span></span>
+<a href="#projects" data-view="projects">Projects</a>
+<a href="#runs" data-view="runs">Runs</a>
+<a href="/team">Organisations</a>
+</nav>
+<span class="grow"></span>
+<p class="status"><span class="status-dot tone-bg-quiet" id="status-dot"></span><span id="status-text">Reading the records…</span></p>
+<p class="scope" id="scope" hidden></p>
+<button class="theme" id="theme" type="button">System</button>
+</header>
+<nav class="subtabs" id="subtabs" aria-label="This machine" hidden>
+<span class="subtabs-label">This machine</span>
+<a href="#machine" data-sub="machine">Overview</a>
+<a href="#delegates" data-sub="delegates">Delegates</a>
+<a href="#controllers" data-sub="controllers">Controllers</a>
+<a href="#skills" data-sub="skills">Skills</a>
+</nav>
+<div id="ended" role="alert" hidden></div>
+<main id="view" tabindex="-1">
+<p class="reading"><span class="skeleton"></span>Reading the records…</p>
+</main>
+<footer class="foot">
+<p>Organisation connections can be added or removed here. Closing its terminal ends the console.</p>
+<p class="foot-status"><span class="status-dot tone-bg-quiet" id="foot-dot"></span><span id="foot-status">Reading the records…</span></p>
+</footer>
+<nav class="tabbar" aria-label="Views">
+<a href="#overview" data-view="overview"><span>Overview</span></a>
+<a href="#machine" data-view="machine"><span>This machine</span></a>
+<a href="#projects" data-view="projects"><span>Projects</span></a>
+<a href="#runs" data-view="runs"><span>Runs</span></a>
+<a href="/team"><span>Organisations</span></a>
+</nav>
+</body>
+</html>

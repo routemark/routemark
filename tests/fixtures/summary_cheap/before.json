@@ -1,0 +1,6126 @@
+{
+ "documents": {
+  "None": {
+   "attempts": [
+    {
+     "ended": "2026-09-01T09:06:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T085100-3e2104",
+     "session": null,
+     "started": "2026-09-01T08:51:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 636731,
+      "input": 39708,
+      "output": 21908
+     }
+    },
+    {
+     "ended": "2026-09-01T09:21:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T091200-35ce11",
+     "session": null,
+     "started": "2026-09-01T09:12:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 507798,
+      "input": 289150,
+      "output": 39960
+     }
+    },
+    {
+     "ended": "2026-09-01T09:43:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T092700-45ac4e",
+     "session": null,
+     "started": "2026-09-01T09:27:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 869477,
+      "input": 151935,
+      "output": 37572
+     }
+    },
+    {
+     "ended": "2026-09-01T11:09:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T110100-05dba1",
+     "session": null,
+     "started": "2026-09-01T11:01:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2815199,
+      "input": 177249,
+      "output": 4553
+     }
+    },
+    {
+     "ended": "2026-09-01T11:28:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T111500-941f54",
+     "session": null,
+     "started": "2026-09-01T11:15:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 718319,
+      "input": 241369,
+      "output": 32373
+     }
+    },
+    {
+     "ended": "2026-09-01T12:54:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T124400-5acceb",
+     "session": null,
+     "started": "2026-09-01T12:44:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2431355,
+      "input": 200249,
+      "output": 18909
+     }
+    },
+    {
+     "ended": "2026-09-01T14:56:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T143400-3795f2",
+     "session": null,
+     "started": "2026-09-01T14:34:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 438024,
+      "input": 396575,
+      "output": 34357
+     }
+    },
+    {
+     "ended": "2026-09-01T15:23:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T150200-63d386",
+     "session": null,
+     "started": "2026-09-01T15:02:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1739885,
+      "input": 218094,
+      "output": 20424
+     }
+    },
+    {
+     "ended": "2026-09-01T15:51:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T152900-4c4d70",
+     "session": null,
+     "started": "2026-09-01T15:29:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1948841,
+      "input": 214231,
+      "output": 14292
+     }
+    },
+    {
+     "ended": "2026-09-01T16:57:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T164100-3208ff",
+     "session": null,
+     "started": "2026-09-01T16:41:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2119704,
+      "input": 397636,
+      "output": 39838
+     }
+    },
+    {
+     "ended": "2026-09-01T17:25:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T170300-76a76d",
+     "session": null,
+     "started": "2026-09-01T17:03:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 608111,
+      "input": 185787,
+      "output": 29164
+     }
+    },
+    {
+     "ended": "2026-09-01T18:56:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T183400-fc7691",
+     "session": null,
+     "started": "2026-09-01T18:34:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1826407,
+      "input": 354385,
+      "output": 19299
+     }
+    },
+    {
+     "ended": "2026-09-01T19:14:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T190200-91dbfd",
+     "session": null,
+     "started": "2026-09-01T19:02:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2215821,
+      "input": 335770,
+      "output": 23752
+     }
+    },
+    {
+     "ended": "2026-09-01T20:23:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T200900-117d69",
+     "session": null,
+     "started": "2026-09-01T20:09:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3814496,
+      "input": 42282,
+      "output": 25846
+     }
+    },
+    {
+     "ended": "2026-09-01T21:24:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T210300-62f732",
+     "session": null,
+     "started": "2026-09-01T21:03:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3689831,
+      "input": 109581,
+      "output": 17957
+     }
+    },
+    {
+     "ended": "2026-09-01T23:10:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260901T225300-348125",
+     "session": null,
+     "started": "2026-09-01T22:53:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3503485,
+      "input": 212673,
+      "output": 33229
+     }
+    },
+    {
+     "ended": "2026-09-01T23:31:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260901T231600-0ebccb",
+     "session": null,
+     "started": "2026-09-01T23:16:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2533451,
+      "input": 259770,
+      "output": 28163
+     }
+    },
+    {
+     "ended": "2026-09-02T01:11:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T005100-be66fe",
+     "session": null,
+     "started": "2026-09-02T00:51:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 500756,
+      "input": 131652,
+      "output": 16048
+     }
+    },
+    {
+     "ended": "2026-09-02T01:37:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T011700-1f53c0",
+     "session": null,
+     "started": "2026-09-02T01:17:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3170365,
+      "input": 308020,
+      "output": 19844
+     }
+    },
+    {
+     "ended": "2026-09-02T02:23:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T021000-6f3894",
+     "session": null,
+     "started": "2026-09-02T02:10:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 641257,
+      "input": 309795,
+      "output": 33614
+     }
+    },
+    {
+     "ended": "2026-09-02T02:39:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T022900-b41110",
+     "session": null,
+     "started": "2026-09-02T02:29:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 118354,
+      "input": 145243,
+      "output": 4996
+     }
+    },
+    {
+     "ended": "2026-09-02T04:38:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T041800-b35fac",
+     "session": null,
+     "started": "2026-09-02T04:18:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1056337,
+      "input": 142060,
+      "output": 10816
+     }
+    },
+    {
+     "ended": "2026-09-02T05:09:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T044400-c68ae4",
+     "session": null,
+     "started": "2026-09-02T04:44:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1276917,
+      "input": 187731,
+      "output": 8919
+     }
+    },
+    {
+     "ended": "2026-09-02T06:42:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T062300-fb199b",
+     "session": null,
+     "started": "2026-09-02T06:23:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1179862,
+      "input": 325665,
+      "output": 31094
+     }
+    },
+    {
+     "ended": "2026-09-02T07:10:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T064800-d957bc",
+     "session": null,
+     "started": "2026-09-02T06:48:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1489715,
+      "input": 288441,
+      "output": 7806
+     }
+    },
+    {
+     "ended": "2026-09-02T08:16:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T080400-b70ea6",
+     "session": null,
+     "started": "2026-09-02T08:04:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 510329,
+      "input": 203383,
+      "output": 21572
+     }
+    },
+    {
+     "ended": "2026-09-02T08:34:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T082200-e0b459",
+     "session": null,
+     "started": "2026-09-02T08:22:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2565028,
+      "input": 350107,
+      "output": 24331
+     }
+    },
+    {
+     "ended": "2026-09-02T09:02:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T084000-320854",
+     "session": null,
+     "started": "2026-09-02T08:40:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 562111,
+      "input": 164835,
+      "output": 6963
+     }
+    },
+    {
+     "ended": "2026-09-02T10:05:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T095300-9ee17c",
+     "session": null,
+     "started": "2026-09-02T09:53:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2191340,
+      "input": 247103,
+      "output": 31852
+     }
+    },
+    {
+     "ended": "2026-09-02T10:23:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T101100-bace31",
+     "session": null,
+     "started": "2026-09-02T10:11:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2491335,
+      "input": 78221,
+      "output": 18159
+     }
+    },
+    {
+     "ended": "2026-09-02T12:20:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T120100-0d1f6c",
+     "session": null,
+     "started": "2026-09-02T12:01:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3891805,
+      "input": 159628,
+      "output": 15897
+     }
+    },
+    {
+     "ended": "2026-09-02T12:45:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T122600-9949d4",
+     "session": null,
+     "started": "2026-09-02T12:26:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3688660,
+      "input": 97879,
+      "output": 13242
+     }
+    },
+    {
+     "ended": "2026-09-02T13:34:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T132200-cc970f",
+     "session": null,
+     "started": "2026-09-02T13:22:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3431270,
+      "input": 329330,
+      "output": 22963
+     }
+    },
+    {
+     "ended": "2026-09-02T14:03:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T134000-72be0c",
+     "session": null,
+     "started": "2026-09-02T13:40:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 192885,
+      "input": 169457,
+      "output": 32631
+     }
+    },
+    {
+     "ended": "2026-09-02T15:00:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T144700-f91adc",
+     "session": null,
+     "started": "2026-09-02T14:47:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 395247,
+      "input": 92028,
+      "output": 14553
+     }
+    },
+    {
+     "ended": "2026-09-02T15:25:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T150600-73c567",
+     "session": null,
+     "started": "2026-09-02T15:06:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1825996,
+      "input": 249027,
+      "output": 35014
+     }
+    },
+    {
+     "ended": "2026-09-02T16:38:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T162900-443046",
+     "session": null,
+     "started": "2026-09-02T16:29:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3100348,
+      "input": 158453,
+      "output": 17582
+     }
+    },
+    {
+     "ended": "2026-09-02T17:06:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T164400-ee989c",
+     "session": null,
+     "started": "2026-09-02T16:44:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 138854,
+      "input": 298995,
+      "output": 23585
+     }
+    },
+    {
+     "ended": "2026-09-02T18:23:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T180200-8de3fb",
+     "session": null,
+     "started": "2026-09-02T18:02:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 729754,
+      "input": 185521,
+      "output": 37086
+     }
+    },
+    {
+     "ended": "2026-09-02T18:50:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T182900-75890b",
+     "session": null,
+     "started": "2026-09-02T18:29:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3178089,
+      "input": 154766,
+      "output": 23497
+     }
+    },
+    {
+     "ended": "2026-09-02T20:54:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "tools",
+     "provider": "fakeprovider",
+     "run": "20260902T203800-0b33fa",
+     "session": null,
+     "started": "2026-09-02T20:38:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3571840,
+      "input": 274629,
+      "output": 19346
+     }
+    },
+    {
+     "ended": "2026-09-02T21:19:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "tools",
+     "provider": "fakeprovider",
+     "run": "20260902T210000-b1b565",
+     "session": null,
+     "started": "2026-09-02T21:00:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1527295,
+      "input": 167726,
+      "output": 19011
+     }
+    },
+    {
+     "ended": "2026-09-02T23:09:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "tools",
+     "provider": "fakeprovider",
+     "run": "20260902T224900-73d2e8",
+     "session": null,
+     "started": "2026-09-02T22:49:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1454452,
+      "input": 58420,
+      "output": 39136
+     }
+    },
+    {
+     "ended": "2026-09-02T23:38:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "tools",
+     "provider": "fakeprovider",
+     "run": "20260902T231500-447f1e",
+     "session": null,
+     "started": "2026-09-02T23:15:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1983994,
+      "input": 134065,
+      "output": 16913
+     }
+    },
+    {
+     "ended": "2026-09-03T01:17:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "tools",
+     "provider": "fakeprovider",
+     "run": "20260903T010900-32293c",
+     "session": null,
+     "started": "2026-09-03T01:09:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2775780,
+      "input": 211340,
+      "output": 32476
+     }
+    },
+    {
+     "ended": "2026-09-03T01:38:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "tools",
+     "provider": "fakeprovider",
+     "run": "20260903T012300-e31db6",
+     "session": null,
+     "started": "2026-09-03T01:23:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 833736,
+      "input": 101024,
+      "output": 29462
+     }
+    },
+    {
+     "ended": "2026-09-03T02:07:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "tools",
+     "provider": "fakeprovider",
+     "run": "20260903T014400-5c2886",
+     "session": null,
+     "started": "2026-09-03T01:44:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2885152,
+      "input": 388259,
+      "output": 31528
+     }
+    }
+   ],
+   "baseline": {
+    "absent": 0,
+    "by_model": {
+     "claude-opus-5-5": {
+      "cache_read": 19732032,
+      "fresh": 1052341
+     }
+    },
+    "cache_read_per_task": 3288672,
+    "fresh_per_task": 175390,
+    "latest": "2026-09-03T14:44:00+00:00",
+    "subagents": {
+     "cache_read": 0,
+     "fresh": 0
+    },
+    "tasks": 6
+   },
+   "direct": {
+    "ended": 6,
+    "total": 6
+   },
+   "failures": {
+    "attributed": 0,
+    "by_attribution": {
+     "contract": 0,
+     "delegate": 0,
+     "environment": 0,
+     "routemark": 0,
+     "unattributed": 24
+    },
+    "counted": 24,
+    "failed_after_work": 0,
+    "failed_review": 24,
+    "failed_to_run": 0,
+    "share_routemark_or_contract": null
+   },
+   "format": 6,
+   "headline": {
+    "absent": 1,
+    "approximate": false,
+    "by_controller": {
+     "claude-code": {
+      "cache_read_per_task": 2700335,
+      "fresh_per_task": 151197,
+      "tasks": 9,
+      "who": "Claude"
+     },
+     "codex": {
+      "cache_read_per_task": 1513021,
+      "fresh_per_task": 92772,
+      "tasks": 7,
+      "who": "Codex"
+     }
+    },
+    "by_model": {
+     "a model the session did not name": {
+      "cache_read": 10591144,
+      "fresh": 649406
+     },
+     "claude-opus-5-5": {
+      "cache_read": 24303013,
+      "fresh": 1360777
+     }
+    },
+    "cache_read_per_task": 2180885,
+    "fresh_per_task": 125636,
+    "tasks": 16,
+    "whose": "your Controllers'"
+   },
+   "left_out": {
+    "no_cost_recorded": 0,
+    "unreadable_records": 0
+   },
+   "machine": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+   "machine_label": null,
+   "notes": [
+    "A task's kind is given as a hash of its label (SHA-256, the first 16 hex characters), not the word, unless the project's own file says task_text_in_summary = true."
+   ],
+   "org": null,
+   "projects": [
+    {
+     "name": "api",
+     "numbered": false,
+     "tasks": 4
+    },
+    {
+     "name": "app",
+     "numbered": false,
+     "tasks": 4
+    },
+    {
+     "name": "billing",
+     "numbered": false,
+     "tasks": 4
+    },
+    {
+     "name": "mobile",
+     "numbered": false,
+     "tasks": 4
+    },
+    {
+     "name": "site",
+     "numbered": false,
+     "tasks": 4
+    },
+    {
+     "name": "tools",
+     "numbered": false,
+     "tasks": 4
+    }
+   ],
+   "reviewers": {
+    "by_reviewer": [
+     {
+      "adversarial": 0,
+      "harness": "opencode",
+      "model": "fake-reviewing-model",
+      "rejected": 24,
+      "reviews": 43
+     }
+    ],
+    "left_out": 0,
+    "reviews": 43
+   },
+   "routemark": "0.1.0b29",
+   "tasks": [
+    {
+     "alive": null,
+     "attempts": 3,
+     "controller": "claude-code",
+     "controller_usage": null,
+     "delegate_usage": null,
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "59830ebc3a418411",
+     "kind_hashed": true,
+     "merge": null,
+     "model": "fake-model",
+     "outcome": "in-flight",
+     "person": null,
+     "project": "tools",
+     "provider": "fakeprovider",
+     "run": "20260903T014400-5c2886",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-03T01:17:00+00:00",
+       "failed": true,
+       "judged": "2026-09-03T01:18:00+00:00",
+       "run": "20260903T010900-32293c",
+       "started": "2026-09-03T01:09:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-03T01:21:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-03T01:38:00+00:00",
+       "failed": true,
+       "judged": "2026-09-03T01:39:00+00:00",
+       "run": "20260903T012300-e31db6",
+       "started": "2026-09-03T01:23:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-03T01:42:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-03T02:07:00+00:00",
+       "failed": false,
+       "judged": "2026-09-03T02:08:00+00:00",
+       "run": "20260903T014400-5c2886",
+       "started": "2026-09-03T01:44:00+00:00",
+       "verdicts": []
+      }
+     ],
+     "started": "2026-09-03T01:09:00+00:00",
+     "when": "2026-09-03T01:44:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": null,
+     "delegate_usage": null,
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "59830ebc3a418411",
+     "kind_hashed": true,
+     "merge": null,
+     "model": "fake-model",
+     "outcome": "in-flight",
+     "person": null,
+     "project": "tools",
+     "provider": "fakeprovider",
+     "run": "20260902T231500-447f1e",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T23:09:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T23:10:00+00:00",
+       "run": "20260902T224900-73d2e8",
+       "started": "2026-09-02T22:49:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T23:13:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T23:38:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T23:39:00+00:00",
+       "run": "20260902T231500-447f1e",
+       "started": "2026-09-02T23:15:00+00:00",
+       "verdicts": []
+      }
+     ],
+     "started": "2026-09-02T22:49:00+00:00",
+     "when": "2026-09-02T23:15:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": null,
+     "delegate_usage": null,
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "59830ebc3a418411",
+     "kind_hashed": true,
+     "merge": null,
+     "model": "fake-model",
+     "outcome": "in-flight",
+     "person": null,
+     "project": "tools",
+     "provider": "fakeprovider",
+     "run": "20260902T210000-b1b565",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T20:54:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T20:55:00+00:00",
+       "run": "20260902T203800-0b33fa",
+       "started": "2026-09-02T20:38:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T20:58:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T21:19:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T21:20:00+00:00",
+       "run": "20260902T210000-b1b565",
+       "started": "2026-09-02T21:00:00+00:00",
+       "verdicts": []
+      }
+     ],
+     "started": "2026-09-02T20:38:00+00:00",
+     "when": "2026-09-02T21:00:00+00:00"
+    },
+    {
+     "alive": "not alive",
+     "attempts": 1,
+     "controller": "claude-code",
+     "controller_usage": null,
+     "delegate_usage": null,
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "2ad5623197671570",
+     "kind_hashed": true,
+     "merge": null,
+     "model": "fake-model",
+     "outcome": "in-flight",
+     "person": null,
+     "project": "tools",
+     "provider": "fakeprovider",
+     "run": "20260902T192600-9bc2b2",
+     "runs": [
+      {
+       "attribution": null,
+       "category": null,
+       "checks": null,
+       "credential_scan_clean": null,
+       "ended": null,
+       "failed": false,
+       "judged": null,
+       "run": "20260902T192600-9bc2b2",
+       "started": "2026-09-02T19:26:00+00:00",
+       "verdicts": []
+      }
+     ],
+     "started": "2026-09-02T19:26:00+00:00",
+     "when": "2026-09-02T19:26:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": null,
+     "delegate_usage": null,
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "423fb404ba34657a",
+     "kind_hashed": true,
+     "merge": null,
+     "model": "fake-model",
+     "outcome": "in-flight",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T182900-75890b",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T18:23:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T18:24:00+00:00",
+       "run": "20260902T180200-8de3fb",
+       "started": "2026-09-02T18:02:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T18:27:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T18:50:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T18:51:00+00:00",
+       "run": "20260902T182900-75890b",
+       "started": "2026-09-02T18:29:00+00:00",
+       "verdicts": []
+      }
+     ],
+     "started": "2026-09-02T18:02:00+00:00",
+     "when": "2026-09-02T18:29:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1984345,
+      "controller": "claude-code",
+      "fresh": 93837,
+      "loop": 93837,
+      "rebuilt": 10191,
+      "remainder": 0
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "2ad5623197671570",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "d89a1f5dca01ade0386e915ed0418a3ed2fc143b",
+      "containment": null,
+      "on_top_of": "64f6885576767137d88f98c59bc554f0e9424e9a",
+      "tree": "26414bf5efadd13e7eeeb8b5477ef3571d1d67e8",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T164400-ee989c",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T16:38:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T16:39:00+00:00",
+       "run": "20260902T162900-443046",
+       "started": "2026-09-02T16:29:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T16:42:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T17:06:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T17:07:00+00:00",
+       "run": "20260902T164400-ee989c",
+       "started": "2026-09-02T16:44:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T17:10:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T16:29:00+00:00",
+     "when": "2026-09-02T17:13:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 2127584,
+      "controller": "claude-code",
+      "fresh": 115542,
+      "loop": 115542,
+      "rebuilt": 11865,
+      "remainder": 0
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "1c6e6c4c02e55178",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "3464fca1c1213f04d6c3d6b0b5d018ac4ae4a25b",
+      "containment": null,
+      "on_top_of": "c4f3b8799e78413b9a88f2e204bbdeb1f3fa30bd",
+      "tree": "0ba8287f8c8503927ba7e50a5f75d354f7ab22f9",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T150600-73c567",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T15:00:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T15:01:00+00:00",
+       "run": "20260902T144700-f91adc",
+       "started": "2026-09-02T14:47:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T15:04:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T15:25:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T15:26:00+00:00",
+       "run": "20260902T150600-73c567",
+       "started": "2026-09-02T15:06:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T15:29:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T14:47:00+00:00",
+     "when": "2026-09-02T15:32:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": null,
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "1c6e6c4c02e55178",
+     "kind_hashed": true,
+     "merge": null,
+     "model": "fake-model",
+     "outcome": "abandoned",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T134000-72be0c",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T13:34:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T13:35:00+00:00",
+       "run": "20260902T132200-cc970f",
+       "started": "2026-09-02T13:22:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T13:38:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T14:03:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T14:04:00+00:00",
+       "run": "20260902T134000-72be0c",
+       "started": "2026-09-02T13:40:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T14:07:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T13:22:00+00:00",
+     "when": "2026-09-02T14:10:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "codex",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1370121,
+      "controller": "codex",
+      "fresh": 78656,
+      "loop": 0,
+      "rebuilt": 0,
+      "remainder": 78656
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "1c6e6c4c02e55178",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "0ab3b99e10ea6a656185dadf26340f9c792003fa",
+      "containment": null,
+      "on_top_of": "1c3b1e396f30da09dcc30d7ee6889baf37ea6c24",
+      "tree": "504e8dc4bf95b922af193e9493399fc3b104e69e",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T122600-9949d4",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T12:20:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T12:21:00+00:00",
+       "run": "20260902T120100-0d1f6c",
+       "started": "2026-09-02T12:01:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T12:24:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T12:45:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T12:46:00+00:00",
+       "run": "20260902T122600-9949d4",
+       "started": "2026-09-02T12:26:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T12:49:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T12:01:00+00:00",
+     "when": "2026-09-02T12:52:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "codex",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1124427,
+      "controller": "codex",
+      "fresh": 66699,
+      "loop": 0,
+      "rebuilt": 0,
+      "remainder": 66699
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "59830ebc3a418411",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "ac79d582239a3f6b72f7c4671ae564a11acc1c7c",
+      "containment": null,
+      "on_top_of": "80ebff98f3c9fa7ee3786bccf64e334ee2a7db92",
+      "tree": "5641658372e8663aa80bba33eba0e295ebdca007",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T101100-bace31",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T10:05:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T10:06:00+00:00",
+       "run": "20260902T095300-9ee17c",
+       "started": "2026-09-02T09:53:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T10:09:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T10:23:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T10:24:00+00:00",
+       "run": "20260902T101100-bace31",
+       "started": "2026-09-02T10:11:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T10:27:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T09:53:00+00:00",
+     "when": "2026-09-02T10:30:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 3,
+     "controller": "codex",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 3407133,
+      "controller": "codex",
+      "fresh": 199412,
+      "loop": 0,
+      "rebuilt": 0,
+      "remainder": 199412
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "423fb404ba34657a",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "e7f8c79bb601dbc621cbac587b793a9614da47df",
+      "containment": null,
+      "on_top_of": "21348414349f647381155ed94f540fba2769a05f",
+      "tree": "d86f1ed402fb9ce4d47f142a97fbac3d9bcf11db",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T084000-320854",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T08:16:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T08:17:00+00:00",
+       "run": "20260902T080400-b70ea6",
+       "started": "2026-09-02T08:04:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T08:20:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T08:34:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T08:35:00+00:00",
+       "run": "20260902T082200-e0b459",
+       "started": "2026-09-02T08:22:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T08:38:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T09:02:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T09:03:00+00:00",
+       "run": "20260902T084000-320854",
+       "started": "2026-09-02T08:40:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T09:06:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T08:04:00+00:00",
+     "when": "2026-09-02T09:09:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "codex",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1282747,
+      "controller": "codex",
+      "fresh": 80194,
+      "loop": 0,
+      "rebuilt": 0,
+      "remainder": 80194
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "423fb404ba34657a",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "ca045654bd6d48b1d5def15f893d1fe2fa1a7fa6",
+      "containment": null,
+      "on_top_of": "aee0c3f0ecaef4d5e1f1c287fdf7c1794ead6039",
+      "tree": "064969a9be9aa0ea36c009e1b1db4d1e731b09cd",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T064800-d957bc",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T06:42:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T06:43:00+00:00",
+       "run": "20260902T062300-fb199b",
+       "started": "2026-09-02T06:23:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T06:46:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T07:10:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T07:11:00+00:00",
+       "run": "20260902T064800-d957bc",
+       "started": "2026-09-02T06:48:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T07:14:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T06:23:00+00:00",
+     "when": "2026-09-02T07:17:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 2063633,
+      "controller": "claude-code",
+      "fresh": 103956,
+      "loop": 103956,
+      "rebuilt": 10174,
+      "remainder": 0
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "2ad5623197671570",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "2230720d35ec79a18d9a570db1c207a48629b347",
+      "containment": null,
+      "on_top_of": "edb9c85e06bf9ca10e01cdaaf13c803dc066891e",
+      "tree": "ef150b25492d61f3fc75b18f1604654430dc0875",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T044400-c68ae4",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T04:38:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T04:39:00+00:00",
+       "run": "20260902T041800-b35fac",
+       "started": "2026-09-02T04:18:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T04:42:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T05:09:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T05:10:00+00:00",
+       "run": "20260902T044400-c68ae4",
+       "started": "2026-09-02T04:44:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T05:13:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T04:18:00+00:00",
+     "when": "2026-09-02T05:16:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1706388,
+      "controller": "claude-code",
+      "fresh": 102179,
+      "loop": 102179,
+      "rebuilt": 6772,
+      "remainder": 0
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "423fb404ba34657a",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "64bbfd25c9a5e7e8b4a8c74f37bbb0d7166997c1",
+      "containment": null,
+      "on_top_of": "4f83d325cd9ee33e37960a1ce9c1b73eab58f146",
+      "tree": "c6e5a517228b4517df0ca17a0b2b9d889937b8e8",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T022900-b41110",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T02:23:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T02:24:00+00:00",
+       "run": "20260902T021000-6f3894",
+       "started": "2026-09-02T02:10:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T02:27:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T02:39:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T02:40:00+00:00",
+       "run": "20260902T022900-b41110",
+       "started": "2026-09-02T02:29:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T02:43:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T02:10:00+00:00",
+     "when": "2026-09-02T02:46:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1886133,
+      "controller": "claude-code",
+      "fresh": 104603,
+      "loop": 104603,
+      "rebuilt": 8973,
+      "remainder": 0
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "59830ebc3a418411",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "fd3fdb2ae6ea48f18c9fdcc3de59550a423fda2a",
+      "containment": null,
+      "on_top_of": "cbd0172b78de391e5eeb40b7acf5363ea88cbeed",
+      "tree": "4632372146cdc5e5f98d38e1b8611a06f8155ae9",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T011700-1f53c0",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T01:11:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T01:12:00+00:00",
+       "run": "20260902T005100-be66fe",
+       "started": "2026-09-02T00:51:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T01:15:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T01:37:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T01:38:00+00:00",
+       "run": "20260902T011700-1f53c0",
+       "started": "2026-09-02T01:17:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T01:41:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T00:51:00+00:00",
+     "when": "2026-09-02T01:44:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 2015299,
+      "controller": "claude-code",
+      "fresh": 122581,
+      "loop": 118092,
+      "rebuilt": 9273,
+      "remainder": 4489
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "2ad5623197671570",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "04faa740a741cf2269f747ddc34d90bdab795c1f",
+      "containment": null,
+      "on_top_of": "55119cbc27a96cd9108d95f6196f6b15a3f1d2e8",
+      "tree": "52a7a05157d1c3ce7ecf4b6d03b0aa605ab38000",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260901T231600-0ebccb",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T23:10:00+00:00",
+       "failed": true,
+       "judged": "2026-09-01T23:11:00+00:00",
+       "run": "20260901T225300-348125",
+       "started": "2026-09-01T22:53:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T23:14:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T23:31:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T23:32:00+00:00",
+       "run": "20260901T231600-0ebccb",
+       "started": "2026-09-01T23:16:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T23:35:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T22:53:00+00:00",
+     "when": "2026-09-01T23:38:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 1,
+     "controller": "codex",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1037222,
+      "controller": "codex",
+      "fresh": 70477,
+      "loop": 0,
+      "rebuilt": null,
+      "remainder": 70477
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "423fb404ba34657a",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "9e9219a556f43d33fe5765981bca685930e3f04c",
+      "containment": null,
+      "on_top_of": "0f2c3484399ae239b76494b5c28f3665ed70b97b",
+      "tree": "3253fd9fdcdb1a14045ca11884c4b8e7da606a84",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T210300-62f732",
+     "runs": [
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T21:24:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T21:25:00+00:00",
+       "run": "20260901T210300-62f732",
+       "started": "2026-09-01T21:03:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T21:28:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T21:03:00+00:00",
+     "when": "2026-09-01T21:31:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 1,
+     "controller": "codex",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1135039,
+      "controller": "codex",
+      "fresh": 79084,
+      "loop": 0,
+      "rebuilt": null,
+      "remainder": 79084
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "423fb404ba34657a",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "dc89ce556baea6355814d372ee8619f2b18c8c19",
+      "containment": null,
+      "on_top_of": "e41dc3b28329e8a0e9c60103bb446896c6c307cb",
+      "tree": "3e5d37483a5f6f949db4347f61a3de74a7c4bc27",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T200900-117d69",
+     "runs": [
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T20:23:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T20:24:00+00:00",
+       "run": "20260901T200900-117d69",
+       "started": "2026-09-01T20:09:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T20:27:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T20:09:00+00:00",
+     "when": "2026-09-01T20:30:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "codex",
+     "controller_usage": null,
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "423fb404ba34657a",
+     "kind_hashed": true,
+     "merge": null,
+     "model": "fake-model",
+     "outcome": "abandoned",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T190200-91dbfd",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T18:56:00+00:00",
+       "failed": true,
+       "judged": "2026-09-01T18:57:00+00:00",
+       "run": "20260901T183400-fc7691",
+       "started": "2026-09-01T18:34:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T19:00:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T19:14:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T19:15:00+00:00",
+       "run": "20260901T190200-91dbfd",
+       "started": "2026-09-01T19:02:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T19:18:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T18:34:00+00:00",
+     "when": "2026-09-01T19:21:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "codex",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1234455,
+      "controller": "codex",
+      "fresh": 74884,
+      "loop": 0,
+      "rebuilt": 0,
+      "remainder": 74884
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "1c6e6c4c02e55178",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "1cb249d29bb3b3a7fb742f08528e2168f6ba1f11",
+      "containment": null,
+      "on_top_of": "b721a0c1af615c3feb04bf3c17c965a82eb9e5b7",
+      "tree": "6337437644b5c9d89d0060e86816204d0da9fba7",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T170300-76a76d",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T16:57:00+00:00",
+       "failed": true,
+       "judged": "2026-09-01T16:58:00+00:00",
+       "run": "20260901T164100-3208ff",
+       "started": "2026-09-01T16:41:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T17:01:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T17:25:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T17:26:00+00:00",
+       "run": "20260901T170300-76a76d",
+       "started": "2026-09-01T17:03:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T17:29:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T16:41:00+00:00",
+     "when": "2026-09-01T17:32:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 3,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 2807861,
+      "controller": "claude-code",
+      "fresh": 167838,
+      "loop": 167838,
+      "rebuilt": 18445,
+      "remainder": 0
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "2ad5623197671570",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "b1ef74af00d449eb07264a2e99e531a0f41b666d",
+      "containment": null,
+      "on_top_of": "52f8856b05da1c6988ba1e25342d360f0fa10217",
+      "tree": "5fc9efe27e987a258afa692d548e1cd4ca02567a",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T152900-4c4d70",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T14:56:00+00:00",
+       "failed": true,
+       "judged": "2026-09-01T14:57:00+00:00",
+       "run": "20260901T143400-3795f2",
+       "started": "2026-09-01T14:34:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T15:00:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T15:23:00+00:00",
+       "failed": true,
+       "judged": "2026-09-01T15:24:00+00:00",
+       "run": "20260901T150200-63d386",
+       "started": "2026-09-01T15:02:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T15:27:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T15:51:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T15:52:00+00:00",
+       "run": "20260901T152900-4c4d70",
+       "started": "2026-09-01T15:29:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T15:55:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T14:34:00+00:00",
+     "when": "2026-09-01T15:58:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 1,
+     "controller": "claude-code",
+     "controller_usage": null,
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "2ad5623197671570",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "fa50bcf66202909a9c96db59968630425070bce8",
+      "containment": null,
+      "on_top_of": "371afd8292b4b4146f1dd2c7ad50d562d3584cab",
+      "tree": "420832485a754e713d04fffadfb83a3813803a2a",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T124400-5acceb",
+     "runs": [
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T12:54:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T12:55:00+00:00",
+       "run": "20260901T124400-5acceb",
+       "started": "2026-09-01T12:44:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T12:58:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T12:44:00+00:00",
+     "when": "2026-09-01T13:01:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 2162860,
+      "controller": "claude-code",
+      "fresh": 123627,
+      "loop": 123627,
+      "rebuilt": 5994,
+      "remainder": 0
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "423fb404ba34657a",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "7c7a0391f6be8105474c3ffd591c95c3df704797",
+      "containment": null,
+      "on_top_of": "98bc01a5cf2abcc688bf3bf1d0be827ba8c51a57",
+      "tree": "5e18b1930d71868e7ee5fa2eed9dcb40036178cc",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T111500-941f54",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T11:09:00+00:00",
+       "failed": true,
+       "judged": "2026-09-01T11:10:00+00:00",
+       "run": "20260901T110100-05dba1",
+       "started": "2026-09-01T11:01:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T11:13:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T11:28:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T11:29:00+00:00",
+       "run": "20260901T111500-941f54",
+       "started": "2026-09-01T11:15:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T11:32:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T11:01:00+00:00",
+     "when": "2026-09-01T11:35:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 3,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 7548910,
+      "controller": "claude-code",
+      "fresh": 426614,
+      "loop": 137599,
+      "rebuilt": 15561,
+      "remainder": 289015
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "2ad5623197671570",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "17ffae4cbba1703f4adbf49800bb992d51213719",
+      "containment": null,
+      "on_top_of": "05351fa3b27de14fb1d68afe3e06508926ea3e2b",
+      "tree": "e3a3096e5f3b3e1ddc0aef629d59e6d822a5b164",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T092700-45ac4e",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T09:06:00+00:00",
+       "failed": true,
+       "judged": "2026-09-01T09:07:00+00:00",
+       "run": "20260901T085100-3e2104",
+       "started": "2026-09-01T08:51:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T09:10:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T09:21:00+00:00",
+       "failed": true,
+       "judged": "2026-09-01T09:22:00+00:00",
+       "run": "20260901T091200-35ce11",
+       "started": "2026-09-01T09:12:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T09:25:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T09:43:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T09:44:00+00:00",
+       "run": "20260901T092700-45ac4e",
+       "started": "2026-09-01T09:27:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T09:47:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T08:51:00+00:00",
+     "when": "2026-09-01T09:50:00+00:00"
+    }
+   ],
+   "waiting": [
+    {
+     "controller": "claude-code",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "mobile",
+     "run": "20260902T182900-75890b",
+     "since": "2026-09-02T18:51:00+00:00",
+     "waits_on": "review"
+    },
+    {
+     "controller": "claude-code",
+     "person": null,
+     "project": "tools",
+     "run": "20260902T210000-b1b565",
+     "since": "2026-09-02T21:20:00+00:00",
+     "waits_on": "review"
+    },
+    {
+     "controller": "claude-code",
+     "person": null,
+     "project": "tools",
+     "run": "20260902T210000-b1b565",
+     "since": "2026-09-03T14:08:00+00:00",
+     "waits_on": "answer"
+    },
+    {
+     "controller": "claude-code",
+     "person": null,
+     "project": "tools",
+     "run": "20260902T231500-447f1e",
+     "since": "2026-09-02T23:39:00+00:00",
+     "waits_on": "review"
+    },
+    {
+     "controller": "claude-code",
+     "person": null,
+     "project": "tools",
+     "run": "20260903T014400-5c2886",
+     "since": "2026-09-03T02:08:00+00:00",
+     "waits_on": "review"
+    }
+   ]
+  },
+  "northwind": {
+   "attempts": [
+    {
+     "ended": "2026-09-01T09:06:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T085100-3e2104",
+     "session": null,
+     "started": "2026-09-01T08:51:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 636731,
+      "input": 39708,
+      "output": 21908
+     }
+    },
+    {
+     "ended": "2026-09-01T09:21:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T091200-35ce11",
+     "session": null,
+     "started": "2026-09-01T09:12:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 507798,
+      "input": 289150,
+      "output": 39960
+     }
+    },
+    {
+     "ended": "2026-09-01T09:43:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T092700-45ac4e",
+     "session": null,
+     "started": "2026-09-01T09:27:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 869477,
+      "input": 151935,
+      "output": 37572
+     }
+    },
+    {
+     "ended": "2026-09-01T11:09:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T110100-05dba1",
+     "session": null,
+     "started": "2026-09-01T11:01:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2815199,
+      "input": 177249,
+      "output": 4553
+     }
+    },
+    {
+     "ended": "2026-09-01T11:28:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T111500-941f54",
+     "session": null,
+     "started": "2026-09-01T11:15:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 718319,
+      "input": 241369,
+      "output": 32373
+     }
+    },
+    {
+     "ended": "2026-09-01T12:54:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T124400-5acceb",
+     "session": null,
+     "started": "2026-09-01T12:44:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2431355,
+      "input": 200249,
+      "output": 18909
+     }
+    },
+    {
+     "ended": "2026-09-01T14:56:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T143400-3795f2",
+     "session": null,
+     "started": "2026-09-01T14:34:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 438024,
+      "input": 396575,
+      "output": 34357
+     }
+    },
+    {
+     "ended": "2026-09-01T15:23:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T150200-63d386",
+     "session": null,
+     "started": "2026-09-01T15:02:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1739885,
+      "input": 218094,
+      "output": 20424
+     }
+    },
+    {
+     "ended": "2026-09-01T15:51:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T152900-4c4d70",
+     "session": null,
+     "started": "2026-09-01T15:29:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1948841,
+      "input": 214231,
+      "output": 14292
+     }
+    },
+    {
+     "ended": "2026-09-01T16:57:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T164100-3208ff",
+     "session": null,
+     "started": "2026-09-01T16:41:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2119704,
+      "input": 397636,
+      "output": 39838
+     }
+    },
+    {
+     "ended": "2026-09-01T17:25:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T170300-76a76d",
+     "session": null,
+     "started": "2026-09-01T17:03:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 608111,
+      "input": 185787,
+      "output": 29164
+     }
+    },
+    {
+     "ended": "2026-09-01T18:56:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T183400-fc7691",
+     "session": null,
+     "started": "2026-09-01T18:34:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1826407,
+      "input": 354385,
+      "output": 19299
+     }
+    },
+    {
+     "ended": "2026-09-01T19:14:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T190200-91dbfd",
+     "session": null,
+     "started": "2026-09-01T19:02:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2215821,
+      "input": 335770,
+      "output": 23752
+     }
+    },
+    {
+     "ended": "2026-09-01T20:23:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T200900-117d69",
+     "session": null,
+     "started": "2026-09-01T20:09:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3814496,
+      "input": 42282,
+      "output": 25846
+     }
+    },
+    {
+     "ended": "2026-09-01T21:24:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T210300-62f732",
+     "session": null,
+     "started": "2026-09-01T21:03:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3689831,
+      "input": 109581,
+      "output": 17957
+     }
+    },
+    {
+     "ended": "2026-09-01T23:10:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260901T225300-348125",
+     "session": null,
+     "started": "2026-09-01T22:53:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3503485,
+      "input": 212673,
+      "output": 33229
+     }
+    },
+    {
+     "ended": "2026-09-01T23:31:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260901T231600-0ebccb",
+     "session": null,
+     "started": "2026-09-01T23:16:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2533451,
+      "input": 259770,
+      "output": 28163
+     }
+    },
+    {
+     "ended": "2026-09-02T01:11:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T005100-be66fe",
+     "session": null,
+     "started": "2026-09-02T00:51:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 500756,
+      "input": 131652,
+      "output": 16048
+     }
+    },
+    {
+     "ended": "2026-09-02T01:37:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T011700-1f53c0",
+     "session": null,
+     "started": "2026-09-02T01:17:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3170365,
+      "input": 308020,
+      "output": 19844
+     }
+    },
+    {
+     "ended": "2026-09-02T02:23:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T021000-6f3894",
+     "session": null,
+     "started": "2026-09-02T02:10:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 641257,
+      "input": 309795,
+      "output": 33614
+     }
+    },
+    {
+     "ended": "2026-09-02T02:39:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T022900-b41110",
+     "session": null,
+     "started": "2026-09-02T02:29:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 118354,
+      "input": 145243,
+      "output": 4996
+     }
+    },
+    {
+     "ended": "2026-09-02T04:38:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T041800-b35fac",
+     "session": null,
+     "started": "2026-09-02T04:18:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1056337,
+      "input": 142060,
+      "output": 10816
+     }
+    },
+    {
+     "ended": "2026-09-02T05:09:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T044400-c68ae4",
+     "session": null,
+     "started": "2026-09-02T04:44:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1276917,
+      "input": 187731,
+      "output": 8919
+     }
+    },
+    {
+     "ended": "2026-09-02T06:42:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T062300-fb199b",
+     "session": null,
+     "started": "2026-09-02T06:23:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1179862,
+      "input": 325665,
+      "output": 31094
+     }
+    },
+    {
+     "ended": "2026-09-02T07:10:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T064800-d957bc",
+     "session": null,
+     "started": "2026-09-02T06:48:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1489715,
+      "input": 288441,
+      "output": 7806
+     }
+    },
+    {
+     "ended": "2026-09-02T08:16:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T080400-b70ea6",
+     "session": null,
+     "started": "2026-09-02T08:04:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 510329,
+      "input": 203383,
+      "output": 21572
+     }
+    },
+    {
+     "ended": "2026-09-02T08:34:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T082200-e0b459",
+     "session": null,
+     "started": "2026-09-02T08:22:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2565028,
+      "input": 350107,
+      "output": 24331
+     }
+    },
+    {
+     "ended": "2026-09-02T09:02:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T084000-320854",
+     "session": null,
+     "started": "2026-09-02T08:40:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 562111,
+      "input": 164835,
+      "output": 6963
+     }
+    },
+    {
+     "ended": "2026-09-02T10:05:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T095300-9ee17c",
+     "session": null,
+     "started": "2026-09-02T09:53:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2191340,
+      "input": 247103,
+      "output": 31852
+     }
+    },
+    {
+     "ended": "2026-09-02T10:23:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T101100-bace31",
+     "session": null,
+     "started": "2026-09-02T10:11:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 2491335,
+      "input": 78221,
+      "output": 18159
+     }
+    },
+    {
+     "ended": "2026-09-02T12:20:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T120100-0d1f6c",
+     "session": null,
+     "started": "2026-09-02T12:01:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3891805,
+      "input": 159628,
+      "output": 15897
+     }
+    },
+    {
+     "ended": "2026-09-02T12:45:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T122600-9949d4",
+     "session": null,
+     "started": "2026-09-02T12:26:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3688660,
+      "input": 97879,
+      "output": 13242
+     }
+    },
+    {
+     "ended": "2026-09-02T13:34:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T132200-cc970f",
+     "session": null,
+     "started": "2026-09-02T13:22:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3431270,
+      "input": 329330,
+      "output": 22963
+     }
+    },
+    {
+     "ended": "2026-09-02T14:03:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T134000-72be0c",
+     "session": null,
+     "started": "2026-09-02T13:40:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 192885,
+      "input": 169457,
+      "output": 32631
+     }
+    },
+    {
+     "ended": "2026-09-02T15:00:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T144700-f91adc",
+     "session": null,
+     "started": "2026-09-02T14:47:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 395247,
+      "input": 92028,
+      "output": 14553
+     }
+    },
+    {
+     "ended": "2026-09-02T15:25:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T150600-73c567",
+     "session": null,
+     "started": "2026-09-02T15:06:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 1825996,
+      "input": 249027,
+      "output": 35014
+     }
+    },
+    {
+     "ended": "2026-09-02T16:38:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T162900-443046",
+     "session": null,
+     "started": "2026-09-02T16:29:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3100348,
+      "input": 158453,
+      "output": 17582
+     }
+    },
+    {
+     "ended": "2026-09-02T17:06:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T164400-ee989c",
+     "session": null,
+     "started": "2026-09-02T16:44:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 138854,
+      "input": 298995,
+      "output": 23585
+     }
+    },
+    {
+     "ended": "2026-09-02T18:23:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T180200-8de3fb",
+     "session": null,
+     "started": "2026-09-02T18:02:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 729754,
+      "input": 185521,
+      "output": 37086
+     }
+    },
+    {
+     "ended": "2026-09-02T18:50:00+00:00",
+     "figure": null,
+     "harness": "opencode",
+     "model": "fake-model",
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T182900-75890b",
+     "session": null,
+     "started": "2026-09-02T18:29:00+00:00",
+     "steps": null,
+     "usage": {
+      "cache_read": 3178089,
+      "input": 154766,
+      "output": 23497
+     }
+    }
+   ],
+   "baseline": {
+    "absent": 0,
+    "by_model": {
+     "claude-opus-5-5": {
+      "cache_read": 19732032,
+      "fresh": 1052341
+     }
+    },
+    "cache_read_per_task": 3288672,
+    "fresh_per_task": 175390,
+    "latest": "2026-09-03T14:44:00+00:00",
+    "subagents": {
+     "cache_read": 0,
+     "fresh": 0
+    },
+    "tasks": 6
+   },
+   "direct": {
+    "ended": 6,
+    "total": 6
+   },
+   "failures": {
+    "attributed": 0,
+    "by_attribution": {
+     "contract": 0,
+     "delegate": 0,
+     "environment": 0,
+     "routemark": 0,
+     "unattributed": 19
+    },
+    "counted": 19,
+    "failed_after_work": 0,
+    "failed_review": 19,
+    "failed_to_run": 0,
+    "share_routemark_or_contract": null
+   },
+   "format": 6,
+   "headline": {
+    "absent": 1,
+    "approximate": false,
+    "by_controller": {
+     "claude-code": {
+      "cache_read_per_task": 2700335,
+      "fresh_per_task": 151197,
+      "tasks": 9,
+      "who": "Claude"
+     },
+     "codex": {
+      "cache_read_per_task": 1513021,
+      "fresh_per_task": 92772,
+      "tasks": 7,
+      "who": "Codex"
+     }
+    },
+    "by_model": {
+     "a model the session did not name": {
+      "cache_read": 10591144,
+      "fresh": 649406
+     },
+     "claude-opus-5-5": {
+      "cache_read": 24303013,
+      "fresh": 1360777
+     }
+    },
+    "cache_read_per_task": 2180885,
+    "fresh_per_task": 125636,
+    "tasks": 16,
+    "whose": "your Controllers'"
+   },
+   "left_out": {
+    "no_cost_recorded": 0,
+    "unreadable_records": null
+   },
+   "machine": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+   "machine_label": null,
+   "notes": [
+    "A task's kind is given as a hash of its label (SHA-256, the first 16 hex characters), not the word, unless the project's own file says task_text_in_summary = true."
+   ],
+   "org": "northwind",
+   "projects": [
+    {
+     "name": "api",
+     "numbered": false,
+     "tasks": 4
+    },
+    {
+     "name": "app",
+     "numbered": false,
+     "tasks": 4
+    },
+    {
+     "name": "billing",
+     "numbered": false,
+     "tasks": 4
+    },
+    {
+     "name": "mobile",
+     "numbered": false,
+     "tasks": 3
+    },
+    {
+     "name": "site",
+     "numbered": false,
+     "tasks": 4
+    }
+   ],
+   "reviewers": {
+    "by_reviewer": [
+     {
+      "adversarial": 0,
+      "harness": "opencode",
+      "model": "fake-reviewing-model",
+      "rejected": 19,
+      "reviews": 38
+     }
+    ],
+    "left_out": 0,
+    "reviews": 38
+   },
+   "routemark": "0.1.0b29",
+   "tasks": [
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1984345,
+      "controller": "claude-code",
+      "fresh": 93837,
+      "loop": 93837,
+      "rebuilt": 10191,
+      "remainder": 0
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "2ad5623197671570",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "d89a1f5dca01ade0386e915ed0418a3ed2fc143b",
+      "containment": null,
+      "on_top_of": "64f6885576767137d88f98c59bc554f0e9424e9a",
+      "tree": "26414bf5efadd13e7eeeb8b5477ef3571d1d67e8",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T164400-ee989c",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T16:38:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T16:39:00+00:00",
+       "run": "20260902T162900-443046",
+       "started": "2026-09-02T16:29:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T16:42:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T17:06:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T17:07:00+00:00",
+       "run": "20260902T164400-ee989c",
+       "started": "2026-09-02T16:44:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T17:10:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T16:29:00+00:00",
+     "when": "2026-09-02T17:13:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 2127584,
+      "controller": "claude-code",
+      "fresh": 115542,
+      "loop": 115542,
+      "rebuilt": 11865,
+      "remainder": 0
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "1c6e6c4c02e55178",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "3464fca1c1213f04d6c3d6b0b5d018ac4ae4a25b",
+      "containment": null,
+      "on_top_of": "c4f3b8799e78413b9a88f2e204bbdeb1f3fa30bd",
+      "tree": "0ba8287f8c8503927ba7e50a5f75d354f7ab22f9",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T150600-73c567",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T15:00:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T15:01:00+00:00",
+       "run": "20260902T144700-f91adc",
+       "started": "2026-09-02T14:47:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T15:04:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T15:25:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T15:26:00+00:00",
+       "run": "20260902T150600-73c567",
+       "started": "2026-09-02T15:06:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T15:29:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T14:47:00+00:00",
+     "when": "2026-09-02T15:32:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": null,
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "1c6e6c4c02e55178",
+     "kind_hashed": true,
+     "merge": null,
+     "model": "fake-model",
+     "outcome": "abandoned",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "mobile",
+     "provider": "fakeprovider",
+     "run": "20260902T134000-72be0c",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T13:34:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T13:35:00+00:00",
+       "run": "20260902T132200-cc970f",
+       "started": "2026-09-02T13:22:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T13:38:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T14:03:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T14:04:00+00:00",
+       "run": "20260902T134000-72be0c",
+       "started": "2026-09-02T13:40:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T14:07:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T13:22:00+00:00",
+     "when": "2026-09-02T14:10:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "codex",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1370121,
+      "controller": "codex",
+      "fresh": 78656,
+      "loop": 0,
+      "rebuilt": 0,
+      "remainder": 78656
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "1c6e6c4c02e55178",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "0ab3b99e10ea6a656185dadf26340f9c792003fa",
+      "containment": null,
+      "on_top_of": "1c3b1e396f30da09dcc30d7ee6889baf37ea6c24",
+      "tree": "504e8dc4bf95b922af193e9493399fc3b104e69e",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T122600-9949d4",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T12:20:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T12:21:00+00:00",
+       "run": "20260902T120100-0d1f6c",
+       "started": "2026-09-02T12:01:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T12:24:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T12:45:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T12:46:00+00:00",
+       "run": "20260902T122600-9949d4",
+       "started": "2026-09-02T12:26:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T12:49:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T12:01:00+00:00",
+     "when": "2026-09-02T12:52:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "codex",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1124427,
+      "controller": "codex",
+      "fresh": 66699,
+      "loop": 0,
+      "rebuilt": 0,
+      "remainder": 66699
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "59830ebc3a418411",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "ac79d582239a3f6b72f7c4671ae564a11acc1c7c",
+      "containment": null,
+      "on_top_of": "80ebff98f3c9fa7ee3786bccf64e334ee2a7db92",
+      "tree": "5641658372e8663aa80bba33eba0e295ebdca007",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T101100-bace31",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T10:05:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T10:06:00+00:00",
+       "run": "20260902T095300-9ee17c",
+       "started": "2026-09-02T09:53:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T10:09:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T10:23:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T10:24:00+00:00",
+       "run": "20260902T101100-bace31",
+       "started": "2026-09-02T10:11:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T10:27:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T09:53:00+00:00",
+     "when": "2026-09-02T10:30:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 3,
+     "controller": "codex",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 3407133,
+      "controller": "codex",
+      "fresh": 199412,
+      "loop": 0,
+      "rebuilt": 0,
+      "remainder": 199412
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "423fb404ba34657a",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "e7f8c79bb601dbc621cbac587b793a9614da47df",
+      "containment": null,
+      "on_top_of": "21348414349f647381155ed94f540fba2769a05f",
+      "tree": "d86f1ed402fb9ce4d47f142a97fbac3d9bcf11db",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T084000-320854",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T08:16:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T08:17:00+00:00",
+       "run": "20260902T080400-b70ea6",
+       "started": "2026-09-02T08:04:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T08:20:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T08:34:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T08:35:00+00:00",
+       "run": "20260902T082200-e0b459",
+       "started": "2026-09-02T08:22:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T08:38:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T09:02:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T09:03:00+00:00",
+       "run": "20260902T084000-320854",
+       "started": "2026-09-02T08:40:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T09:06:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T08:04:00+00:00",
+     "when": "2026-09-02T09:09:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "codex",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1282747,
+      "controller": "codex",
+      "fresh": 80194,
+      "loop": 0,
+      "rebuilt": 0,
+      "remainder": 80194
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "423fb404ba34657a",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "ca045654bd6d48b1d5def15f893d1fe2fa1a7fa6",
+      "containment": null,
+      "on_top_of": "aee0c3f0ecaef4d5e1f1c287fdf7c1794ead6039",
+      "tree": "064969a9be9aa0ea36c009e1b1db4d1e731b09cd",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "billing",
+     "provider": "fakeprovider",
+     "run": "20260902T064800-d957bc",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T06:42:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T06:43:00+00:00",
+       "run": "20260902T062300-fb199b",
+       "started": "2026-09-02T06:23:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T06:46:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T07:10:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T07:11:00+00:00",
+       "run": "20260902T064800-d957bc",
+       "started": "2026-09-02T06:48:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T07:14:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T06:23:00+00:00",
+     "when": "2026-09-02T07:17:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 2063633,
+      "controller": "claude-code",
+      "fresh": 103956,
+      "loop": 103956,
+      "rebuilt": 10174,
+      "remainder": 0
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "2ad5623197671570",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "2230720d35ec79a18d9a570db1c207a48629b347",
+      "containment": null,
+      "on_top_of": "edb9c85e06bf9ca10e01cdaaf13c803dc066891e",
+      "tree": "ef150b25492d61f3fc75b18f1604654430dc0875",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T044400-c68ae4",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T04:38:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T04:39:00+00:00",
+       "run": "20260902T041800-b35fac",
+       "started": "2026-09-02T04:18:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T04:42:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T05:09:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T05:10:00+00:00",
+       "run": "20260902T044400-c68ae4",
+       "started": "2026-09-02T04:44:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T05:13:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T04:18:00+00:00",
+     "when": "2026-09-02T05:16:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1706388,
+      "controller": "claude-code",
+      "fresh": 102179,
+      "loop": 102179,
+      "rebuilt": 6772,
+      "remainder": 0
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "423fb404ba34657a",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "64bbfd25c9a5e7e8b4a8c74f37bbb0d7166997c1",
+      "containment": null,
+      "on_top_of": "4f83d325cd9ee33e37960a1ce9c1b73eab58f146",
+      "tree": "c6e5a517228b4517df0ca17a0b2b9d889937b8e8",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T022900-b41110",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T02:23:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T02:24:00+00:00",
+       "run": "20260902T021000-6f3894",
+       "started": "2026-09-02T02:10:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T02:27:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T02:39:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T02:40:00+00:00",
+       "run": "20260902T022900-b41110",
+       "started": "2026-09-02T02:29:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T02:43:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T02:10:00+00:00",
+     "when": "2026-09-02T02:46:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1886133,
+      "controller": "claude-code",
+      "fresh": 104603,
+      "loop": 104603,
+      "rebuilt": 8973,
+      "remainder": 0
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "59830ebc3a418411",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "fd3fdb2ae6ea48f18c9fdcc3de59550a423fda2a",
+      "containment": null,
+      "on_top_of": "cbd0172b78de391e5eeb40b7acf5363ea88cbeed",
+      "tree": "4632372146cdc5e5f98d38e1b8611a06f8155ae9",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260902T011700-1f53c0",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T01:11:00+00:00",
+       "failed": true,
+       "judged": "2026-09-02T01:12:00+00:00",
+       "run": "20260902T005100-be66fe",
+       "started": "2026-09-02T00:51:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T01:15:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-02T01:37:00+00:00",
+       "failed": false,
+       "judged": "2026-09-02T01:38:00+00:00",
+       "run": "20260902T011700-1f53c0",
+       "started": "2026-09-02T01:17:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-02T01:41:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-02T00:51:00+00:00",
+     "when": "2026-09-02T01:44:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 2015299,
+      "controller": "claude-code",
+      "fresh": 122581,
+      "loop": 118092,
+      "rebuilt": 9273,
+      "remainder": 4489
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "2ad5623197671570",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "04faa740a741cf2269f747ddc34d90bdab795c1f",
+      "containment": null,
+      "on_top_of": "55119cbc27a96cd9108d95f6196f6b15a3f1d2e8",
+      "tree": "52a7a05157d1c3ce7ecf4b6d03b0aa605ab38000",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "site",
+     "provider": "fakeprovider",
+     "run": "20260901T231600-0ebccb",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T23:10:00+00:00",
+       "failed": true,
+       "judged": "2026-09-01T23:11:00+00:00",
+       "run": "20260901T225300-348125",
+       "started": "2026-09-01T22:53:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T23:14:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T23:31:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T23:32:00+00:00",
+       "run": "20260901T231600-0ebccb",
+       "started": "2026-09-01T23:16:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T23:35:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T22:53:00+00:00",
+     "when": "2026-09-01T23:38:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 1,
+     "controller": "codex",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1037222,
+      "controller": "codex",
+      "fresh": 70477,
+      "loop": 0,
+      "rebuilt": null,
+      "remainder": 70477
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "423fb404ba34657a",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "9e9219a556f43d33fe5765981bca685930e3f04c",
+      "containment": null,
+      "on_top_of": "0f2c3484399ae239b76494b5c28f3665ed70b97b",
+      "tree": "3253fd9fdcdb1a14045ca11884c4b8e7da606a84",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T210300-62f732",
+     "runs": [
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T21:24:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T21:25:00+00:00",
+       "run": "20260901T210300-62f732",
+       "started": "2026-09-01T21:03:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T21:28:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T21:03:00+00:00",
+     "when": "2026-09-01T21:31:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 1,
+     "controller": "codex",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1135039,
+      "controller": "codex",
+      "fresh": 79084,
+      "loop": 0,
+      "rebuilt": null,
+      "remainder": 79084
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "423fb404ba34657a",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "dc89ce556baea6355814d372ee8619f2b18c8c19",
+      "containment": null,
+      "on_top_of": "e41dc3b28329e8a0e9c60103bb446896c6c307cb",
+      "tree": "3e5d37483a5f6f949db4347f61a3de74a7c4bc27",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T200900-117d69",
+     "runs": [
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T20:23:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T20:24:00+00:00",
+       "run": "20260901T200900-117d69",
+       "started": "2026-09-01T20:09:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T20:27:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T20:09:00+00:00",
+     "when": "2026-09-01T20:30:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "codex",
+     "controller_usage": null,
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "423fb404ba34657a",
+     "kind_hashed": true,
+     "merge": null,
+     "model": "fake-model",
+     "outcome": "abandoned",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T190200-91dbfd",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T18:56:00+00:00",
+       "failed": true,
+       "judged": "2026-09-01T18:57:00+00:00",
+       "run": "20260901T183400-fc7691",
+       "started": "2026-09-01T18:34:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T19:00:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T19:14:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T19:15:00+00:00",
+       "run": "20260901T190200-91dbfd",
+       "started": "2026-09-01T19:02:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T19:18:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T18:34:00+00:00",
+     "when": "2026-09-01T19:21:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "codex",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 1234455,
+      "controller": "codex",
+      "fresh": 74884,
+      "loop": 0,
+      "rebuilt": 0,
+      "remainder": 74884
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "1c6e6c4c02e55178",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "1cb249d29bb3b3a7fb742f08528e2168f6ba1f11",
+      "containment": null,
+      "on_top_of": "b721a0c1af615c3feb04bf3c17c965a82eb9e5b7",
+      "tree": "6337437644b5c9d89d0060e86816204d0da9fba7",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "api",
+     "provider": "fakeprovider",
+     "run": "20260901T170300-76a76d",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T16:57:00+00:00",
+       "failed": true,
+       "judged": "2026-09-01T16:58:00+00:00",
+       "run": "20260901T164100-3208ff",
+       "started": "2026-09-01T16:41:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T17:01:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T17:25:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T17:26:00+00:00",
+       "run": "20260901T170300-76a76d",
+       "started": "2026-09-01T17:03:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T17:29:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T16:41:00+00:00",
+     "when": "2026-09-01T17:32:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 3,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 2807861,
+      "controller": "claude-code",
+      "fresh": 167838,
+      "loop": 167838,
+      "rebuilt": 18445,
+      "remainder": 0
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "2ad5623197671570",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "b1ef74af00d449eb07264a2e99e531a0f41b666d",
+      "containment": null,
+      "on_top_of": "52f8856b05da1c6988ba1e25342d360f0fa10217",
+      "tree": "5fc9efe27e987a258afa692d548e1cd4ca02567a",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T152900-4c4d70",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T14:56:00+00:00",
+       "failed": true,
+       "judged": "2026-09-01T14:57:00+00:00",
+       "run": "20260901T143400-3795f2",
+       "started": "2026-09-01T14:34:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T15:00:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T15:23:00+00:00",
+       "failed": true,
+       "judged": "2026-09-01T15:24:00+00:00",
+       "run": "20260901T150200-63d386",
+       "started": "2026-09-01T15:02:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T15:27:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T15:51:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T15:52:00+00:00",
+       "run": "20260901T152900-4c4d70",
+       "started": "2026-09-01T15:29:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T15:55:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T14:34:00+00:00",
+     "when": "2026-09-01T15:58:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 1,
+     "controller": "claude-code",
+     "controller_usage": null,
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "2ad5623197671570",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "fa50bcf66202909a9c96db59968630425070bce8",
+      "containment": null,
+      "on_top_of": "371afd8292b4b4146f1dd2c7ad50d562d3584cab",
+      "tree": "420832485a754e713d04fffadfb83a3813803a2a",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T124400-5acceb",
+     "runs": [
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T12:54:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T12:55:00+00:00",
+       "run": "20260901T124400-5acceb",
+       "started": "2026-09-01T12:44:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T12:58:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T12:44:00+00:00",
+     "when": "2026-09-01T13:01:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 2,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 2162860,
+      "controller": "claude-code",
+      "fresh": 123627,
+      "loop": 123627,
+      "rebuilt": 5994,
+      "remainder": 0
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "423fb404ba34657a",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "7c7a0391f6be8105474c3ffd591c95c3df704797",
+      "containment": null,
+      "on_top_of": "98bc01a5cf2abcc688bf3bf1d0be827ba8c51a57",
+      "tree": "5e18b1930d71868e7ee5fa2eed9dcb40036178cc",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T111500-941f54",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T11:09:00+00:00",
+       "failed": true,
+       "judged": "2026-09-01T11:10:00+00:00",
+       "run": "20260901T110100-05dba1",
+       "started": "2026-09-01T11:01:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T11:13:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T11:28:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T11:29:00+00:00",
+       "run": "20260901T111500-941f54",
+       "started": "2026-09-01T11:15:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T11:32:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T11:01:00+00:00",
+     "when": "2026-09-01T11:35:00+00:00"
+    },
+    {
+     "alive": null,
+     "attempts": 3,
+     "controller": "claude-code",
+     "controller_usage": {
+      "approximate": false,
+      "cache_read": 7548910,
+      "controller": "claude-code",
+      "fresh": 426614,
+      "loop": 137599,
+      "rebuilt": 15561,
+      "remainder": 289015
+     },
+     "delegate_usage": {
+      "input": 1,
+      "output": 1
+     },
+     "harness": "opencode",
+     "harness_version": "1.18.35",
+     "kind": "2ad5623197671570",
+     "kind_hashed": true,
+     "merge": {
+      "checks": [
+       {
+        "accepted": false,
+        "head": "pytest",
+        "hidden": false,
+        "number": 1,
+        "result": "passed"
+       }
+      ],
+      "cleared": 0,
+      "combined_checks_passed": null,
+      "commit": "17ffae4cbba1703f4adbf49800bb992d51213719",
+      "containment": null,
+      "on_top_of": "05351fa3b27de14fb1d68afe3e06508926ea3e2b",
+      "tree": "e3a3096e5f3b3e1ddc0aef629d59e6d822a5b164",
+      "waived": null
+     },
+     "model": "fake-model",
+     "outcome": "merged",
+     "person": {
+      "claimed": false,
+      "id": "0f0f0f0f-1111-4222-8333-444455556666",
+      "name": "Sam"
+     },
+     "project": "app",
+     "provider": "fakeprovider",
+     "run": "20260901T092700-45ac4e",
+     "runs": [
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T09:06:00+00:00",
+       "failed": true,
+       "judged": "2026-09-01T09:07:00+00:00",
+       "run": "20260901T085100-3e2104",
+       "started": "2026-09-01T08:51:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T09:10:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": "unattributed",
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "did_not_pass"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T09:21:00+00:00",
+       "failed": true,
+       "judged": "2026-09-01T09:22:00+00:00",
+       "run": "20260901T091200-35ce11",
+       "started": "2026-09-01T09:12:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T09:25:00+00:00",
+         "verdict": "fail"
+        }
+       ]
+      },
+      {
+       "attribution": null,
+       "category": null,
+       "checks": [
+        {
+         "head": "pytest",
+         "hidden": false,
+         "number": 1,
+         "result": "passed"
+        }
+       ],
+       "credential_scan_clean": true,
+       "ended": "2026-09-01T09:43:00+00:00",
+       "failed": false,
+       "judged": "2026-09-01T09:44:00+00:00",
+       "run": "20260901T092700-45ac4e",
+       "started": "2026-09-01T09:27:00+00:00",
+       "verdicts": [
+        {
+         "adversarial": false,
+         "harness": "opencode",
+         "model": "fake-reviewing-model",
+         "recorded": "2026-09-01T09:47:00+00:00",
+         "verdict": "pass"
+        }
+       ]
+      }
+     ],
+     "started": "2026-09-01T08:51:00+00:00",
+     "when": "2026-09-01T09:50:00+00:00"
+    }
+   ],
+   "waiting": [
+    {
+     "controller": "claude-code",
+     "person": {
+      "claimed": false,
+      "id": "0a0a0a0a-7777-4888-9999-aaaabbbbcccc",
+      "name": "Alex"
+     },
+     "project": "mobile",
+     "run": "20260902T182900-75890b",
+     "since": "2026-09-02T18:51:00+00:00",
+     "waits_on": "review"
+    }
+   ]
+  }
+ },
+ "routemark": "0.1.0b29"
+}

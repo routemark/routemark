@@ -1,0 +1,358 @@
+{
+ "runs": [
+  {
+   "run": "20260919T101530-000002",
+   "project": "/somewhere/proj-0",
+   "controller": "Sam's Controller",
+   "direct": false,
+   "harness": "opencode",
+   "provider": "fakeprovider",
+   "model": "fake-model",
+   "started": "2026-09-19T10:02:00+00:00",
+   "since_last_said": null,
+   "alive": "cannot tell",
+   "after": "20260919T101530-000001",
+   "kind": null,
+   "finishing": null,
+   "waiting": [],
+   "waiting_empty": [],
+   "waiting_on": null,
+   "controller_told": null
+  },
+  {
+   "run": "20260919T101530-010002",
+   "project": "/somewhere/proj-1",
+   "controller": "Sam's Controller",
+   "direct": false,
+   "harness": "opencode",
+   "provider": "fakeprovider",
+   "model": "fake-model",
+   "started": "2026-09-19T10:02:00+00:00",
+   "since_last_said": null,
+   "alive": "cannot tell",
+   "after": "20260919T101530-010001",
+   "kind": null,
+   "finishing": null,
+   "waiting": [],
+   "waiting_empty": [],
+   "waiting_on": null,
+   "controller_told": null
+  },
+  {
+   "run": "20260919T101530-020002",
+   "project": "/somewhere/proj-2",
+   "controller": "Sam's Controller",
+   "direct": false,
+   "harness": "opencode",
+   "provider": "fakeprovider",
+   "model": "fake-model",
+   "started": "2026-09-19T10:02:00+00:00",
+   "since_last_said": null,
+   "alive": "cannot tell",
+   "after": "20260919T101530-020001",
+   "kind": null,
+   "finishing": null,
+   "waiting": [],
+   "waiting_empty": [],
+   "waiting_on": null,
+   "controller_told": null
+  },
+  {
+   "run": "20260919T101530-000003",
+   "project": "/somewhere/proj-0",
+   "controller": "not recorded",
+   "direct": false,
+   "harness": "opencode",
+   "provider": "fakeprovider",
+   "model": "fake-model",
+   "started": "2026-09-19T10:03:00+00:00",
+   "since_last_said": null,
+   "alive": "cannot tell",
+   "after": null,
+   "kind": null,
+   "finishing": null,
+   "waiting": [],
+   "waiting_empty": [],
+   "waiting_on": null,
+   "controller_told": null
+  },
+  {
+   "run": "20260919T101530-010003",
+   "project": "/somewhere/proj-1",
+   "controller": "not recorded",
+   "direct": false,
+   "harness": "opencode",
+   "provider": "fakeprovider",
+   "model": "fake-model",
+   "started": "2026-09-19T10:03:00+00:00",
+   "since_last_said": null,
+   "alive": "cannot tell",
+   "after": null,
+   "kind": null,
+   "finishing": null,
+   "waiting": [],
+   "waiting_empty": [],
+   "waiting_on": null,
+   "controller_told": null
+  },
+  {
+   "run": "20260919T101530-020003",
+   "project": "/somewhere/proj-2",
+   "controller": "not recorded",
+   "direct": false,
+   "harness": "opencode",
+   "provider": "fakeprovider",
+   "model": "fake-model",
+   "started": "2026-09-19T10:03:00+00:00",
+   "since_last_said": null,
+   "alive": "cannot tell",
+   "after": null,
+   "kind": null,
+   "finishing": null,
+   "waiting": [],
+   "waiting_empty": [],
+   "waiting_on": null,
+   "controller_told": null
+  },
+  {
+   "run": "20260919T101530-ffff04",
+   "project": "/somewhere/proj-0",
+   "controller": "not recorded",
+   "direct": true,
+   "harness": null,
+   "provider": null,
+   "model": null,
+   "started": "2026-09-19T10:10:00+00:00",
+   "since_last_said": null,
+   "alive": null,
+   "after": null,
+   "kind": null,
+   "finishing": null,
+   "waiting": [],
+   "waiting_empty": [],
+   "waiting_on": null,
+   "controller_told": null
+  }
+ ],
+ "unreadable": [
+  "20260919T101530-ffff01",
+  "20260919T101530-ffff02"
+ ],
+ "live_together": [
+  {
+   "project": "/somewhere/proj-0",
+   "live": [
+    {
+     "run": "20260919T101530-000002",
+     "controller": "Sam's Controller",
+     "started": "2026-09-19T10:02:00+00:00",
+     "ended": null,
+     "working": "cannot tell",
+     "scope": [
+      "src"
+     ],
+     "scope_more": 0,
+     "whole_project": false
+    },
+    {
+     "run": "20260919T101530-000003",
+     "controller": "not recorded",
+     "started": "2026-09-19T10:03:00+00:00",
+     "ended": null,
+     "working": "cannot tell",
+     "scope": [
+      "src",
+      "docs"
+     ],
+     "scope_more": 0,
+     "whole_project": false
+    }
+   ],
+   "merged": [
+    {
+     "run": "20260919T101530-000004",
+     "controller": "not recorded",
+     "merged": "2026-09-21T10:00:00+00:00"
+    }
+   ],
+   "merged_more": 0,
+   "overlaps": [],
+   "between": [
+    {
+     "runs": [
+      "20260919T101530-000002",
+      "20260919T101530-000003"
+     ],
+     "whole_project": false,
+     "paths": [
+      "src"
+     ],
+     "paths_more": 0
+    }
+   ]
+  },
+  {
+   "project": "/somewhere/proj-1",
+   "live": [
+    {
+     "run": "20260919T101530-010002",
+     "controller": "Sam's Controller",
+     "started": "2026-09-19T10:02:00+00:00",
+     "ended": null,
+     "working": "cannot tell",
+     "scope": [
+      "src"
+     ],
+     "scope_more": 0,
+     "whole_project": false
+    },
+    {
+     "run": "20260919T101530-010003",
+     "controller": "not recorded",
+     "started": "2026-09-19T10:03:00+00:00",
+     "ended": null,
+     "working": "cannot tell",
+     "scope": [
+      "src",
+      "docs"
+     ],
+     "scope_more": 0,
+     "whole_project": false
+    }
+   ],
+   "merged": [
+    {
+     "run": "20260919T101530-010004",
+     "controller": "not recorded",
+     "merged": "2026-09-21T10:00:00+00:00"
+    }
+   ],
+   "merged_more": 0,
+   "overlaps": [],
+   "between": [
+    {
+     "runs": [
+      "20260919T101530-010002",
+      "20260919T101530-010003"
+     ],
+     "whole_project": false,
+     "paths": [
+      "src"
+     ],
+     "paths_more": 0
+    }
+   ]
+  },
+  {
+   "project": "/somewhere/proj-2",
+   "live": [
+    {
+     "run": "20260919T101530-020002",
+     "controller": "Sam's Controller",
+     "started": "2026-09-19T10:02:00+00:00",
+     "ended": null,
+     "working": "cannot tell",
+     "scope": [
+      "src"
+     ],
+     "scope_more": 0,
+     "whole_project": false
+    },
+    {
+     "run": "20260919T101530-020003",
+     "controller": "not recorded",
+     "started": "2026-09-19T10:03:00+00:00",
+     "ended": null,
+     "working": "cannot tell",
+     "scope": [
+      "src",
+      "docs"
+     ],
+     "scope_more": 0,
+     "whole_project": false
+    }
+   ],
+   "merged": [
+    {
+     "run": "20260919T101530-020004",
+     "controller": "not recorded",
+     "merged": "2026-09-21T10:00:00+00:00"
+    }
+   ],
+   "merged_more": 0,
+   "overlaps": [],
+   "between": [
+    {
+     "runs": [
+      "20260919T101530-020002",
+      "20260919T101530-020003"
+     ],
+     "whole_project": false,
+     "paths": [
+      "src"
+     ],
+     "paths_more": 0
+    }
+   ]
+  }
+ ],
+ "waiting_for_a_decision": [
+  {
+   "run": "20260919T101530-000005",
+   "project": "/somewhere/proj-0",
+   "judged": null,
+   "tree": null,
+   "fact": "no work",
+   "recorded": "2026-09-19T10:30:00+00:00",
+   "controller_command": null,
+   "waiver_command": null,
+   "abandon_command": "routemark abandon --run 20260919T101530-000005",
+   "budget_command": null,
+   "attribute_command": null,
+   "held": null,
+   "clearing_command": null,
+   "after_command": null,
+   "merged_since": null,
+   "merged_since_more": null,
+   "controller_told": null
+  },
+  {
+   "run": "20260919T101530-010005",
+   "project": "/somewhere/proj-1",
+   "judged": null,
+   "tree": null,
+   "fact": "no work",
+   "recorded": "2026-09-19T10:30:00+00:00",
+   "controller_command": null,
+   "waiver_command": null,
+   "abandon_command": "routemark abandon --run 20260919T101530-010005",
+   "budget_command": null,
+   "attribute_command": null,
+   "held": null,
+   "clearing_command": null,
+   "after_command": null,
+   "merged_since": null,
+   "merged_since_more": null,
+   "controller_told": null
+  },
+  {
+   "run": "20260919T101530-020005",
+   "project": "/somewhere/proj-2",
+   "judged": null,
+   "tree": null,
+   "fact": "no work",
+   "recorded": "2026-09-19T10:30:00+00:00",
+   "controller_command": null,
+   "waiver_command": null,
+   "abandon_command": "routemark abandon --run 20260919T101530-020005",
+   "budget_command": null,
+   "attribute_command": null,
+   "held": null,
+   "clearing_command": null,
+   "after_command": null,
+   "merged_since": null,
+   "merged_since_more": null,
+   "controller_told": null
+  }
+ ]
+}

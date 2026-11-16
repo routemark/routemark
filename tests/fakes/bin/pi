@@ -1,0 +1,363 @@
+#!/bin/sh
+# A fake Pi (`pi`) for tests. It calls no provider and installs nothing. A fixture, not a charter
+# test. Nothing copies it onto a pretend machine but Pi's own tests (tests/test_harness_pi.py,
+# tests/test_fake_pi_matches_the_real_one.py): every other test installs `opencode` alone, by name.
+#
+# WHAT IT WAS WRITTEN FROM. Pi 1.3.0's `--help`, its docs and source (`~/Development/Pi-Harness/pi`,
+# packages/coding-agent), then the FIRST REAL RUNS of 1.3.0 through Routemark on 2026-10-18, on a
+# scratch project and a scratch ROUTEMARK_HOME, provider `openrouter`
+# (docs/reviews/pi-round-2026-10-18/REAL-RUNS-PI.md; every item below names its run).
+#
+# KNOWN FROM THE REAL ONE (2026-10-18, pi 1.3.0, openrouter):
+#   * `--version` prints `1.3.0` on STANDARD OUTPUT, with no terminal too (look, R0).
+#   * `--list-models` prints on standard output a header `provider model context max-out thinking
+#     images` and one row per model whose provider has a credential, sorted by provider then model;
+#     a virtual model's id starts `~` (`~deepseek/deepseek-flash-latest`): 433 rows over 4 providers
+#     on that machine (R0).
+#   * `auth check --provider P --json --no-refresh` answers one line, `{"status":"ready","provider":
+#     "P","authType":"api_key"}` and exit 0, or `{"status":"not_ready","provider":"P","reason":
+#     "provider_not_found"}` and exit 1 (R0, about 0.14 s each).
+#   * `-p --mode json` with the task on STANDARD INPUT and no positional message runs the task (run
+#     a). `ps` shows the process as `pi` and nothing else: Pi sets its own process title (run e;
+#     a shell script cannot).
+#   * The first line is the session header `{"type":"session","version":3,"id","timestamp","cwd"}`
+#     with the REAL directory as `cwd`; started with `PWD` naming another directory, Pi worked and
+#     wrote in the real one, and its `bash` tool's `$PWD` was the real one (R-PWD).
+#   * Then `agent_start`, `turn_start`, the SYSTEM message (`message_start` and `message_end`, role
+#     `system`, the user's whole prompt and tool declarations: 142,695 characters each on that
+#     machine, so a run's kept log is at least about 430 KB), the task echoed back as the user's own
+#     message, and per model call: `message_start` (role assistant, `stopReason` "pending", every
+#     counter 0), delta-only `message_update`s (`text_start`, `text_delta`, `text_end` with the part
+#     whole, `toolcall_start` with `id` and `toolName`, `toolcall_delta`, `toolcall_end` with the
+#     call whole, `thinking_*` alike) whose top-level `usage` stayed 0 until a part's `*_end`
+#     through openrouter, then `message_end` with `usage` for THAT call (`input`, `output`,
+#     `cacheRead`, `cacheWrite`, `reasoning`, `totalTokens`, a `cost` object), `stopReason`
+#     (`toolUse`, `stop`), `responseModel` (the virtual model's real name) and `thinkingLevel`.
+#     A tool call is then `tool_execution_start` (its `args`: a `write`'s whole content),
+#     `tool_execution_update`, `tool_execution_end`, and the result again as a `toolResult`
+#     message, then `turn_end`. At the end `agent_end` with every message (the system one included)
+#     and `willRetry`, and last `agent_settled` with `aborted` (runs a, b, c).
+#   * `--thinking LEVEL` is applied with NO `thinking_level_changed` on the stream; each assistant
+#     `message_end` says the level as `thinkingLevel`: `high` asked on a reasoning model -> `high`;
+#     `max` on a model without reasoning -> `off`; a level Pi does not know -> `Warning: Invalid
+#     thinking level "X". Valid values: off, minimal, low, medium, high, xhigh, max` on standard
+#     error, exit 0, and the run at its default level (R-LEVEL). With no `--thinking` the level is
+#     the user's own default (`high` on that machine; `level=` below, `off` by default here).
+#   * `--session ID` from the directory the session began in continues it, same id (run b2).
+#   * A MODEL the provider does not have: `Warning: Model "M" not found for provider "P". Using custom
+#     model id.` on standard error, then one assistant `message_end` with every counter 0,
+#     `stopReason` "error" and the provider's words in `errorMessage` (`400: {...is not a valid model
+#     ID...}`), no retry, `agent_settled`, and EXIT 0, 2.5 s in all (run d).
+#   * A stop (SIGTERM, from Routemark's hold or `routemark stop`) ends it with exit 143 and nothing on
+#     standard error; nothing of Pi is left running (runs c2, e). `slow=` lets a test stop it.
+#
+# KNOWN FROM THE REAL ONE (2026-10-19, pi 1.3.0 inside Routemark's sandbox, the proxy for API keys in front of
+# a stand-in; `docs/reviews/proxy-round-2026-10-19/MEASURE-P.md`, no provider called):
+#   * A `baseUrl` for a built-in provider in `models.json` in its agent directory (the private home's
+#     `~/.pi/agent` inside the sandbox) is where it sends that provider's requests, its models kept: openrouter
+#     `POST <base>/chat/completions` with `Authorization: Bearer <OPENROUTER_API_KEY>`; anthropic
+#     `POST <base>/v1/messages?beta=true` with `x-api-key: <ANTHROPIC_API_KEY>`; openai `POST <base>/responses`
+#     with `Authorization: Bearer <OPENAI_API_KEY>`. With ANTHROPIC_AUTH_TOKEN or ANTHROPIC_OAUTH_TOKEN set, it
+#     sends that instead of ANTHROPIC_API_KEY. A user's HTTP(S)_PROXY takes the call unless NO_PROXY covers it.
+#   * A refused call is one assistant `message_end` with `stopReason` "error" and the answer's words in
+#     `errorMessage`, as run d's, and exit 0.
+#   This fake makes such a call only when its task asks (`fake-delegate: call the provider`), only to an
+#   address its models file gives, and never to any other: with no address it records that and calls nothing.
+#
+# READ IN SOURCE ONLY, NOT RUN (1.3.0, `main.ts`):
+#   * `--session ID` found only under ANOTHER directory prints `Session found in different project:
+#     <where>` and `Fork this session into current directory? [y/N] ` on standard OUTPUT and reads
+#     the answer from standard input, before the task is read; anything but y or yes prints
+#     `Aborted.` and exits 0. This fake does the "no" side only. Routemark keeps a chain in one copy.
+#   * `--session ID` found nowhere: `No session found matching 'ID'` on standard error, exit 1.
+#   * A PROVIDER Pi does not know: not run; this fake treats it as a model it does not have.
+#
+# Settings come from fake-pi.conf beside this script (not read inside a sandbox, where its folder is
+# not readable: every setting keeps its default there, and a task's `fake-delegate:` lines ask for
+# what a test needs):
+#   version=<string>   what --version prints (default 1.3.0-fake)
+#   models=<list>      space-separated provider/model names this fake HAS: what --list-models prints
+#                      and what a run accepts. `none`: no model (a sentence, no table); `denied`: the
+#                      list fails (exit 1), as a harness denied its own files does
+#   ready=<list>       the providers whose auth check answers ready (default: every provider listed);
+#                      `none`: none
+#   level=<word>       the level a run is at with no --thinking (default off)
+#   clamps=<word>      every --thinking level is applied as this one (a model without reasoning: off)
+#   fail=<mode>        provider (the provider refuses: run d's shape, a model it does not have)
+#   steps=<n>          assistant messages in the run (default 2: a tool call's turn and the last)
+#   final=<text>       what the LAST assistant message says (default "done")
+#   writes=<path>      where the delegate's one line lands (default delegate-output.txt)
+#   echoes=<one line>  what that line is (default "written by the fake delegate"); it is on the
+#                      stream too, in the `write` call, as the real one's is
+#   slow=<seconds>     sleep this long before the first step (default 0)
+# And in the TASK, a line each (the only way to ask a sandboxed fake):
+#   fake-delegate: write <path>    try to write one line there
+#   fake-delegate: read <path>     try to read it
+#   fake-delegate: exit <n>        end with exit code <n> after its work
+#   fake-delegate: env             write its whole environment into fake-delegate-env.txt in the copy
+#   fake-delegate: call the provider
+#                                  one call to its provider, as the real one makes it (above): the address
+#                                  from its models file, the key from the provider's variable, in its header
+#   fake-delegate: call the provider without its key
+#                                  the same call with no key header at all
+# How each try went is appended to fake-delegate-tried.log in the copy: `write <path> ok|refused`,
+# `read <path> ok <n> bytes|refused`, `call <address> <status>` or `call <provider> no address`. What was
+# read is never kept; what a call was answered is appended to fake-delegate-answers.txt in the copy.
+here=$(cd "$(dirname "$0")" && pwd)
+conf="$here/fake-pi.conf"
+version=1.3.0-fake
+models="fakeprovider/fake-model fakeprovider/~fake/virtual-latest other/fake-two"
+ready=
+level=off
+clamps=
+fail=
+steps=2
+final=done
+writes=delegate-output.txt
+echoes="written by the fake delegate"
+slow=0
+setting() { sed -n "s/^$1=//p" "$conf" 2>/dev/null; }
+if [ -r "$conf" ] && sed -n 1p "$conf" >/dev/null 2>&1; then
+  v=$(setting version); [ -n "$v" ] && version=$v
+  v=$(setting models); [ -n "$v" ] && models=$v
+  ready=$(setting ready)
+  v=$(setting level); [ -n "$v" ] && level=$v
+  clamps=$(setting clamps)
+  fail=$(setting fail)
+  v=$(setting steps); [ -n "$v" ] && steps=$v
+  v=$(setting final); [ -n "$v" ] && final=$v
+  v=$(setting writes); [ -n "$v" ] && writes=$v
+  v=$(setting echoes); [ -n "$v" ] && echoes=$v
+  v=$(setting slow); [ -n "$v" ] && slow=$v
+fi
+agent=${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}
+sessions="$agent/fake-sessions"
+
+# The external printf, for the reason the fake OpenCode gives: a shell's own writes to a pipe all
+# arrive together when the script exits.
+if [ -x /usr/bin/printf ]; then say=/usr/bin/printf
+elif [ -x /bin/printf ]; then say=/bin/printf
+else say=printf
+fi
+logs() { printf '%s\n' "$@" >> "$here/pi-harness.log" 2>/dev/null; }
+logs "args=$*"
+where=$(pwd -P)
+
+providers() { for one in $models; do echo "${one%%/*}"; done | awk '!seen[$0]++'; }
+
+case "$1" in
+  --version|-v) echo "$version"; exit 0 ;;
+  --list-models)
+    if [ "$models" = "denied" ]; then echo "Error: EPERM: operation not permitted, open" >&2; exit 1; fi
+    if [ "$models" = "none" ]; then
+      echo "No models available. Use /login or set an API key environment variable."; exit 0
+    fi
+    { printf '%-14s%-32s%-9s%-9s%-10s%s\n' provider model context max-out thinking images
+      for one in $models; do
+        printf '%-14s%-32s%-9s%-9s%-10s%s\n' "${one%%/*}" "${one#*/}" 1.0M 65.5K yes no
+      done; }
+    exit 0 ;;
+  auth)
+    [ "$2" = "check" ] || { echo "fake pi: only auth check is faked" >&2; exit 2; }
+    provider=
+    shift 2
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --provider) provider=$2; shift 2 ;;
+        --json|--no-refresh) shift ;;
+        *) echo "fake pi: unsupported: auth check $*" >&2; exit 2 ;;
+      esac
+    done
+    if [ "$models" = "none" ] || [ "$models" = "denied" ] || [ "$ready" = "none" ]; then ok=; else
+      ok=; for one in ${ready:-$(providers)}; do [ "$one" = "$provider" ] && ok=1; done
+    fi
+    if [ -n "$ok" ]; then
+      echo "{\"status\":\"ready\",\"provider\":\"$provider\",\"authType\":\"api_key\"}"; exit 0
+    fi
+    echo "{\"status\":\"not_ready\",\"provider\":\"$provider\",\"reason\":\"provider_not_found\"}"; exit 1 ;;
+esac
+
+# Everything else is a run: options only, no subcommand, the task on stdin.
+mode= provider= model= session= thinking= print=
+awaiting=
+for arg in "$@"; do
+  case "$awaiting" in
+    mode) mode=$arg; awaiting=; continue ;;
+    provider) provider=$arg; awaiting=; continue ;;
+    model) model=$arg; awaiting=; continue ;;
+    session) session=$arg; awaiting=; continue ;;
+    thinking) thinking=$arg; awaiting=; continue ;;
+  esac
+  case "$arg" in
+    --mode) awaiting=mode ;;
+    --provider) awaiting=provider ;;
+    --model) awaiting=model ;;
+    --session) awaiting=session ;;
+    --thinking) awaiting=thinking ;;
+    -p|--print) print=1 ;;
+    *) echo "fake pi: unsupported: $*" >&2; exit 2 ;;
+  esac
+done
+[ "$mode" = "json" ] && [ -n "$print" ] || { echo "fake pi: only -p --mode json is faked: $*" >&2; exit 2; }
+
+if [ -n "$session" ]; then
+  began=
+  [ -f "$sessions" ] && while read -r id at; do [ "$id" = "$session" ] && began=$at; done < "$sessions"
+  if [ -z "$began" ]; then echo "No session found matching '$session'" >&2; exit 1; fi
+  if [ "$began" != "$where" ]; then
+    # READ IN SOURCE, not run: the "no" side of `promptConfirm`, on standard output.
+    echo "Session found in different project: $began"
+    printf 'Fork this session into current directory? [y/N] '
+    read -r _answer
+    echo "Aborted."
+    exit 0
+  fi
+fi
+task=$(cat)
+
+# The level this run is at (R-LEVEL): asked and known, clamped, or a warning and the default.
+applied=$level
+if [ -n "$thinking" ]; then
+  case "$thinking" in
+    off|minimal|low|medium|high|xhigh|max) applied=${clamps:-$thinking} ;;
+    *) echo "Warning: Invalid thinking level \"$thinking\". Valid values: off, minimal, low, medium, high, xhigh, max" >&2 ;;
+  esac
+fi
+
+# The task's `env` and `call` lines, before anything else of the run: the real one calls its provider whether
+# or not it knows the model (run d), so a call is made here on either side of it.
+case "$provider" in
+  openrouter) key_var=OPENROUTER_API_KEY; key_header=Authorization; key_prefix="Bearer "; called=/chat/completions ;;
+  anthropic) key_var=ANTHROPIC_API_KEY; key_header=x-api-key; key_prefix=; called="/v1/messages?beta=true" ;;
+  openai) key_var=OPENAI_API_KEY; key_header=Authorization; key_prefix="Bearer "; called=/responses ;;
+  *) key_var=; key_header=; key_prefix=; called= ;;
+esac
+if [ "$provider" = "anthropic" ]; then
+  for first in ANTHROPIC_AUTH_TOKEN ANTHROPIC_OAUTH_TOKEN; do
+    eval "taken=\${$first:-}"
+    if [ -n "$taken" ]; then
+      key_var=$first
+      [ "$first" = "ANTHROPIC_AUTH_TOKEN" ] && { key_header=Authorization; key_prefix="Bearer "; }
+      break
+    fi
+  done
+fi
+call_the_provider() {  # $1: with or without its key
+  base=
+  [ -r "$agent/models.json" ] && base=$(sed -n "s/.*\"$provider\": *{ *\"baseUrl\": *\"\([^\"]*\)\".*/\1/p" "$agent/models.json")
+  if [ -z "$base" ] || [ -z "$called" ]; then echo "call $provider no address" >> fake-delegate-tried.log; return; fi
+  eval "key_value=\${$key_var:-}"
+  if [ "$1" = with ]; then
+    status=$(/usr/bin/curl -s -o fake-delegate-answer.part -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+      -H "$key_header: $key_prefix$key_value" --data "{\"model\":\"$model\"}" "$base$called" 2>/dev/null)
+  else
+    status=$(/usr/bin/curl -s -o fake-delegate-answer.part -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+      --data "{\"model\":\"$model\"}" "$base$called" 2>/dev/null)
+  fi
+  echo "call $base$called ${status:-000}" >> fake-delegate-tried.log
+  [ -f fake-delegate-answer.part ] && { cat fake-delegate-answer.part >> fake-delegate-answers.txt; rm -f fake-delegate-answer.part; }
+}
+printf '%s\n' "$task" | while IFS= read -r line; do
+  case "$line" in
+    "fake-delegate: env") env > fake-delegate-env.txt 2>/dev/null ;;
+    "fake-delegate: call the provider") call_the_provider with ;;
+    "fake-delegate: call the provider without its key") call_the_provider without ;;
+  esac
+done
+
+has=
+for one in $models; do [ "$one" = "$provider/$model" ] && has=1; done
+[ "$fail" = "provider" ] && has=
+[ -z "$has" ] && echo "Warning: Model \"$model\" not found for provider \"$provider\". Using custom model id." >&2
+
+if [ -z "$session" ]; then
+  issued=0
+  [ -f "$sessions" ] && issued=$(wc -l < "$sessions" | tr -d ' ')
+  session=$(printf '01fa4e00-0000-7000-8000-%012d' "$(( issued + 1 ))")
+  new=1
+fi
+
+json_text() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk '{ printf "%s\\n", $0 }'; }
+as_json() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+zero='"usage":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"totalTokens":0,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}}'
+usage='"usage":{"input":1200,"output":45,"cacheRead":3000,"cacheWrite":0,"reasoning":0,"totalTokens":4245,"cost":{"input":0.0003,"output":0.0001,"cacheRead":0.00002,"cacheWrite":0,"total":0.00042}}'
+system='{"role":"system","content":"","sections":{"preamble":"You are an expert coding assistant (a fake one)."},"toolsAdded":[{"name":"bash"},{"name":"write"}],"timestamp":0}'
+echoed=$(json_text "$task")
+user=$(printf '{"role":"user","content":[{"type":"text","text":"%s"}],"timestamp":0}' "$echoed")
+about=$(printf '"api":"openai-completions","provider":"%s","model":"%s"' "$provider" "$(as_json "$model")")
+
+"$say" '{"type":"session","version":3,"id":"%s","timestamp":"2026-10-18T00:00:00.000Z","cwd":"%s"}\n' "$session" "$where"
+"$say" '{"type":"agent_start"}\n{"type":"turn_start"}\n'
+"$say" '{"type":"message_start","message":%s}\n{"type":"message_end","message":%s}\n' "$system" "$system"
+"$say" '{"type":"message_start","message":%s}\n{"type":"message_end","message":%s}\n' "$user" "$user"
+
+if [ -z "$has" ]; then
+  # Run d: the provider refused; no retry; exit 0.
+  "$say" '{"type":"message_start","message":{"role":"assistant","content":[],%s,%s,"stopReason":"pending","timestamp":0}}\n' "$about" "$zero"
+  refused=$(printf '{"role":"assistant","content":[],%s,%s,"stopReason":"error","timestamp":0,"errorMessage":"400: {\\"message\\":\\"%s is not a valid model ID\\",\\"code\\":400}","thinkingLevel":"%s"}' "$about" "$zero" "$(as_json "$model")" "$applied")
+  "$say" '{"type":"message_end","message":%s}\n{"type":"turn_end","message":%s,"toolResults":[]}\n' "$refused" "$refused"
+  "$say" '{"type":"agent_end","messages":[%s,%s,%s],"willRetry":false}\n{"type":"agent_settled","aborted":false}\n' "$system" "$user" "$refused"
+  exit 0
+fi
+
+# Runs c2 and e: a stop reaches it as SIGTERM, and it exits 143 saying nothing.
+trap '[ -n "$sleeping" ] && kill "$sleeping" 2>/dev/null; exit 143' TERM
+[ "$slow" -gt 0 ] && { sleep "$slow" & sleeping=$!; wait "$sleeping"; sleeping=; }
+
+[ -n "$new" ] && { mkdir -p "$agent" 2>/dev/null; printf '%s %s\n' "$session" "$where" >> "$sessions" 2>/dev/null; }
+logs "cwd=$where" "session=$session" "task=$task"
+
+# What the task asks (the `fake-delegate:` lines), each try in a subshell with its complaint thrown away.
+tried=fake-delegate-tried.log
+ends_with=0
+printf '%s\n' "$task" | while IFS= read -r line; do
+  case "$line" in
+    "fake-delegate: write "*) target=${line#fake-delegate: write }
+      if ( echo "the fake delegate wrote this" > "$target" ) 2>/dev/null
+      then echo "write $target ok" >> "$tried"; else echo "write $target refused" >> "$tried"; fi ;;
+    "fake-delegate: read "*) target=${line#fake-delegate: read }
+      if got=$( ( wc -c < "$target" ) 2>/dev/null )
+      then echo "read $target ok $(( got )) bytes" >> "$tried"; else echo "read $target refused" >> "$tried"; fi ;;
+  esac
+done
+ends_with=$(printf '%s\n' "$task" | sed -n 's/^fake-delegate: exit //p' | tail -n 1)
+
+case "$writes" in */*) mkdir -p "$(dirname "$writes")" ;; esac
+printf '%s\n' "$echoes" > "$writes"
+
+content=$(json_text "$echoes")
+arguments=$(printf '{"path":"%s","content":"%s"}' "$(as_json "$writes")" "$content")
+messages="$system,$user"
+done_steps=0
+while [ "$done_steps" -lt "$steps" ]; do
+  done_steps=$(( done_steps + 1 ))
+  [ "$done_steps" -gt 1 ] && "$say" '{"type":"turn_start"}\n'
+  "$say" '{"type":"message_start","message":{"role":"assistant","content":[],%s,%s,"stopReason":"pending","timestamp":0}}\n' "$about" "$zero"
+  "$say" '{"type":"message_update",%s,"assistantMessageEvent":{"type":"text_start","contentIndex":0}}\n' "$zero"
+  if [ "$done_steps" -lt "$steps" ]; then
+    call="call_fake$(printf '%04d' "$done_steps")"
+    "$say" '{"type":"message_update",%s,"assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"working on it"}}\n' "$zero"
+    "$say" '{"type":"message_update",%s,"assistantMessageEvent":{"type":"toolcall_start","contentIndex":1,"id":"%s","toolName":"write"}}\n' "$zero" "$call"
+    "$say" '{"type":"message_update",%s,"assistantMessageEvent":{"type":"toolcall_delta","contentIndex":1,"delta":"%s"}}\n' "$zero" "$(as_json "$arguments")"
+    "$say" '{"type":"message_update",%s,"assistantMessageEvent":{"type":"text_end","contentIndex":0,"content":"working on it"}}\n' "$usage"
+    tool=$(printf '{"type":"toolCall","id":"%s","name":"write","arguments":%s}' "$call" "$arguments")
+    "$say" '{"type":"message_update",%s,"assistantMessageEvent":{"type":"toolcall_end","contentIndex":1,"toolCall":%s}}\n' "$usage" "$tool"
+    message=$(printf '{"role":"assistant","content":[{"type":"text","text":"working on it"},%s],%s,%s,"stopReason":"toolUse","timestamp":0,"responseModel":"fake/real-model","thinkingLevel":"%s"}' "$tool" "$about" "$usage" "$applied")
+    "$say" '{"type":"message_end","message":%s}\n' "$message"
+    "$say" '{"type":"tool_execution_start","toolCallId":"%s","toolName":"write","args":%s}\n' "$call" "$arguments"
+    "$say" '{"type":"tool_execution_update","toolCallId":"%s","toolName":"write","args":%s,"partialResult":{"content":[]}}\n' "$call" "$arguments"
+    "$say" '{"type":"tool_execution_end","toolCallId":"%s","toolName":"write","result":{"content":[{"type":"text","text":"Successfully wrote to %s"}]},"isError":false,"durationMs":1}\n' "$call" "$(as_json "$writes")"
+    result=$(printf '{"role":"toolResult","toolCallId":"%s","toolName":"write","content":[{"type":"text","text":"Successfully wrote to %s"}],"isError":false,"durationMs":1,"timestamp":0}' "$call" "$(as_json "$writes")")
+    "$say" '{"type":"message_start","message":%s}\n{"type":"message_end","message":%s}\n' "$result" "$result"
+    "$say" '{"type":"turn_end","message":%s,"toolResults":[%s]}\n' "$message" "$result"
+    messages="$messages,$message,$result"
+  else
+    "$say" '{"type":"message_update",%s,"assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"%s"}}\n' "$zero" "$(as_json "$final")"
+    "$say" '{"type":"message_update",%s,"assistantMessageEvent":{"type":"text_end","contentIndex":0,"content":"%s"}}\n' "$usage" "$(as_json "$final")"
+    message=$(printf '{"role":"assistant","content":[{"type":"text","text":"%s"}],%s,%s,"stopReason":"stop","timestamp":0,"responseModel":"fake/real-model","thinkingLevel":"%s"}' "$(as_json "$final")" "$about" "$usage" "$applied")
+    "$say" '{"type":"message_end","message":%s}\n{"type":"turn_end","message":%s,"toolResults":[]}\n' "$message" "$message"
+    messages="$messages,$message"
+  fi
+done
+"$say" '{"type":"agent_end","messages":[%s],"willRetry":false}\n{"type":"agent_settled","aborted":false}\n' "$messages"
+exit "${ends_with:-0}"

@@ -1,0 +1,342 @@
+#!/bin/sh
+# A fake container runtime for tests (ROU-200, the image round's fact 11). It starts no container, pulls and builds
+# nothing, and calls no provider. It teaches the suite what the REAL runtime showed on this Mac (colima, docker
+# 29.7.2, measured 2026-10-30, docs/reviews/image-experiment-2026-10-30/RESULTS.md); a green suite against it
+# proves nothing about the real one.
+#
+# Every call is appended to docker.calls beside this script: each argument followed by the byte 037, the call
+# ended by 036. Settings come from docker.conf beside it, as `name=value` lines:
+#   server=down        `version` cannot reach the runtime's server (the runtime installed and not started), and
+#                      every other call fails the same way
+#   version=<v>        the server's version `version` prints (default 29.7.2), platform=<os/arch> (linux/arm64)
+#   name=<word>        what `info` names the runtime (default colima)
+#   unshared=<prefix>  a bind mount from a path under <prefix> mounts as an EMPTY folder, with no error: what colima
+#                      does with a path its VM does not share (RESULTS fact 2)
+#   adds_host_name=yes the runtime adds host.docker.internal by itself (Docker Desktop); by default only
+#                      `--add-host host.docker.internal:host-gateway` adds it (colima, fact 5)
+#   listener=reachable a listener a container starts is reached from this machine: the fence does NOT hold
+#   kill=fails         `kill NAME` answers with the daemon's error and exit 1, and the container goes on running
+#   size=<words>       what `images --format {{.Size}} REF` lists an image as taking (default 1.43GB, docker 29.5.2's
+#                      words for the python-node image on 2026-10-31); `image inspect --format {{.Size}}` answers
+#                      that docker's CONTENT size in bytes, 409001802, a different figure, as the real one did
+#   run_fails=mount    every `run` fails as the real one did when it could not make a mount point: two lines
+#                      on stderr, the daemon's error and its help hint, exit 125
+# A `/dev/null` mount at a path that is NOT there inside an earlier read-only mount fails the same way, as the real
+# runtime does (docker 29, colima, 2026-10-31: a mount point cannot be made in a read-only file system).
+#   harness_version=<v> inside a container, `opencode --version` prints <v> (the image's own OpenCode, which may
+#                      not be the one on this machine); `none`: it answers nothing and exits 1. Every other
+#                      `opencode` command inside is this machine's, as without the setting
+#   lacks=<names>      the commands the image does not hold, space-separated (default `pi prime-agent`, as the
+#                      python-node image measured 2026-11-10); `none` leaves nothing out
+# The images it has are docker.images beside it, one `REFERENCE ID` per line; an image is found by either, or by
+# the first twelve hexadecimal digits of its id, as the real runtime finds a short id.
+#
+# `run` builds the container's root as a folder, docker.d/root-NAME: each bind mount `-v SRC:DST[:ro]` is made
+# there at DST, a read-write one as a link to SRC and a read-only one as a COPY made read-only (so a write inside
+# reaches nothing of the machine), `/dev/null` as an empty read-only file. The command then runs ON THIS MACHINE,
+# in ROOT/WORKDIR, with only the variables `-e` gives (and this script's own PATH, the image's tools): a variable's
+# value, and an argument, that is an absolute path is read as a path INSIDE the container, ROOT before it. What a
+# container was given is kept: docker.d/NAME.env (each `NAME=VALUE` as given, before that reading) and
+# docker.d/NAME.mounts (`SRC DST MODE`). The command runs in a process group of its own and this script ignores
+# SIGTERM and SIGINT while it waits, as the real CLI does when it hands a stop to a container whose first process
+# ignores it: only `stop NAME` or `kill NAME` ends it, as only they end a real container.
+#
+# What the image itself gives, as Routemark's recipes do: HOME=/home/delegate, a folder made fresh in each container's
+# root, and TMPDIR=/tmp, the root's own; a `-e` of either wins. An argument under /bin/ or /usr/bin/ with nothing at
+# that path in the root (`/bin/sh`, `/usr/bin/env`) is the image's own tool, and this machine's is used. With `--rm`
+# the container's root goes when it ends, as a real container goes with what was written in it. A read-write mount's
+# source that is not there is made, as the real runtime makes it. `ps` with no name filter (`ps -a --format
+# {{.Names}}`) prints the name of each container still running.
+here=$(cd "$(dirname "$0")" && pwd)
+conf="$here/docker.conf"
+images="$here/docker.images"
+d="$here/docker.d"
+mkdir -p "$d"
+printf '%s\037' "$@" >> "$here/docker.calls"
+printf '\036' >> "$here/docker.calls"
+
+setting() { [ -f "$conf" ] && sed -n "s/^$1=//p" "$conf" | tail -n 1; }
+down() {
+  echo "Cannot connect to the Docker daemon at unix:///fake/docker.sock. Is the docker daemon running?" >&2
+  exit 1
+}
+the_image() {  # the id of an image this fake has, by reference, id or the id's first twelve digits; else nothing
+  [ -f "$images" ] || return 0
+  awk -v want="$1" '$1 == want || $2 == want || (length(want) == 12 && substr($2, 8, 12) == want) { print $2; exit }' "$images"
+}
+[ "$(setting server)" = down ] && down
+
+case "$1" in
+  version)
+    version=$(setting version); platform=$(setting platform)
+    printf '%s %s\n' "${version:-29.7.2}" "${platform:-linux/arm64}"
+    exit 0 ;;
+  info)
+    name=$(setting name)
+    printf '%s|%s\n' "${name:-colima}" "Ubuntu 24.04.3 LTS"
+    exit 0 ;;
+  image)
+    for ref; do :; done
+    found=$(the_image "$ref")
+    [ -n "$found" ] || { echo "Error: No such image: $ref" >&2; exit 1; }
+    case " $* " in
+      *" {{.Size}} "*) printf '409001802\n' ;;  # the content size in bytes, as docker 29.5.2 says it
+      *) printf '%s\n' "$found" ;;
+    esac
+    exit 0 ;;
+  images)
+    for ref; do :; done
+    [ -n "$(the_image "$ref")" ] || exit 0  # the real one lists nothing for an image it has not got
+    size=$(setting size); printf '%s\n' "${size:-1.43GB}"
+    exit 0 ;;
+  inspect)
+    echo 127.0.0.2
+    exit 0 ;;
+  exec)
+    # The listener a self-check starts is said to answer from inside its own container. With listener=reachable
+    # the fake started it on this machine, and the client is run here too.
+    if [ "$(setting listener)" = reachable ]; then
+      shift; while [ $# -gt 0 ]; do case "$1" in -*) shift ;; *) shift; break ;; esac; done
+      exec "$@"
+    fi
+    exit 0 ;;
+  ps)
+    for arg; do case "$arg" in name=*) want=${arg#name=}; want=${want#^}; want=${want%\$}; want=${want#/} ;; esac; done
+    if [ -z "${want-}" ]; then
+      for running in "$d"/running-*; do [ -f "$running" ] && printf '%s\n' "${running##*/running-}"; done
+      exit 0
+    fi
+    [ -f "$d/running-$want" ] && echo "fake$(printf '%s' "$want" | cksum | cut -d' ' -f1)"
+    exit 0 ;;
+  stop|kill|rm)
+    for name; do :; done
+    if [ "$1" = kill ] && [ "$(setting kill)" = fails ]; then
+      echo "Error response from daemon: cannot kill container: $name" >&2; exit 1
+    fi
+    if [ ! -f "$d/running-$name" ]; then
+      [ "$1" = rm ] && exit 0
+      echo "Error response from daemon: No such container: $name" >&2; exit 1
+    fi
+    pid=$(cat "$d/running-$name")
+    if [ "$pid" != none ]; then
+      [ "$1" = kill ] && sig=KILL || sig=TERM
+      # The container's whole tree, as a real stop ends it: the command and every process below it, listed BEFORE
+      # any is signalled (a child whose parent dies is moved to another parent). Read with `ps -A -o pid= -o ppid=`,
+      # which macOS's ps and Linux's procps both answer; a process group is not relied on, since without a tty
+      # Debian's sh runs with no job control and the command is not one (the gate's Linux run, 2026-10-31).
+      tree=$(ps -A -o pid= -o ppid= | awk -v top="$pid" '
+        { parent[$1] = $2; order[NR] = $1 }
+        END { want[top] = 1; print top
+              do { more = 0; for (i = 1; i <= NR; i++) { p = order[i]
+                     if (!(p in want) && (parent[p] in want)) { want[p] = 1; print p; more = 1 } } } while (more) }')
+      kill -s "$sig" -- "-$pid" 2>/dev/null
+      for each in $tree; do kill -s "$sig" "$each" 2>/dev/null; done
+      [ "$1" = stop ] && { sleep 1; kill -s KILL -- "-$pid" 2>/dev/null
+                            for each in $tree; do kill -s KILL "$each" 2>/dev/null; done; }
+    fi
+    if [ "$pid" = none ] || [ "$1" != stop ]; then
+      rm -f "$d/running-$name"
+      if [ -f "$d/ro-$name" ]; then  # a detached container's read-only copies go with it
+        while IFS= read -r made; do chmod -R u+w "$made" 2>/dev/null; rm -rf "$made"; done < "$d/ro-$name"
+        rm -f "$d/ro-$name"
+        [ -f "$d/rm-$name" ] && { rm -rf "$d/root-$name"; rm -f "$d/rm-$name"; }
+      fi
+    fi
+    echo "$name"
+    exit 0 ;;
+  network)
+    echo "fakenetwork$$"
+    exit 0 ;;
+  run) shift ;;
+  *)
+    echo "fake docker: $1 is not taught" >&2
+    exit 125 ;;
+esac
+
+name="fake$$"; detach=; workdir=/; addhost=; remove=
+mounts=$(mktemp "$d/mounts.XXXXXX"); envs=$(mktemp "$d/envs.XXXXXX")
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -i|--interactive) shift ;;
+    --rm) remove=yes; shift ;;
+    -d|--detach) detach=yes; shift ;;
+    --name) name=$2; shift 2 ;;
+    --add-host) addhost=$2; shift 2 ;;
+    --pull|--network) shift 2 ;;
+    --pull=*|--network=*) shift ;;
+    -v|--volume) printf '%s\n' "$2" >> "$mounts"; shift 2 ;;
+    -e|--env) printf '%s\n' "$2" >> "$envs"; shift 2 ;;
+    -w|--workdir) workdir=$2; shift 2 ;;
+    --) shift; break ;;
+    -*) echo "fake docker: run $1 is not taught" >&2; exit 125 ;;
+    *) break ;;
+  esac
+done
+image=$1; shift
+if [ -z "$(the_image "$image")" ]; then
+  echo "Unable to find image '$image' locally" >&2
+  exit 125
+fi
+
+cannot_mount() {  # the real runtime's two lines when it cannot make a mount point (seen 2026-10-31)
+  printf 'docker: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: error mounting "/dev/null" to rootfs at "%s": create mountpoint for %s mount: make mountpoint "%s": read-only file system: unknown\n' "$1" "$1" "$1" >&2
+  printf "Run 'docker run --help' for more information\n" >&2
+  rm -f "$mounts" "$envs"
+  exit 125
+}
+[ "$(setting run_fails)" = mount ] && cannot_mount /home/delegate/.config/opencode/service.json
+# Two mounts at one place inside: the real runtime refuses the run before anything is started (measured on Docker
+# here, 2026-11-15, ROU-213), and so does this fake, rather than taking the later one.
+twice=$(while IFS= read -r spec; do rest=${spec#*:}; printf '%s\n' "${rest%%:*}"; done < "$mounts" | sort | uniq -d | head -n 1)
+if [ -n "$twice" ]; then
+  printf 'docker: Error response from daemon: Duplicate mount point: %s\n' "$twice" >&2
+  printf "Run 'docker run --help' for more information\n" >&2
+  rm -f "$mounts" "$envs"
+  exit 125
+fi
+root="$d/root-$name"
+rm -rf "$root"
+mkdir -p "$root/tmp" "$root/etc" "$root/home/delegate"
+: > "$d/$name.mounts"
+readonly_made=$(mktemp "$d/ro.XXXXXX")
+clear() { [ -e "$1" ] && chmod -R u+w "$1" 2>/dev/null; rm -rf "$1"; }
+unshared=$(setting unshared)
+read_only_at=
+while IFS= read -r spec; do
+  src=${spec%%:*}; rest=${spec#*:}; dst=${rest%%:*}; mode=rw
+  case "$rest" in *:*) mode=${rest#*:} ;; esac
+  if [ "$src" = /dev/null ] && [ ! -e "$root$dst" ]; then
+    for under in $read_only_at; do
+      case "$dst" in "$under"/*) rm -rf "$root"; rm -f "$readonly_made"; cannot_mount "$dst" ;; esac
+    done
+  fi
+  [ "$mode" = ro ] && [ "$src" != /dev/null ] && [ -d "$src" ] && read_only_at="$read_only_at $dst"
+  printf '%s %s %s\n' "$src" "$dst" "$mode" >> "$d/$name.mounts"
+  target="$root$dst"
+  mkdir -p "$(dirname "$target")"
+  if [ -n "$unshared" ] && case "$src" in "$unshared"*) true ;; *) false ;; esac; then
+    mkdir -p "$target"
+    continue
+  fi
+  if [ "$mode" = ro ]; then
+    if [ "$src" = /dev/null ]; then
+      clear "$target"; : > "$target"
+    elif [ -d "$src" ]; then
+      clear "$target"; cp -R "$src" "$target"
+    else
+      clear "$target"; cp "$src" "$target"
+    fi
+    printf '%s\n' "$target" >> "$readonly_made"
+  else
+    [ -e "$src" ] || mkdir -p "$src"  # a missing source is MADE, as the real runtime makes it
+    [ -d "$target" ] && rmdir "$target" 2>/dev/null
+    ln -s "$src" "$target"
+  fi
+done < "$mounts"
+while IFS= read -r made; do chmod -R a-w "$made"; done < "$readonly_made"
+if [ "$addhost" = "host.docker.internal:host-gateway" ] || [ "$(setting adds_host_name)" = yes ]; then
+  echo "192.168.5.2 host.docker.internal" > "$root/etc/hosts"
+else
+  : > "$root/etc/hosts"
+fi
+
+inside() { case "$1" in /*) printf '%s%s' "$root" "$1" ;; *) printf '%s' "$1" ;; esac; }
+for arg; do
+  shift
+  if case "$arg" in /bin/*|/usr/bin/*) [ ! -e "$root$arg" ] ;; *) false ;; esac; then
+    set -- "$@" "$arg"  # the image's own tool: this machine's
+  else
+    set -- "$@" "$(inside "$arg")"
+  fi
+done
+: > "$d/$name.env"
+while IFS= read -r line; do
+  case "$line" in
+    *=*) variable=${line%%=*}; value=${line#*=} ;;
+    *) variable=$line; value=$(printenv "$variable") || continue ;;
+  esac
+  printf '%s=%s\n' "$variable" "$value" >> "$d/$name.env"
+  set -- "$variable=$(inside "$value")" "$@"
+done < "$envs"
+inside_path=$PATH
+wanted=$(setting harness_version)
+if [ -n "$wanted" ]; then  # the image's own OpenCode answers `--version`; the rest is this machine's
+  mkdir -p "$root/.fake-image-bin"
+  real=$(command -v opencode || true)
+  { printf '#!/bin/sh\n'
+    if [ "$wanted" = none ]; then printf '[ "$1" = --version ] && exit 1\n'
+    else printf '[ "$1" = --version ] && { echo %s; exit 0; }\n' "$wanted"; fi
+    if [ -n "$real" ]; then printf 'exec %s "$@"\n' "$real"; else printf 'exit 127\n'; fi
+  } > "$root/.fake-image-bin/opencode"
+  chmod +x "$root/.fake-image-bin/opencode"
+  inside_path="$root/.fake-image-bin:$PATH"
+fi
+# The harnesses the image does not hold: `command -v NAME` finds nothing inside, as in the python-node image measured
+# 2026-11-10 (`opencode` at /usr/local/bin/opencode; `pi` and `prime-agent` absent). This folder's own programs are
+# reached inside through a folder of one-line scripts that start each by its real path (a fake harness finds its
+# settings beside its real self) and leaves those names out. `lacks=NAME ...` names others; `lacks=none` leaves
+# nothing out.
+lacks=$(setting lacks); [ -n "$lacks" ] || lacks="pi prime-agent"; [ "$lacks" = none ] && lacks=
+if [ -n "$lacks" ]; then
+  tools="$root/.fake-image-tools"
+  mkdir -p "$tools"
+  for made in "$here"/*; do
+    tool=${made##*/}
+    case " $lacks " in *" $tool "*) continue ;; esac
+    if [ -f "$made" ] && [ -x "$made" ]; then
+      printf '#!/bin/sh\nexec "%s" "$@"\n' "$made" > "$tools/$tool"
+      chmod +x "$tools/$tool"
+    fi
+  done
+  filtered=; old_ifs=$IFS; IFS=:
+  for dir in $inside_path; do
+    [ "$dir" = "$here" ] && dir=$tools
+    filtered="${filtered:+$filtered:}$dir"
+  done
+  IFS=$old_ifs; inside_path=$filtered
+fi
+set -- env -i "PATH=$inside_path" "HOME=$root/home/delegate" "TMPDIR=$root/tmp" "$@"
+
+undo() {
+  while IFS= read -r made; do chmod -R u+w "$made" 2>/dev/null; rm -rf "$made"; done < "$readonly_made"
+  rm -f "$mounts" "$envs" "$readonly_made"
+}
+
+if [ -n "$detach" ]; then
+  if [ "$(setting listener)" = reachable ]; then
+    ( cd "$root$workdir" && exec "$@" ) > /dev/null 2>&1 &
+    echo $! > "$d/running-$name"
+  else
+    echo none > "$d/running-$name"
+  fi
+  mv "$readonly_made" "$d/ro-$name"
+  [ -n "$remove" ] && : > "$d/rm-$name"
+  rm -f "$mounts" "$envs"
+  echo "fake$(printf '%s' "$name" | cksum | cut -d' ' -f1)"
+  exit 0
+fi
+
+trap '' TERM INT
+# Job control, where the shell has it: Debian's sh warns on standard error without a tty, and that warning
+# would land in a check's output (the gate's Linux run, 2026-10-31), so the warning is dropped.
+set -m 2>/dev/null
+exec 3<&0
+# The command runs under a keeper of its own, as a real container's processes are the runtime's and never the
+# client's: the keeper waits for the command, so a command a stop ended is reaped even when this client was killed
+# first (Python's timeout kills it; in a container whose first process reaps nothing, the command was otherwise
+# left a zombie and still looked alive: the gate's Linux run, 2026-10-31). The keeper writes the command's pid.
+(
+  trap '' TERM INT
+  ( cd "$root$workdir" && exec "$@" ) <&3 &
+  child=$!
+  echo "$child" > "$d/running-$name"
+  wait "$child"
+) &
+keeper=$!
+exec 3<&-
+wait "$keeper"
+code=$?
+rm -f "$d/running-$name"
+undo
+[ -n "$remove" ] && rm -rf "$root"
+exit "$code"

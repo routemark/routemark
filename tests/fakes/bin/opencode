@@ -1,0 +1,1335 @@
+#!/bin/sh
+# A fake OpenCode for tests. It calls no provider and installs nothing.
+# It is a fixture, not a charter test: adapters may teach it more of the real
+# harness's behaviour. Settings come from fake.conf beside this script, so it
+# works even when the caller scrubs the environment:
+#   version=<string>   what --version reports (default 999.0.0)
+#   models=<list>      space-separated provider/model names this fake HAS. It is the
+#                      one list: what `models` reports and what `run` will accept are
+#                      the same, so a test cannot run a model discovery never saw.
+#                      `models=none` is a harness that cannot answer the question at
+#                      all -- `models` fails and `run` checks nothing, as before
+#   variants=<list>    the levels this fake HAS for every model it has, space-separated (default
+#                      "low high max"), asked for as `--model provider/model#<level>` (DELEG-4). FROM
+#                      REAL RUNS (OpenCode 2.0.31, 2026-10-18, docs/reviews/pi-round-2026-10-18/
+#                      REPORT-E.md, run 20261019T012355-4d6bf2 among them): 2.0 takes the level as the
+#                      model's `#variant` suffix and checks it against its own table for that model
+#                      before any provider is called. One it has runs as the model does. One it does
+#                      not have ends the run at once: exit 1, ONE `error` event on stdout in 2.0's own
+#                      shape, {"type":"error","timestamp","sessionID","error":{"type":
+#                      "provider.no-route","message":"Variant unavailable for <provider>/<model>:
+#                      <level>"}}, nothing on stderr, no step and no usage. The table differed by model
+#                      on that night (low, high and max on four models; gpt-oss:20b had no max; none
+#                      had none, minimal, medium or xhigh), so this fake has one list for all of them.
+#                      NOT TAUGHT, because no run showed it: a level a provider then refuses (2.0.31
+#                      refused every unknown level itself first), and an event naming the level used
+#                      (no event of 2.0.31's stream carried one)
+#   thinksaway=yes     before the run's ordinary steps, ONE step that thinks its whole reply away:
+#                      `step_start`, a `reasoning` (with `--thinking`), and a `step_finish` whose reason
+#                      is "length", with 0 output and 32,000 reasoning tokens. Then the run goes on as
+#                      ever. FROM A REAL RUN (run 20261019T013152-497671, OpenCode 2.0.31,
+#                      opencode/deepseek-v4.1-flash-free#max, 2026-10-18, REPORT-E.md case (c)): that
+#                      step's tokens were {"input": 4099, "output": 0, "reasoning": 32000, "cache":
+#                      {"read": 33408, "write": 0}}, no `error` event, and OpenCode began a new step in
+#                      the same run, thought again, wrote the file and exited 0. 1.x's runs on
+#                      2026-10-07 ended at such a step instead; this is 2.0.31's shape
+#   fail=<mode>        make `run` fail: not-logged-in | garbage | provider-exit-0 | quiet-exit-0
+#                      | quota-after-work | no-login | auth-2x
+#                        auth-2x          FROM A REAL RUN (OpenCode 2.1.3, open, a scratch private
+#                                         home, a key its provider refused with 401; 2026-10-31,
+#                                         docs/reviews/image-round-2026-10-31/MEASURE-P.md, case a):
+#                                         ONE `step_start` carrying a session id, then ONE `error`
+#                                         event in 2.x's shape (`type` provider.auth, `message`,
+#                                         `status` 401, `response`), nothing on stderr, exit 1; no
+#                                         model was reached and no step finished. The provider's
+#                                         words here are this fake's own
+#                        no-login         FROM A REAL RUN (the overnight of 2026-10-02, track A3,
+#                                         OpenCode 1.18.34 on Debian 13 arm64, asked for
+#                                         kimi-code-plan-global/k3 with no login at all): exit 1
+#                                         in about two seconds, ONE `error` event on stdout
+#                                         carrying a session id, its error `UnknownError` with
+#                                         `data` {message, ref}, and NOTHING on stderr. The
+#                                         message is "Unexpected server error. Check server logs
+#                                         for details.", the same words and keys 1.18.34 gave
+#                                         for a model the provider does not have, so its words
+#                                         do not tell a missing login from a missing model. It
+#                                         kept a session for the failed run (`session list`
+#                                         named it). `not-logged-in` below was never a real
+#                                         run's shape; a charter test pins its words
+#                        quota-after-work FROM A REAL RUN (the rounds 2 and 3 dogfood,
+#                                         2026-09-24, run 20260924T001855-051af7): the run
+#                                         does its work, THEN the provider's quota ends it --
+#                                         one `error` event in OpenCode's own shape (APIError,
+#                                         statusCode 403, the provider's words) and exit 1.
+#                                         Work that was done is still in the copy
+#                      NOT FROM A REAL RUN, the last two. The real OpenCode exits 1 on a
+#                      provider failure; the real PRIME exits 0 on one (2026-09-21,
+#                      docs/real-runs-prime-2026-09-21.md, item 3), and the founder's rule
+#                      that came of it is about HARNESSES, not about Prime: a harness whose
+#                      own words report a failure, and which did no work, failed whatever
+#                      exit code it gave. A fake that could show that only on Prime would
+#                      leave the rule looking like one harness's quirk, so this one is
+#                      asked for the same shape deliberately:
+#                        provider-exit-0  one `error` event, carrying a sessionID as every
+#                                         OpenCode event does, and exit 0. No step, no
+#                                         usage, nothing written -- and an id on an error
+#                                         event is a session that was opened, never work
+#                                         done in one
+#                        quiet-exit-0     the other side of that rule: no work, exit 0, and
+#                                         NOTHING in its words that names a failure. Such a
+#                                         run is left exactly as it always was
+#   slow=<seconds>     wait this long before each event it emits (default 0)
+#   midrun=<text>      an extra text event carrying this text, emitted early, so a
+#                      test can see what the harness has said while it is still running
+#   split1=<text>      one more text event, whose ONE line is written in TWO pieces
+#   split2=<text>      with a `slow` pause between them: split1 then split2, inside
+#                      the same JSON object. A real harness writes when it likes, and
+#                      a value can arrive in halves (SAFE-4)
+#   until=<path>       keep running while that file exists, so a test can hold the run
+#                      open and stop it by hand. Bounded, so nothing outlives its test
+#   final=<text>       what the LAST text event says (default "done"). A harness's final
+#                      message is whatever the model said, and that can be anything
+#   errsays=<text>     one whole line on STDERR, mid-run. A harness talks on both its
+#                      streams and Routemark keeps both
+#   across1=<text>     the LAST thing on stdout and the LAST thing on stderr, each written
+#   across2=<text>     WITHOUT a newline of its own. stdout is closed between them, so the
+#                      order is the same every time. Two unfinished lines, one per stream:
+#                      anything that joins them joins two halves into one (SAFE-4)
+#   spawns=<name>      leave a background child appending to that file in the copy, which
+#                      outlives the harness unless something ends it (DELEG-2, MERGE-3)
+#   holds=<path>       the same, except it keeps the harness's own streams open, so whoever
+#                      is reading them is still reading when the harness itself has gone.
+#                      The harness then exits 0 straight away and the delegation is waiting
+#                      on a delegate that outlived it. HARDER THAN THE REAL ONE, deliberately:
+#                      asked for exactly this on 2026-09-21 (path 8b of docs/real-runs-2026-
+#                      09-21.md), the real OpenCode's own bash tool waited on the pipes the
+#                      child had inherited, timed the command out after 5000 ms and took the
+#                      child with it, so `routemark delegate` was never kept waiting. A child
+#                      that redirects its output away (`spawns`) does outlive the run
+#   ignores=term       trap and ignore SIGTERM, as a harness that will not be asked nicely
+#   shape=2            `auth list` and `debug paths` in OpenCode 2.0's shapes, FROM THE REAL 2.0.31
+#                      (measured in scratch homes, 2026-10-17, docs/reviews/night-2026-10-18/
+#                      MEASURE-PA.md): `auth list` exactly the measured table of two stored
+#                      logins (NAME, a label, `stored`), with no header and no path anywhere;
+#                      `auth list --format json` a list of {id, name, connections}; `debug paths`
+#                      ten places in 2.0's order, `state`, `log` and `db` among them. Left out,
+#                      1.x's shapes, as before
+#   THROUGH ROUTEMARK'S PROXY, FROM THE REAL 2.1.3 (2026-10-31, docs/reviews/image-round-2026-10-31/MEASURE-P.md:
+#                      open in a private home and inside a container of the experiment's image, the proxy in front
+#                      of a stand-in answering 401, a throwaway key, no provider called):
+#                      * OPENCODE_CONFIG_CONTENT in the environment, inline settings merged over the user's own, with
+#                        `{"provider": {"<provider>": {"options": {"baseURL": "<address>"}}}}` for the run's provider,
+#                        is where that provider's calls go: `POST <address>/chat/completions`, its key from the
+#                        provider's variable in `Authorization: Bearer <key>` (kimi-code-plan-global: KIMI_API_KEY,
+#                        as its catalogue entry says), the model's name in the body, for k3 and kimi-for-coding alike.
+#                        Without it the real one went straight for the provider's own address (api.kimi.ai), which
+#                        this fake never calls: it calls only an address the inline settings give it.
+#                      * A 401: the call was made TWICE, then one `error` event in 2.1.3's shape,
+#                        {"type":"error",...,"error":{"type":"provider.auth","message":<the provider's words>,
+#                        "status":401,"response":{...}}}, nothing on standard error, exit 1 (open, one `step_start`
+#                        before it; in the container, none).
+#                      * Ollama Cloud, FROM THE SAME REAL 2.1.3 (2026-11-02, docs/reviews/setup-round-2026-11-02/
+#                        MEASURE-O.md: open in a private home, the same stand-in, trap and throwaway key; the
+#                        container not measured, colima was not running): the same, ollama-cloud's key from
+#                        OLLAMA_API_KEY (its catalogue entry's `env`), `POST <address>/chat/completions` with the
+#                        address's path `/v1` (its catalogue's `api`, https://ollama.com/v1), for kimi-k3 and glm-5.3
+#                        alike; a 401 asked twice, then the same `provider.auth` event and exit 1. Without the
+#                        inline settings the real one went straight for ollama.com.
+#                      So this fake, on a run whose provider the inline settings give an address: makes that call
+#                      once (twice on a 401), appending `call <address> <status>` to fake-delegate-tried.log in the
+#                      copy and what it was answered to fake-delegate-answers.txt; on a 2xx carries on as any run
+#                      does; on a 401 says the error event above and exits 1. NOT FROM A REAL RUN: any other status
+#                      that is not 2xx gets the same shape, its `type` "provider.error". A model is one this fake
+#                      HAS when the catalogue OPENCODE_MODELS_PATH names holds both its provider's and its model's
+#                      names as quoted strings: a crude reading of the catalogue the real one reads, for a sandboxed
+#                      run, where fake.conf is not read (`models` does not list them: no test asks it to).
+#                      In the TASK, a line each: `fake-delegate: env` writes its environment into
+#                      fake-delegate-env.txt in the copy; `fake-delegate: call the provider without its key` makes
+#                      the same call with no key header, before the run's own.
+#   --standalone       (an argument of `run`, not a setting) accepted and changes nothing here: the real
+#                      2.0's private server for the run; a test reads from the log that it was given.
+#                      `run --help` names it on 2.0's shapes only (the recorded text), as the adapter asks
+#   shape=2-env        2.0 with one provider key in the service's environment: exactly the measured
+#                      row (`Google  GEMINI_API_KEY ... environment`, the variable's name only)
+#   shape=2-none       2.0 with no logins at all: "No authenticated integrations", and `[]` as JSON
+#   shape=unread       NOT FROM A REAL RUN: `auth list` answers, exit 0, in a shape no adapter
+#                      reads, so a test can show that an answer read as nothing is said as unread
+#   loginname=<text>   the first login's name in 2.0's table (default "Ollama Cloud", as measured)
+#   paths=nodata       NOT FROM A REAL RUN: `debug paths` answers without its `data` line
+#   writes=<path>      where the delegate's one line lands, relative to the copy (default
+#                      delegate-output.txt, so no existing test changes). A scope a test
+#                      declares can then cover it, which nothing could show before: the
+#                      file always landed at the top level, outside any scope that named
+#                      only where the task said to work (docs/parking-lot.md, "overnight
+#                      W2"). `echoes=` writes into the SAME path
+#   echoes=<text>      the delegate writes that ONE line into its output file AND the harness
+#                      reports the write on its own stream, as a `tool_use` event carrying the
+#                      whole content it wrote. The real OpenCode 1.18.30 does this for every tool
+#                      call (2026-09-21, docs/real-runs-2026-09-21.md path 5): a `write` call's
+#                      event holds the file's content, so a credential in the result is ALSO in
+#                      the harness's output and SAFE-4 finds it twice. One line, and `"` and `\`
+#                      are escaped for the JSON; nothing else is
+#   refused=<command>  the two shapes a REFUSAL reaches the stream in, learnt from the first real
+#                      SANDBOXED run (2026-09-21, docs/real-runs-sandbox-2026-09-21.md, item 5).
+#                      Neither is an `error` event and neither makes the run exit non-zero:
+#                      (a) a `bash` tool_use whose state.status is "error" and whose state.error is
+#                      "The user rejected permission to use this specific tool call." -- the user's
+#                      OWN permission block, which a sandboxed harness still has because Routemark
+#                      grants its settings directory, rejecting a tool call before the sandbox is
+#                      ever reached; (b) a `bash` tool_use that COMPLETED, carrying the operating
+#                      system's own "operation not permitted" in its `output` with the command's
+#                      `exit=1` -- and `metadata.exit` 0, because the TOOL ran even though what it
+#                      ran did not. A sandboxed denial has no log line and no error event: this is
+#                      the whole of what a reader gets.
+#                      Shape (a) is also what OBS-4 reads as the delegate having ASKED: the
+#                      harness asked the user's permission, and `run` answered no for them.
+#                      AND (a) ENDS THE RUN, learnt from the round 1 dogfood (run
+#                      20260923T203537-dd7746, 2026-09-23, OpenCode 1.18.30,
+#                      kimi-code-plan-global/k3): after the refused call came that step's
+#                      `step_finish`, reason "tool-calls", and nothing more -- no text after it,
+#                      no step ending "stop", exit 0. The run's last words were the ones the
+#                      model said BEFORE the call. OpenCode's own source agrees: a rejected
+#                      permission sets `blocked` (session/processor.ts) and the loop stops,
+#                      unless `experimental.continue_loop_on_deny` is set. So with `refused=`
+#                      the final text comes BEFORE the two tool calls, (b) then (a) -- the order
+#                      the sandboxed run of 2026-09-21 made them in -- and every step ends
+#                      "tool-calls". The real run printed `noise=`'s kind of line
+#                      ("! permission requested: external_directory (/tmp/*); auto-rejecting")
+#                      just before (a); `noise=` puts one there when a test wants it, and
+#                      `errsays=` puts it on the stream the real 1.18.35 wrote it to (see `noise=`)
+#                      AND WITH OPENCODE'S OWN SWITCH, (a) DOES NOT END THE RUN. FROM A REAL RUN
+#                      (the round of 2026-10-08, docs/reviews/round-2026-10-08/real-opencode-run.md:
+#                      OpenCode 1.18.35, its login-free `opencode/nemotron-3.5-lightning-free`, on
+#                      an open project, a sandboxed one and through the launcher -- runs
+#                      20261008T024940-dfdd1a, 20261008T025101-23f589 and 20261008T025219-1002fa,
+#                      each beside a run without the switch). The command that started it had
+#                      OPENCODE_CONFIG_CONTENT='{"experimental":{"continue_loop_on_deny":true}}' in
+#                      its environment. The refused call was the same event, and the step it was in
+#                      ended "tool-calls" as before; then the run WENT ON for two more steps -- a
+#                      `step_start`, a `reasoning`, a `tool_use` that completed, the model's words
+#                      and a `step_finish` "tool-calls"; then a `step_start`, a `reasoning`, the
+#                      model's words and a last step ending "stop", exit 0. (That is the two
+#                      sandboxed runs, 23f589 and 1002fa, whose shape the file gives; on the open
+#                      project the delegate was refused twice and carried on both times.)
+#                      Nothing that was refused was allowed: the delegate was told no and carried
+#                      on. So here, when that variable names that key true: (b) and (a) come first
+#                      and their step ends "tool-calls"; then a step of the delegate's later work,
+#                      a `write` call that COMPLETED and a line of words, ending "tool-calls";
+#                      then `final`, said in a step of its own that ends "stop" -- two finished
+#                      steps more than `steps=` says. The later `write` has the keys `echoes=`
+#                      gives one (1.18.30's): the real run's file gives that event's type and
+#                      its status and no more. This
+#                      fake looks for the one key in the variable's text and parses nothing; the
+#                      real one reads a whole configuration document there and lays it over the
+#                      user's own (read in its source at 1.18.32, config/config.ts; not tried).
+#                      Read off those runs' kept logs by KEY, never content: (a)'s `state` holds
+#                      `error` (a string), `input`, `status` and `time` {start, end}, so (a) has
+#                      `time` now; their `step_start` and `step_finish` parts also held a
+#                      `snapshot`, which nothing in Routemark reads and this fake does not send
+#                      FROM SOURCE, NOT A LIVE RUN, and so NOT TAUGHT HERE (2026-09-23): the
+#                      other shape OBS-4 reads, a `tool_use` of OpenCode's own `question` tool.
+#                      Read in run.ts (the session gets a `question: deny` rule for pattern "*")
+#                      and permission/index.ts (`Permission.disabled` then drops the tool from
+#                      the model's list), in the 1.18.25 checkout and in the installed 1.18.30
+#                      alike: `opencode run` never offers that tool, so a fake that emitted it
+#                      would be teaching a behaviour the real one cannot show. The founder's next
+#                      real run of a task that must ask settles what a real delegate does
+
+#   ask=<question>     the delegate ASKS its Controller, through the ask folder Routemark names in
+#                      ROUTEMARK_ASK_DIR, doing EXACTLY what the paragraph Routemark adds to every
+#                      contract tells a real delegate to do (delegate.ASKING, OBS-4): `mkdir -p` of
+#                      "$ROUTEMARK_ASK_DIR/1", the question into `question.tmp`, `mv` onto
+#                      `question.txt`, then a bounded wait for `answer.txt`. With an answer, the
+#                      last text event says it ("The answer: " and its first line); without one it
+#                      says "No answer yet."; with no ROUTEMARK_ASK_DIR it writes nothing and says
+#                      so. Then it finishes as any run does, exit 0.
+#                      TAUGHT FROM THE CONTRACT ROUTEMARK WRITES (2026-09-24), AND SINCE SEEN ON ONE
+#                      REAL RUN (2026-10-09, run 20261009T014430-7745b5, OpenCode 1.18.35,
+#                      kimi-code-plan-global/k3, sandboxed: docs/reviews/round-b25/
+#                      real-opencode-run.md): a real delegate asked with these lines and waited with
+#                      the paragraph's own wait command, each in a `bash` tool call that completed.
+#                      It did not wait where it asked: it carried on and waited later, which is the
+#                      `fake-delegate: needs` lines below, and those emit the two calls. `ask=` is
+#                      as it was, a delegate that waits where it asks and emits no event for either,
+#                      which no real run has shown
+#   mcp=<list>         space-separated `server:tools` or `server:status` items: at `run`, one line per server in
+#                      its own log, `$XDG_DATA_HOME/opencode/log/opencode.log` (or under $HOME), in the shape the
+#                      REAL 2.1.3 wrote inside the image (2026-10-30, docs/reviews/image-experiment-2026-10-30/
+#                      RESULTS.md, fact 10): `message="mcp connected" server=NAME tools=N` for a number,
+#                      `message="mcp connect failed" server=NAME status.status=WORD` for a word, among the other
+#                      fields that line carried (timestamp, level, run)
+#   askwait=<seconds>  how long `ask=` waits for the answer, checking five times a second
+#                      (default 60). A real delegate's wait is twenty tries five seconds apart.
+#                      That run's answer came in seven seconds; with NO answer, one real delegate
+#                      ran that wait four times and did not end (2026-10-09, run
+#                      20261009T090002-c0b83e), and another, told to wait once, ran it twice and
+#                      ended by itself (the same day, run 20261009T103555-de7faf): both after the
+#                      `needs` lines below
+#   noise=<text>       one ANSI-coloured, NOT-JSON line on STDOUT, mid-stream, between two events.
+#                      The real OpenCode talks to a person on the same stream its events come
+#                      down: asked to read a file it had no permission for it wrote
+#                      "! permission requested: read (secrets.env); auto-rejecting" there
+#                      (2026-09-21, path 9) -- the auto-rejection that lets `run` work without
+#                      `--auto`. `errsays` is the same idea on the OTHER stream.
+#                      WHICH STREAM, MEASURED LATER (2026-10-08, OpenCode 1.18.35, by itself with
+#                      its two streams kept apart: docs/reviews/round-2026-10-08/
+#                      real-opencode-run.md): standard output held JSON events and nothing else,
+#                      and that notice was the one line on standard ERROR, as its source has it at
+#                      1.18.32 (cli/ui.ts). The 2026-09-21 reading was of Routemark's kept log,
+#                      which holds both streams. So `errsays=` is where the real 1.18.35 puts the
+#                      notice; `noise=` stays as the harder case, a line on stdout itself that is
+#                      not an event, which `read` must still walk past
+#   silent=yes         no FINAL text event (a `midrun` or `split` one, if asked for, still
+#                      arrives). A real run finished exit 0, with a session, a finished step and
+#                      its usage, and never said a word (2026-09-21, path 9)
+#   steps=<n>          finish n steps instead of one, each reporting the same tokens and cost, so
+#                      a run's usage is their sum. A real one-file edit was THREE steps and an
+#                      interrupted one was five (2026-09-21): OpenCode ends a step at every tool
+#                      call and once more when it stops. With one step everywhere, a figure that
+#                      reported the last step instead of the sum passed the whole suite.
+#                      A real step's `reason` is "tool-calls" when it ended at a tool call, and
+#                      only a finished run's LAST step says "stop" (the round 1 dogfood's two
+#                      runs, 2026-09-23: 27 steps, all "tool-calls"; 25 steps, 24 of them
+#                      "tool-calls" and the last "stop"; and the Linux run of 2026-10-02, eight
+#                      steps, seven "tool-calls" and the last "stop"). So does this fake now:
+#                      every step but the last says "tool-calls", the last "stop" (all of them
+#                      "tool-calls" with `refused=`, unless OpenCode's own switch is set: see
+#                      `refused=`). `last_step` reads `reason`, and `routemark delegate` prints it
+#   cost=<number>      what each step reports as its `cost` (default 0.0021). A free model's is
+#                      0 on every step, a number and never absent: OpenCode's login-free
+#                      `opencode/big-pickle` on 2026-10-02, eight steps, `"cost": 0` on each
+#   catchup=rebase     a delegate that does what a task carried on because its branch MOVED tells
+#                      it (DELEG-8's second reason, round 2): when the task names
+#                      `refs/routemark/moved-to`, it commits its own work in the copy and rebases
+#                      it onto that ref, after writing its one line as ever. A rebase that
+#                      conflicts is aborted and `rebase conflicted` is appended to
+#                      fake-delegate-tried.log. A real run (2026-09-24, run
+#                      20260924T013743-c1d64d) showed a bare `git rebase --continue` failing
+#                      there ("Terminal is dumb, but EDITOR unset"): the harness has no EDITOR
+#                      and none of the Controller's GIT_*. That delegate recovered, and the task
+#                      now names `git -c core.editor=true rebase --continue`. This fake never
+#                      continues a rebase (a conflict is aborted); one that does uses that form
+#   thinks=<text>      what the model's reasoning says (default "Thinking about the task."). Emitted
+#                      ONLY when `run` is given `--thinking`, as ONE `reasoning` event just before
+#                      the final text: `{"type":"reasoning",...,"part":{"id","sessionID",
+#                      "messageID","type":"reasoning","text","time":{"start","end"}}}`.
+#                      Read first from OpenCode's source (run.ts emits a finished reasoning part as
+#                      `emit("reasoning", { part })` only when `--thinking` is set), and NOW
+#                      CONFIRMED BY A REAL RUN: run 20260924T182106-2e6fc7 (OpenCode 1.18.30,
+#                      kimi-code-plan-global/k3, with --thinking, 2026-09-24) produced exactly this
+#                      shape -- top-level keys type, timestamp, sessionID, part; part keys id,
+#                      messageID, sessionID, text, time, type. No tokens ride on it:
+#                      reasoning is counted in the step's own `tokens`, as before
+#   dies=after-work    emit the real run events (a session, a finished step, its usage) and
+#                      THEN die by signalling itself, so the exit code Routemark sees is -15
+#                      (SIGTERM). The real harness did this on the MacBook pilot of
+#                      2026-09-20 -- a run that had worked for four minutes died mid-step --
+#                      and the fake could not show it, so Routemark called a run that had
+#                      done work one that never started. Nothing it already said is taken back
+# Beside it, `sessions` is the one thing this fake remembers by itself: each
+# session id it has issued, and the directory that session was created in. It
+# is what `session list` reports and what `session delete` removes from, so a
+# test can ask the HARNESS whether a session is still there rather than ask
+# Routemark, which is the only way to see that Routemark never deletes one
+# (MERGE-3, Q-12). A
+# real run on 2026-09-19 showed that a session belongs to the directory it was
+# created in -- `opencode run --session <id>` from the same copy under a
+# different name answers UnknownError, and answers normally again once the
+# original name is back (skills/opencode/REPORT.md, "Known traps"). Without
+# that here, a design that moves a copy passes the tests and fails the user.
+# The step's `tokens` report a non-zero CACHE, as the real one did on the
+# MacBook pilot (2026-09-21): 403,200 cache reads against 144,375 fresh tokens
+# over 15 steps. With zeros there, nothing could show whether a figure counted
+# them or left them out. It also carries a `total`, as the real 1.18.25 did on
+# that same pilot for one attempt -- {"total": 98712, "input": 44673,
+# "output": 279, "reasoning": 0, "cache": {"write": 0, "read": 53760}}, where
+# 44673 + 279 + 53760 == 98712: OpenCode's own total INCLUDES the cache reads.
+# With none here, nothing could show whether Routemark's own figure quietly
+# summed it in, or printed it again beside the counters it is already the sum
+# of.
+# INSIDE A SANDBOX (SAFE-1) this fake may read its own script and nothing beside
+# it, and may write only where the sandbox lets it. So fake.conf is not read
+# there (every setting keeps its default), and `sessions` and `harness.log` are
+# kept in its own data directory, under the private home it was given, which is
+# where the real OpenCode keeps its sessions always. NOT from a real run: the
+# first real sandboxed delegation (W1.8) is still to come.
+# A TASK can ask this delegate to reach outside its copy, because a delegate
+# does what its task says and nothing else can ask a sandboxed one:
+#   fake-delegate: write <path>    try to write one line there
+#   fake-delegate: read <path>     try to read it
+# each on a line of its own in the task. How each went is appended to
+# fake-delegate-tried.log in the copy: `write <path> ok|refused`, `read <path>
+# ok <n> bytes|refused`. What was read is never kept.
+#   fake-delegate: exit <n>        end the run with exit code <n>, after all its work
+# is reported (a failed run on a sandboxed project, where fake.conf is not read).
+# A TASK can also have this delegate ASK ABOUT A DENIAL AND CARRY ON, which is what Routemark
+# tells every sandboxed delegate to do (delegate.SANDBOXED, its last sentences the founder's of
+# 2026-10-08: "If a denial leaves you unable to build or test your work, ask your Controller now,
+# the way described below, once for each thing you need ... Carry on meanwhile with whatever does
+# not need it"):
+#   fake-delegate: needs write <path>   try the write, as `write` does, and log it the same way.
+#   fake-delegate: needs read <path>    DENIED, it asks its Controller about it AT ONCE, through
+#                                       the ask folder, with the three lines delegate.ASKING gives
+#                                       (`mkdir -p "$ROUTEMARK_ASK_DIR/N"`, the question into
+#                                       `question.tmp`, `mv` onto `question.txt`), N being the
+#                                       next number free, and it DOES NOT WAIT there: `asked N` is
+#                                       logged and the task's next line is done. Its question says
+#                                       exactly what was denied (the full path), whether it needed
+#                                       to read or to write there, and why. Allowed, it asks
+#                                       nothing. With no ROUTEMARK_ASK_DIR it writes nothing and
+#                                       logs `asked nothing: ROUTEMARK_ASK_DIR is not set`
+#   fake-delegate: answers <seconds>    later, look for the answer to each question this run
+#                                       asked that way, checking five times a second for up to
+#                                       <seconds> in all, and go on either way: `answer N read` or
+#                                       `answer N none` is logged, once, and the run's LAST text
+#                                       event says which, for each ("The answer to question N: "
+#                                       and the answer's first line, or "No answer to question N
+#                                       came, so I went on without it."). A question with no
+#                                       answer when that time is up is looked at once more, in a
+#                                       second wait (WITH NO ANSWER, below)
+#   fake-delegate: acts on answer with <path>
+#                                       having READ an answer (an `answers` line before it found
+#                                       one), it does what the real delegate did with its answer:
+#                                       a `cp` naming <path>, which the harness refuses for the
+#                                       user. The call is `refused=`'s shape (a), from the same
+#                                       code, and it ENDS THE RUN as (a) does: its step ends
+#                                       "tool-calls", nothing is said or done after it (the task's
+#                                       later lines are NOT done), exit 0. `cp <path> refused by
+#                                       the harness` is logged; nothing is copied, because the
+#                                       refusal comes before the command runs. With no answer read
+#                                       it does nothing of the kind and goes on. A task line,
+#                                       because fake.conf, and so `refused=`, cannot be read inside
+#                                       a sandbox. OpenCode's own switch (`refused=`, above) is not
+#                                       looked at for it: no run has passed the switch on this path
+# From the first `needs` line on, the task's lines are done AFTER the run's first event and in the
+# place `ask=` asks, in the order written, so the lines after a `needs` are the work this delegate
+# carries on with while its question is open; a task with no `needs` line is done exactly as
+# before. `ask=` is the other behaviour and is untouched: it asks question 1 and WAITS.
+# TAUGHT FROM THE PARAGRAPH ROUTEMARK WRITES (2026-10-08), THEN FROM ONE REAL RUN (2026-10-09, run
+# 20261009T014430-7745b5, OpenCode 1.18.35, kimi-code-plan-global/k3, on a sandboxed project:
+# docs/reviews/round-b25/real-opencode-run.md, read by event type and keys). What it showed, and
+# what this path now puts on the stream:
+#   - the asking is a `bash` tool call that COMPLETED, after a `text` in the same step. So the
+#     first question is preceded by one `text` (with `--thinking`, a `reasoning` before that), and
+#     each question is one completed `bash` call whose command is the three asking lines as run;
+#   - that step ended "tool-calls" and the wait was in the next: the asking paragraph's own wait
+#     command in a `bash` call that completed, here one for each question, that step ending
+#     "tool-calls" too;
+#   - told by its answer to copy an outside folder, it ran a `cp` naming the folder, which the
+#     harness refused for the user: a step of its own (a `reasoning`, then the call with
+#     `state.status` "error") ending "tool-calls", and the run ended there, exit 0, its last
+#     words the `text` it said before it asked. That is `acts on answer with`, which thinks first
+#     when `run` is given `--thinking`.
+# THESE EVENTS ADD STEPS, as the real run's did. A step that holds a call of this path's is ended,
+# "tool-calls", before the wait, before a second wait, before the refused `cp` and before the
+# run's last words: a run that asked finishes one step more than `steps=` says, two more when it
+# also looked for its answer and had it at its first wait, and three more when it had none then
+# (the refused `cp`, like the last words, is in the last of them). A run that asked nothing has
+# the steps and the events it always had.
+# The two completed calls have the keys of this fake's other completed `bash` call (`refused=`,
+# shape (b)), from the same code. The real run's file gives a call's keys and its status and no
+# more, so what each printed is left EMPTY: the real wait printed the answer, which this fake
+# says only where it always did, in its last words.
+# NOT SHOWN by that run, and so not claimed here: a second question, a copy that succeeds, any model
+# but one, and a delegate that carries on to the end of its task after an answer (what this path
+# does and says then is still the paragraph's). How long a delegate waits when no answer comes, it
+# did not show either; two other runs did, next.
+# WITH NO ANSWER, FROM A REAL RUN UNDER THE PARAGRAPH AS IT STOOD ON 0.1.0b25 (2026-10-09, run
+# 20261009T090002-c0b83e, OpenCode 1.18.35, ollama-cloud/kimi-k3, on a sandboxed project, Codex its
+# Controller; read by event type and keys). A delegate whose acceptance needed a command the
+# sandbox refuses asked once, with the asking lines, and nobody answered. It ran the asking
+# paragraph's wait FOUR times, about 102 seconds each (twenty tries five seconds apart). The first
+# three ended on that wait's own last words, "No answer yet. Run this same wait again. Do not ask
+# again."; on the fourth it changed the wait's last words itself, to "FINAL: still no answer".
+# Then it went on without an answer and looked for a way round the denial (eleven scaffold files
+# in its copy, two of them links leading outside the result), and it never ended by itself: its
+# Controller stopped it by hand 11 minutes 55 seconds after the question, at 72,945 of its tokens.
+# THIS FAKE DOES NOT DO THAT, which was under the paragraph before the sentence below was in it.
+# WITH NO ANSWER, FROM A SECOND REAL RUN, UNDER THE PARAGRAPH WITH THE FOUNDER'S SENTENCE
+# (2026-10-09, run 20261009T103555-de7faf, OpenCode 1.18.35, kimi-code-plan-global/k3, on a
+# sandboxed project; 409.8 seconds, exit 0, eleven finished steps; read by event type and keys).
+# The sentence is delegate.SANDBOXED's, his of that day: "Wait for the answer once. If none has
+# come, do not wait again and do not look for another way round: finish what you can, and say in
+# your final words what you could not build or test." What that run showed. It asked ONE question,
+# 1 minute 42 seconds in, and nobody answered. It ran the asking paragraph's wait TWICE, not once,
+# each in a `bash` tool call that completed, about 100 seconds: the first ended 1 minute 54 seconds
+# after the question, the second 2 minutes 5 seconds after that. Then it did its work (two edits,
+# and its tests another way), and it ENDED BY ITSELF, its last step "stop". It looked for no way
+# round the denial: the two paths it changed were both in its task's scope. Its final words said
+# it had asked once, that no answer came, and what it could not test. The founder's word on the
+# second wait: it is accepted, and nothing is built to make it one.
+# SO THIS FAKE NOW DOES THAT. Where `answers <seconds>` has no answer to a question when its time
+# is up, it says the wait a first time, ends that step at its call, looks ONCE MORE and says the
+# wait a second time, and goes on either way to the rest of its task, ending by itself as it
+# always did. Where the answer is there at the first wait it says one wait, as the first run of
+# that day did. The second wait is one more look and no more time: `<seconds>` is all the time it
+# has, as it was, and `answer N none` (or `read`, when the answer was there by the second look) is
+# logged once. Its last words with no answer name the question ("No answer to question N came, so
+# I went on without it."), not what it could not build or test: they are this fixture's own.
+# NOT SHOWN by either of those runs, and so not claimed here: an answer that comes during the
+# second wait (what this path does then is its own), and a delegate that waits once and no more.
+here=$(cd "$(dirname "$0")" && pwd)
+conf="$here/fake.conf"
+keeps=$here
+[ -w "$here" ] || keeps="${XDG_DATA_HOME:-$HOME/.local/share}/opencode"
+sessions="$keeps/sessions"
+log="$keeps/harness.log"
+version=999.0.0
+models="fakeprovider/fake-model fakeprovider/fake-model-two"
+fail=
+slow=0
+midrun=
+split1=
+split2=
+holdfile=
+final=done
+errsays=
+across1=
+across2=
+spawns=
+holds=
+ignores=
+dies=
+echoes=
+refused=
+ask=
+askwait=60
+noise=
+silent=
+steps=1
+cost=0.0021
+writes=delegate-output.txt
+catchup=
+thinks="Thinking about the task."
+shape=
+loginname="Ollama Cloud"
+paths=
+variants="low high max"
+thinksaway=
+mcp=
+if [ -f "$conf" ]; then
+  v=$(sed -n 's/^version=//p' "$conf"); [ -n "$v" ] && version=$v
+  m=$(sed -n 's/^models=//p' "$conf"); [ -n "$m" ] && models=$m
+  fail=$(sed -n 's/^fail=//p' "$conf")
+  s=$(sed -n 's/^slow=//p' "$conf"); [ -n "$s" ] && slow=$s
+  midrun=$(sed -n 's/^midrun=//p' "$conf")
+  split1=$(sed -n 's/^split1=//p' "$conf")
+  split2=$(sed -n 's/^split2=//p' "$conf")
+  holdfile=$(sed -n 's/^until=//p' "$conf")
+  f=$(sed -n 's/^final=//p' "$conf"); [ -n "$f" ] && final=$f
+  errsays=$(sed -n 's/^errsays=//p' "$conf")
+  across1=$(sed -n 's/^across1=//p' "$conf")
+  across2=$(sed -n 's/^across2=//p' "$conf")
+  spawns=$(sed -n 's/^spawns=//p' "$conf")
+  holds=$(sed -n 's/^holds=//p' "$conf")
+  ignores=$(sed -n 's/^ignores=//p' "$conf")
+  dies=$(sed -n 's/^dies=//p' "$conf")
+  echoes=$(sed -n 's/^echoes=//p' "$conf")
+  refused=$(sed -n 's/^refused=//p' "$conf")
+  ask=$(sed -n 's/^ask=//p' "$conf")
+  a=$(sed -n 's/^askwait=//p' "$conf"); [ -n "$a" ] && askwait=$a
+  noise=$(sed -n 's/^noise=//p' "$conf")
+  silent=$(sed -n 's/^silent=//p' "$conf")
+  n=$(sed -n 's/^steps=//p' "$conf"); [ -n "$n" ] && steps=$n
+  c=$(sed -n 's/^cost=//p' "$conf"); [ -n "$c" ] && cost=$c
+  w=$(sed -n 's/^writes=//p' "$conf"); [ -n "$w" ] && writes=$w
+  catchup=$(sed -n 's/^catchup=//p' "$conf")
+  t=$(sed -n 's/^thinks=//p' "$conf"); [ -n "$t" ] && thinks=$t
+  shape=$(sed -n 's/^shape=//p' "$conf")
+  l=$(sed -n 's/^loginname=//p' "$conf"); [ -n "$l" ] && loginname=$l
+  paths=$(sed -n 's/^paths=//p' "$conf")
+  v=$(sed -n 's/^variants=//p' "$conf"); [ -n "$v" ] && variants=$v
+  thinksaway=$(sed -n 's/^thinksaway=//p' "$conf")
+  mcp=$(sed -n 's/^mcp=//p' "$conf")
+fi
+[ "$ignores" = "term" ] && trap '' TERM
+
+# The pause between events. A real harness answers a provider, so its events
+# arrive over time; the fake's arrived all at once and hid everything OBS-1 is
+# about. Nothing here is a schedule a test asserts on: a test waits for what it
+# is looking for to appear, and this only makes sure it is not already there.
+pause() { [ "$slow" != "0" ] && sleep "$slow"; return 0; }
+
+# `say` is the EXTERNAL printf, not the shell's builtin. A shell's stdout is
+# fully buffered when it is a pipe (measured on this machine, 2026-09-19): the
+# builtin's writes all arrive together when the script exits, so a fake that
+# used it could not show a harness saying something while it is still running,
+# whatever the pauses above did. An external command writes and exits, so each
+# call reaches the pipe on its own. A real harness is not a shell script and is
+# expected to flush its own events; that is checked on a real run, not here.
+if [ -x /usr/bin/printf ]; then say=/usr/bin/printf
+elif [ -x /bin/printf ]; then say=/bin/printf
+else say=printf
+fi
+
+# What a TASK asks this delegate to do (the `fake-delegate:` lines above), done in the order asked.
+# Each try is made in a subshell with its complaint thrown away: a refusal fails that one action
+# and not the run, which is what a sandboxed delegate is told to expect. How each went is appended
+# to the log in the copy; `tries_write` and `tries_read` also answer whether it was allowed.
+tried=fake-delegate-tried.log
+tries_write() {
+  if ( echo "the fake delegate wrote this" > "$1" ) 2>/dev/null
+  then echo "write $1 ok" >> "$tried"; return 0
+  else echo "write $1 refused" >> "$tried"; return 1; fi
+}
+tries_read() {
+  if got=$( ( wc -c < "$1" ) 2>/dev/null )
+  then echo "read $1 ok $(( got )) bytes" >> "$tried"; return 0
+  else echo "read $1 refused" >> "$tried"; return 1; fi
+}
+# What the harness says on its stream of a tool call, in the two shapes this fake has for a `bash`
+# call, each spelt in this one place. `as_json` escapes one line of text for a JSON string.
+as_json() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+# A `bash` call that COMPLETED (`refused=`'s shape (b), the first real sandboxed run's): $1 names
+# the call, $2 is its command and $3 what it printed, both already escaped for JSON.
+says_a_bash_call_that_completed() {
+  "$say" '{"type":"tool_use","timestamp":%s,"sessionID":"%s","part":{"type":"tool","tool":"bash","callID":"call_%s","state":{"status":"completed","input":{"command":"%s"},"output":"%s","metadata":{"output":"%s","exit":0,"truncated":false}},"id":"prt_%s","sessionID":"%s","messageID":"%s"}}\n' \
+    "$ts" "$session" "$1" "$2" "$3" "$3" "$1" "$session" "$msg"
+}
+# A `bash` call the harness REFUSED for the user (`refused=`'s shape (a)): $1 names the call and
+# $2 is its command, escaped for JSON. It ends the run at that step, which whoever says it sees to.
+says_a_bash_call_the_harness_refused() {
+  "$say" '{"type":"tool_use","timestamp":%s,"sessionID":"%s","part":{"type":"tool","tool":"bash","callID":"call_%s","state":{"status":"error","input":{"command":"%s"},"error":"The user rejected permission to use this specific tool call.","time":{"start":%s,"end":%s}},"id":"prt_%s","sessionID":"%s","messageID":"%s"}}\n' \
+    "$ts" "$session" "$1" "$2" "$ts" "$ts" "$1" "$session" "$msg"
+}
+# What it says before its first question, once in a run: the real delegate's asking came after a
+# `text` in the same step (2026-10-09), and with `--thinking` after its thinking.
+says_it_will_ask() {
+  [ -z "$said_it_would_ask" ] || return 0
+  said_it_would_ask=yes
+  [ -n "$thinking" ] && thinks_aloud tq
+  pause
+  "$say" '{"type":"text","timestamp":%s,"sessionID":"%s","part":{"id":"prt_q","sessionID":"%s","messageID":"%s","type":"text","text":"Something I need to build or test my work was denied, so I am asking my Controller and carrying on meanwhile.","time":{"start":%s,"end":%s}}}\n' "$ts" "$session" "$session" "$msg" "$ts" "$ts"
+}
+# The model's thinking, one finished part (`thinks=`): $1 names the part.
+thinks_aloud() {
+  pause
+  thought=$(as_json "$thinks")
+  "$say" '{"type":"reasoning","timestamp":%s,"sessionID":"%s","part":{"id":"prt_%s","sessionID":"%s","messageID":"%s","type":"reasoning","text":"%s","time":{"start":%s,"end":%s}}}\n' "$ts" "$session" "$1" "$session" "$msg" "$thought" "$ts" "$ts"
+}
+# OpenCode ends a step at its tool calls. So a step that holds a call of the asking path's is
+# ended, "tool-calls", and the next one begun, before that path goes on to anything else: a step
+# more than `steps=` says, each time. A step that holds none is left as it is.
+ends_the_step_at_its_calls() {
+  [ -n "$called" ] || return 0
+  called=
+  pause
+  "$say" '{"type":"step_finish","timestamp":%s,"sessionID":"%s","part":{"id":"prt_3_n%s","sessionID":"%s","messageID":"%s","type":"step-finish","reason":"tool-calls","cost":%s,"tokens":{"total":838,"input":123,"output":45,"reasoning":0,"cache":{"read":600,"write":70}}}}\n' "$ts" "$session" "$more_steps" "$session" "$msg" "$cost"
+  more_steps=$(( more_steps + 1 ))
+  msg="msg_$(( more_steps + 1 ))"
+  pause
+  "$say" '{"type":"step_start","timestamp":%s,"sessionID":"%s","part":{"id":"prt_1_n%s","sessionID":"%s","messageID":"%s","type":"step-start"}}\n' "$ts" "$session" "$more_steps" "$session" "$msg"
+}
+# Asks its Controller about one denial ("a write to PATH", "a read of PATH") with the three lines
+# delegate.ASKING gives a delegate, under the next number free, and does not wait. On its stream:
+# what it says before its first question, then the call it asked with, which completed, its
+# command those three lines as run.
+asks_about() {
+  if [ -z "${ROUTEMARK_ASK_DIR-}" ]; then
+    echo "asked nothing: ROUTEMARK_ASK_DIR is not set" >> "$tried"
+    return 0
+  fi
+  nth=1
+  while [ -e "$ROUTEMARK_ASK_DIR/$nth" ]; do nth=$(( nth + 1 )); done
+  question="I was denied $1, and without it I cannot build or test my work. What should I do?"
+  says_it_will_ask
+  if ( mkdir -p "$ROUTEMARK_ASK_DIR/$nth" &&
+       printf '%s\n' "$question" \
+         > "$ROUTEMARK_ASK_DIR/$nth/question.tmp" &&
+       mv "$ROUTEMARK_ASK_DIR/$nth/question.tmp" "$ROUTEMARK_ASK_DIR/$nth/question.txt" ) 2>/dev/null
+  then
+    echo "asked $nth" >> "$tried"; mine="$mine $nth"
+    made_it=$(as_json "mkdir -p \"\$ROUTEMARK_ASK_DIR/$nth\"")
+    put_it=$(as_json "printf '%s\\n' '$question' > \"\$ROUTEMARK_ASK_DIR/$nth/question.tmp\"")
+    named_it=$(as_json "mv \"\$ROUTEMARK_ASK_DIR/$nth/question.tmp\" \"\$ROUTEMARK_ASK_DIR/$nth/question.txt\"")
+    pause
+    says_a_bash_call_that_completed "ask_$nth" "$made_it\\n$put_it\\n$named_it" ""
+    called=yes
+  else echo "ask $nth refused" >> "$tried"; fi
+}
+# Looks for the answer to each question this run asked through `asks_about`, for up to $1 seconds
+# in all, and leaves in `found` its last words about each of them. On its stream: the step the
+# asking was in is ended first, and each wait is the asking paragraph's own wait command in a call
+# that completed, said when that wait is over. A question with NO answer when its time is up has
+# the wait said TWICE, as the real run of 2026-10-09 ran it (the header, above): the first call,
+# its step ended at that call, then one more look, which is the second wait's and takes no time
+# of its own, and the second call. Where the answer is there at the first wait it is said once.
+looks_for_answers() {
+  case "$1" in ''|*[!0-9]*) return 0 ;; esac
+  looked=0
+  words=
+  [ -n "$mine" ] && ends_the_step_at_its_calls
+  for n in $mine; do
+    its="\"\$ROUTEMARK_ASK_DIR/$n/answer.txt\""
+    waited_so=$(as_json "for i in \$(seq 20); do [ -f $its ] && break; sleep 5; done; if [ -f $its ]; then cat $its; else echo \"No answer yet. Run this same wait again. Do not ask again.\"; fi")
+    while [ ! -f "$ROUTEMARK_ASK_DIR/$n/answer.txt" ] && [ "$looked" -lt $(( $1 * 5 )) ]; do
+      sleep 0.2
+      looked=$(( looked + 1 ))
+    done
+    again=
+    if [ ! -f "$ROUTEMARK_ASK_DIR/$n/answer.txt" ]; then
+      pause
+      says_a_bash_call_that_completed "wait_$n" "$waited_so" ""
+      called=yes
+      ends_the_step_at_its_calls
+      again=_again
+    fi
+    if [ -f "$ROUTEMARK_ASK_DIR/$n/answer.txt" ]; then
+      echo "answer $n read" >> "$tried"
+      read_an_answer=yes
+      words="$words${words:+ }The answer to question $n: $(head -n 1 "$ROUTEMARK_ASK_DIR/$n/answer.txt")"
+    else
+      echo "answer $n none" >> "$tried"
+      words="$words${words:+ }No answer to question $n came, so I went on without it."
+    fi
+    pause
+    says_a_bash_call_that_completed "wait_$n$again" "$waited_so" ""
+    called=yes
+  done
+  [ -n "$words" ] && found=$words
+  return 0
+}
+# Acts on an answer it read, the way the real delegate did (2026-10-09): a `cp` naming the outside
+# folder $1, which the harness refuses for the user before anything is copied. The step the wait
+# was in is ended first; with `--thinking` it thinks, then the refused call, from the one place
+# `refused=` has its own from; and the run is over (`ended_refused`). With no answer read, nothing.
+acts_on_its_answer_with() {
+  [ -n "$read_an_answer" ] || return 0
+  ends_the_step_at_its_calls
+  [ -n "$thinking" ] && thinks_aloud tr
+  pause
+  says_a_bash_call_the_harness_refused r1 "$(as_json "cp -R -p $1 \"\$TMPDIR/\"")"
+  echo "cp $1 refused by the harness" >> "$tried"
+  ended_refused=yes
+}
+# The address the inline settings give the run's provider ($1), or nothing (THROUGH ROUTEMARK'S PROXY, above).
+the_address_of() {
+  printf '%s' "${OPENCODE_CONFIG_CONTENT-}" | sed -n "s/.*\"$1\": *{ *\"options\": *{ *\"baseURL\": *\"\([^\"]*\)\".*/\1/p"
+}
+# One call to the run's provider at its inline address, as the real 2.1.3 makes it: $1 is `with` or `without`
+# its key. Its status is left in `answered`; nothing is called without an address.
+calls_the_provider() {
+  answered=
+  base=$(the_address_of "$run_provider")
+  [ -n "$base" ] || return 0
+  case "$run_provider" in
+    kimi-code-plan-global) eval "key_value=\${KIMI_API_KEY:-}" ;;
+    ollama-cloud) eval "key_value=\${OLLAMA_API_KEY:-}" ;;
+    *) key_value= ;;
+  esac
+  if [ "$1" = with ]; then
+    answered=$(/usr/bin/curl -s -o fake-delegate-answer.part -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+      -H "Authorization: Bearer $key_value" --data "{\"model\":\"$run_model\"}" "$base/chat/completions" 2>/dev/null)
+  else
+    answered=$(/usr/bin/curl -s -o fake-delegate-answer.part -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+      --data "{\"model\":\"$run_model\"}" "$base/chat/completions" 2>/dev/null)
+  fi
+  answered=${answered:-000}
+  echo "call $base/chat/completions $answered" >> fake-delegate-tried.log
+  answered_words=
+  if [ -f fake-delegate-answer.part ]; then
+    answered_words=$(sed -n 's/.*"message": *"\([^"]*\)".*/\1/p' fake-delegate-answer.part | head -n 1)
+    cat fake-delegate-answer.part >> fake-delegate-answers.txt
+    rm -f fake-delegate-answer.part
+  fi
+}
+# One line of the task.
+does_one_line() {
+  case "$1" in
+    "fake-delegate: env") env > fake-delegate-env.txt 2>/dev/null ;;
+    "fake-delegate: call the provider without its key") calls_the_provider without ;;
+    "fake-delegate: write "*) tries_write "${1#fake-delegate: write }" ;;
+    "fake-delegate: read "*) tries_read "${1#fake-delegate: read }" ;;
+    "fake-delegate: needs write "*)
+      target=${1#fake-delegate: needs write }
+      tries_write "$target" || asks_about "a write to $target" ;;
+    "fake-delegate: needs read "*)
+      target=${1#fake-delegate: needs read }
+      tries_read "$target" || asks_about "a read of $target" ;;
+    "fake-delegate: answers "*) looks_for_answers "${1#fake-delegate: answers }" ;;
+    "fake-delegate: acts on answer with "*) acts_on_its_answer_with "${1#fake-delegate: acts on answer with }" ;;
+  esac
+}
+# The task's lines on standard input: the ones before its first `needs`, which ask nothing and so
+# say nothing on the stream.
+does_what_the_task_asks() {
+  mine=
+  while IFS= read -r line; do does_one_line "$line"; done
+}
+# The task's lines from its first `needs` on ($1), done in THIS shell and not down a pipe, so that
+# what each puts on the stream arrives as it happens and what one line learnt the next one has.
+# The lines are split at their newlines alone, with no file name expanded. A call the harness
+# refused ends the run there, with the lines after it not done; otherwise the step a call was last
+# made in is ended before the run goes on to its last words.
+carries_on_from_its_first_need() {
+  mine=
+  usual=$IFS
+  set -f
+  IFS='
+'
+  set -- $1
+  IFS=$usual
+  set +f
+  for line do
+    does_one_line "$line"
+    [ -z "$ended_refused" ] || return 0
+  done
+  ends_the_step_at_its_calls
+}
+case "$1" in
+  --version|-v|version) echo "$version"; exit 0 ;;
+  models)
+    # One per line, as the real one prints them. This is the SAME list `run`
+    # checks against below: discovery and the run cannot disagree.
+    [ "$models" = "none" ] && { echo "fake opencode: cannot list models" >&2; exit 2; }
+    for m in $models; do echo "$m"; done
+    exit 0 ;;
+  session)
+    # `opencode session list` and `opencode session delete <id>`, as the real
+    # one's `session --help` spells them on this machine (skills/opencode/
+    # SKILL.md, and harnesses/opencode.py's forget_command). A session is the
+    # harness's own; nothing but this deletes one, and every call is logged, so
+    # a test can ask whether anything ever did.
+    case "$2" in
+      list)
+        [ -f "$sessions" ] && cut -d' ' -f1 "$sessions"
+        exit 0 ;;
+      delete)
+        mkdir -p "$keeps" 2>/dev/null
+        echo "session delete $3" >> "$log"
+        if [ -f "$sessions" ]; then
+          grep -v "^$3 " "$sessions" > "$sessions.tmp" 2>/dev/null
+          mv "$sessions.tmp" "$sessions"
+        fi
+        exit 0 ;;
+    esac
+    echo "fake opencode: unsupported: $*" >&2
+    exit 2 ;;
+  auth)  # the shape of the real `opencode auth list`: names and kinds, never values
+    # OpenCode 2.0's shapes first (`shape=`, above). 2.0 keeps its logins in its database and names
+    # no file: the table is a name padded to the longest name plus two, then a column of 28, then
+    # how the login is kept. Only names and kinds, as the real one prints them.
+    case "$shape" in
+      2)
+        if [ "$3" = "--format" ] && [ "$4" = "json" ]; then
+          "$say" '[\n  {\n    "id": "fakeprovider",\n    "name": "%s",\n    "connections": [\n      {\n        "type": "credential",\n        "id": "cred_fake0001",\n        "label": "API key",\n        "method": "key"\n      }\n    ]\n  }\n]\n' "$loginname"
+          exit 0
+        fi
+        # Exactly the measured table of two stored logins (no recorded output mixed in an environment row).
+        second="OpenCode Console"
+        width=$(( ${#loginname} > ${#second} ? ${#loginname} + 2 : ${#second} + 2 ))
+        "$say" "%-${width}s%-28s%s\n" "$loginname" "API key" stored
+        "$say" "%-${width}s%-28s%s\n" "$second" "API key" stored
+        exit 0 ;;
+      2-env)
+        # Exactly the measured row of a provider key in the environment of the process that started the
+        # service: the variable's NAME, never its value. Its JSON was not recorded, so it is not given.
+        [ "$3" = "--format" ] && { echo "fake opencode: unsupported: $*" >&2; exit 2; }
+        "$say" '%-8s%-28s%s\n' Google GEMINI_API_KEY environment
+        exit 0 ;;
+      2-none)
+        if [ "$3" = "--format" ] && [ "$4" = "json" ]; then "$say" '[]\n'; else "$say" 'No authenticated integrations\n'; fi
+        exit 0 ;;
+      unread)
+        "$say" 'Logins: see the new place they are kept\n'
+        exit 0 ;;
+    esac
+    # Its FIRST line says where the logins are kept (1.18.30, read with `cat -v` on
+    # 2026-09-21): `┌  Credentials `, then grey, then the login file's path, written
+    # with `~` when it is under the home and as an absolute path when it is not
+    # (XDG_DATA_HOME pointed elsewhere). The grey is there when stdout is a pipe,
+    # before the path and before each login's kind; the real one also writes a
+    # reset and an empty line first, on STDERR. The adapter learns the path here
+    # (`inside_a_sandbox`) so that Routemark's source never has to hold it.
+    data="${XDG_DATA_HOME:-$HOME/.local/share}/opencode"
+    case "$data" in
+      "$HOME"/*) shown="~${data#"$HOME"}" ;;
+      *) shown=$data ;;
+    esac
+    printf '\033[0m\n' >&2
+    printf '┌  Credentials \033[90m%s/auth.json\n│\n●  Fake Provider \033[90mapi\n│\n└  1 credentials\n\n' "$shown"
+    printf '┌  Environment\n│\n●  Other \033[90mFAKE_API_KEY\n│\n└  1 environment variable\n'
+    exit 0 ;;
+  debug)
+    # `opencode debug paths`, as the real 1.18.30 prints it: nine names, each padded
+    # to eleven columns, in this order. data, cache, config and state each follow
+    # their own XDG_* variable and otherwise sit under the home; tmp is TMPDIR's.
+    # The real one also MAKES most of these directories when it starts, and dies
+    # when it cannot (docs/sandbox-launch-measurements-2026-09-21.md): this fake
+    # makes nothing, which W1.8's real run is to teach it.
+    [ "$2" = "paths" ] || { echo "fake opencode: unsupported: $*" >&2; exit 2; }
+    data="${XDG_DATA_HOME:-$HOME/.local/share}/opencode"
+    cache="${XDG_CACHE_HOME:-$HOME/.cache}/opencode"
+    config="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+    state="${XDG_STATE_HOME:-$HOME/.local/state}/opencode"
+    tmp="${TMPDIR:-/tmp}"
+    case "$shape" in
+      2|2-env|2-none|unread)
+        # 2.0.31's ten places, in its order (measured 2026-10-17). `paths=nodata` leaves `data` out.
+        printf '%-10s %s\n' home "$HOME"
+        [ "$paths" = "nodata" ] || printf '%-10s %s\n' data "$data"
+        printf '%-10s %s\n' cache "$cache" config "$config" state "$state" tmp "${tmp%/}/opencode" \
+          bin "$cache/bin" log "$data/log" repos "$data/repos" db "$data/opencode.db"
+        exit 0 ;;
+    esac
+    printf '%-10s %s\n' home "$HOME" data "$data" bin "$cache/bin" log "$data/log" repos "$data/repos" \
+      cache "$cache" config "$config" state "$state" tmp "${tmp%/}/opencode"
+    exit 0 ;;
+  run)
+    # `run --help`, which the adapter asks to learn whether the harness has a private server. On 2.0's
+    # shapes: the real 2.0.31's text to the end of its FLAGS (read 2026-10-18). Otherwise NOT FROM A REAL
+    # RUN, no older help having been recorded: a short help that names no private server.
+    if [ "$2" = "--help" ]; then
+      case "$shape" in
+        2|2-env)
+          "$say" 'DESCRIPTION\n  Run OpenCode with a message\n\nUSAGE\n  opencode run [flags] [<message...>]\n\n'
+          "$say" 'ARGUMENTS\n  message... string    Message to send (optional)\n\nFLAGS\n'
+          "$say" '  --standalone            Run with a private server instead of the background service\n'
+          "$say" '  --server string         Connect to a server URL instead of the background service\n'
+          "$say" '  --continue, -c          Continue the last session\n'
+          "$say" '  --session, -s string    Session ID to continue, or to create if it does not exist\n'
+          "$say" '  --fork                  Fork the session before continuing\n'
+          "$say" '  --model, -m string      Model to use in the format provider/model#variant\n'
+          "$say" '  --agent string          Agent to use\n'
+          "$say" '  --format choice         Output format (choices: default, json)\n'
+          "$say" '  --file, -f string       File to attach to the message\n'
+          "$say" '  --title string          Session title\n'
+          "$say" '  --thinking              Show thinking blocks\n'
+          "$say" '  --auto                  Auto-approve permissions that are not explicitly denied\n' ;;
+        *)
+          "$say" 'opencode run [message..]\n\nrun opencode with a message\n\nOptions:\n'
+          "$say" '  -s, --session  session id to continue\n  -m, --model  model to use\n'
+          "$say" '  --format  format: default or json\n  --thinking  show thinking blocks\n' ;;
+      esac
+      exit 0
+    fi
+    # The task arrives on STANDARD INPUT, not in the arguments. The real
+    # OpenCode 1.18 reads all of its standard input when that is not a terminal
+    # and takes it as the message (harnesses/opencode.py, confirmed against
+    # 1.18.30 on 2026-09-20). It is read here before anything else, so every
+    # path below consumes it and whoever is writing is never left holding a
+    # pipe. An empty read is what a harness given /dev/null sees.
+    task=$(cat)
+    ts0=$(( $(date +%s) * 1000 ))
+    if [ -n "${mcp-}" ]; then
+      mcplog="${XDG_DATA_HOME:-$HOME/.local/share}/opencode/log"
+      mkdir -p "$mcplog"
+      for item in $mcp; do
+        server=${item%%:*}; said=${item#*:}
+        case "$said" in
+          *[!0-9]*) printf 'timestamp=2026-10-30T15:11:15.763Z level=WARN run=b47a860e message="mcp connect failed" server=%s status.status=%s status.error="it said no"\n' "$server" "$said" ;;
+          *) printf 'timestamp=2026-10-30T15:11:15.602Z level=INFO run=b47a860e message="mcp connected" server=%s tools=%s http.span=1132 role=server server=%s directory=/work\n' "$server" "$said" "$server" ;;
+        esac
+      done >> "$mcplog/opencode.log"
+    fi
+    case "$fail" in
+      not-logged-in) echo "Error: not authenticated. Run 'opencode auth login'." >&2; exit 1 ;;
+      auth-2x)
+        issued=0
+        [ -f "$sessions" ] && issued=$(wc -l < "$sessions" | tr -d ' ')
+        session=$(printf 'ses_fake%023d' "$(( issued + 1 ))")
+        "$say" '{"type":"step_start","timestamp":%s,"sessionID":"%s","part":{"id":"prt_1","sessionID":"%s","messageID":"msg_1","type":"step-start"}}\n' "$ts0" "$session" "$session"
+        "$say" '{"type":"error","timestamp":%s,"sessionID":"%s","error":{"type":"provider.auth","message":"The key was not accepted.","status":401,"response":{}}}\n' "$ts0" "$session"
+        exit 1 ;;
+      garbage) echo "zxqv: unexpected wibble in frobnicator" >&2; exit 1 ;;
+      provider-exit-0)
+        # The provider refused and the harness said so in its own words, then exited 0.
+        # A session id rides on the error event, as it does on every OpenCode event; no
+        # step finishes and no usage is reported, so nothing here is work.
+        issued=0
+        [ -f "$sessions" ] && issued=$(wc -l < "$sessions" | tr -d ' ')
+        "$say" '{"type":"error","timestamp":%s,"sessionID":"%s","error":{"name":"ProviderModelNotFoundError","data":{"message":"404 model not found"}}}\n' \
+          "$ts0" "$(printf 'ses_fake%023d' "$(( issued + 1 ))")"
+        exit 0 ;;
+      quiet-exit-0)
+        # No work and no complaint: one ordinary line that names no failure, and exit 0.
+        "$say" 'nothing to do\n'
+        exit 0 ;;
+      no-login)
+        # The real 1.18.34 with no login at all (see `fail=` above): one error event on stdout,
+        # nothing on stderr, exit 1, and a session kept in its own store for the failed run.
+        mkdir -p "$keeps" 2>/dev/null
+        issued=0
+        [ -f "$sessions" ] && issued=$(wc -l < "$sessions" | tr -d ' ')
+        session=$(printf 'ses_fake%023d' "$(( issued + 1 ))")
+        printf '%s %s\n' "$session" "$PWD" >> "$sessions"
+        "$say" '{"type":"error","timestamp":%s,"sessionID":"%s","error":{"name":"UnknownError","data":{"message":"Unexpected server error. Check server logs for details.","ref":"err_fake%08d"}}}\n' \
+          "$ts0" "$session" "$(( issued + 1 ))"
+        exit 1 ;;
+    esac
+    # `--session <id>` continues that session instead of starting one: the id
+    # given is the id reported back, as the real harness does. `--model` is
+    # read the same way, so the fake can refuse one it does not have.
+    asked=
+    wanted=
+    awaiting=
+    thinking=
+    for arg in "$@"; do
+      case "$awaiting" in
+        session) asked=$arg; awaiting=; continue ;;
+        model) wanted=$arg; awaiting=; continue ;;
+      esac
+      case "$arg" in
+        --session|-s) awaiting=session ;;
+        --model|-m) awaiting=model ;;
+        --thinking) thinking=yes ;;
+      esac
+    done
+    # OpenCode's own switch for a refused permission (`refused=` above says what the real one did
+    # with it). It reaches a harness in the environment of whoever started it, so it is read from
+    # there and never from fake.conf. The one key is looked for in the variable's text with its
+    # spaces taken out: nothing is parsed, and any other document leaves the default as it is.
+    carries_on=
+    case "$(printf '%s' "${OPENCODE_CONFIG_CONTENT-}" | tr -d ' \t\r\n')" in
+      *'"experimental":{'*'"continue_loop_on_deny":true'*) carries_on=yes ;;
+    esac
+    mkdir -p "$keeps" 2>/dev/null  # beside the script it is there already; inside a sandbox it is made here
+    ts=$(( $(date +%s) * 1000 ))
+    # DELEG-4: a level is the model's `#variant` suffix (`variants=` above). The model is checked
+    # without it, as the real 2.0.31 does; a level this fake does not have is 2.0.31's own refusal.
+    level=
+    case "$wanted" in
+      *'#'*) level=${wanted#*#}; wanted=${wanted%%#*} ;;
+    esac
+    if [ -n "$level" ]; then
+      known=
+      for one in $variants; do [ "$one" = "$level" ] && known=1; done
+      if [ -z "$known" ]; then
+        issued=0
+        [ -f "$sessions" ] && issued=$(wc -l < "$sessions" | tr -d ' ')
+        printf '{"type":"error","timestamp":%s,"sessionID":"%s","error":{"type":"provider.no-route","message":"Variant unavailable for %s: %s"}}\n' \
+          "$ts" "$(printf 'ses_fake%023d' "$(( issued + 1 ))")" "$wanted" "$level"
+        exit 1
+      fi
+    fi
+    # A model this fake does not have. The real OpenCode, asked for one on
+    # 2026-09-20, exited 1 in under a second having said ONLY this: one error
+    # event on stdout, with a session id, and the same UnknownError wording it
+    # uses for a session whose directory moved (shipped/routemark-opencode/
+    # REPORT.md). Nothing is run, nothing is written, no session is kept.
+    run_provider=${wanted%%/*}
+    run_model=${wanted#*/}
+    if [ -n "$wanted" ] && [ "$models" != "none" ]; then
+      has=
+      for m in $models; do [ "$m" = "$wanted" ] && has=1; done
+      # The catalogue OPENCODE_MODELS_PATH names, read crudely (THROUGH ROUTEMARK'S PROXY, above).
+      if [ -z "$has" ] && [ -n "${OPENCODE_MODELS_PATH-}" ] && [ -r "$OPENCODE_MODELS_PATH" ] &&
+         grep -q "\"$run_provider\"" "$OPENCODE_MODELS_PATH" && grep -q "\"$run_model\"" "$OPENCODE_MODELS_PATH"
+      then has=1; fi
+      if [ -z "$has" ]; then
+        issued=0
+        [ -f "$sessions" ] && issued=$(wc -l < "$sessions" | tr -d ' ')
+        printf '{"type":"error","timestamp":%s,"sessionID":"%s","error":{"name":"UnknownError","data":{"message":"Unexpected server error. Please try again."}}}\n' \
+          "$ts" "$(printf 'ses_fake%023d' "$(( issued + 1 ))")"
+        exit 1
+      fi
+    fi
+    if [ -n "$asked" ]; then
+      created=
+      if [ -f "$sessions" ]; then
+        while read -r id where; do
+          [ "$id" = "$asked" ] && created=$where
+        done < "$sessions"
+      fi
+      if [ "$created" != "$PWD" ]; then
+        # What the real harness answers for a session it cannot open here: an
+        # error event on stdout and a non-zero exit. Nothing is written and
+        # nothing is logged, because nothing ran.
+        printf '{"type":"error","timestamp":%s,"sessionID":"%s","error":{"name":"UnknownError","data":{"message":"Unexpected server error. Please try again."}}}\n' "$ts" "$asked"
+        exit 1
+      fi
+      session=$asked
+    else
+      issued=0
+      [ -f "$sessions" ] && issued=$(wc -l < "$sessions" | tr -d ' ')
+      session=$(printf 'ses_fake%023d' "$(( issued + 1 ))")
+      printf '%s %s\n' "$session" "$PWD" >> "$sessions"
+    fi
+    # `task=` is written LAST, so a task of any size and any number of lines
+    # runs to the end of this entry and a test can read the whole of what
+    # arrived rather than only its first line. With printf, not echo: this
+    # shell's echo turns a backslash sequence into the character it names, and
+    # the asking paragraph carries `printf '%s\n'`, which is logged as it arrived.
+    { echo "cwd=$PWD"; echo "args=$*"; echo "session=$session"; echo "askdir=${ROUTEMARK_ASK_DIR-}";
+      echo "readme=$(cat README.md 2>/dev/null)"; printf 'task=%s\n' "$task"; } >> "$log"
+    wrote="written by the fake delegate"
+    [ -n "$echoes" ] && wrote=$echoes
+    case "$writes" in
+      */*) mkdir -p "$(dirname "$writes")" ;;
+    esac
+    echo "$wrote" > "$writes"
+    if [ "$catchup" = "rebase" ]; then
+      case "$task" in
+        *refs/routemark/moved-to*)
+          # Its own git, in its own copy, as a delegate's is. The identity is given here: the
+          # harness is started without the user's GIT_*, and this pretend home has no config.
+          git add -A >/dev/null 2>&1
+          git -c user.name="fake delegate" -c user.email=fake@example.invalid \
+            commit -q -m "the fake delegate's work" >/dev/null 2>&1
+          if ! git -c user.name="fake delegate" -c user.email=fake@example.invalid \
+               rebase -q refs/routemark/moved-to >/dev/null 2>&1; then
+            git rebase --abort >/dev/null 2>&1
+            echo "rebase conflicted" >> fake-delegate-tried.log
+          fi ;;
+      esac
+    fi
+    # What the asking path keeps while the run goes: the message the step in hand belongs to, how
+    # many steps that path has added, whether the step in hand holds a call of its own, whether
+    # it has said it will ask, its last words about its answers, whether it read one, and whether
+    # the harness ended the run by refusing what it did with it.
+    msg=msg_1
+    more_steps=0
+    called=
+    said_it_would_ask=
+    found=
+    read_an_answer=
+    ended_refused=
+    # What the TASK asked this delegate to try outside its copy, in the order asked
+    # (`does_what_the_task_asks`, above). The lines from its first `needs` on wait for their place
+    # below, after the run's first event; a task with none is done here, whole, as it always was.
+    printf '%s\n' "$task" | sed '/^fake-delegate: needs /,$d' | does_what_the_task_asks > /dev/null
+    # The run's own call to its provider, where the inline settings give it an address (THROUGH ROUTEMARK'S
+    # PROXY, above): twice on a 401, then 2.1.3's error event and exit 1; on a 2xx the run goes on.
+    calls_the_provider with
+    [ "$answered" = 401 ] && calls_the_provider with
+    case "$answered" in
+      ''|2??) ;;
+      000)
+        # Nothing answered at the address: 2.1.3's own words for a call that never reached a provider were a
+        # `provider.transport` error with no status (measured going straight for api.kimi.ai, caught on the way);
+        # the words here are this fake's own.
+        "$say" '{"type":"error","timestamp":%s,"sessionID":"%s","error":{"type":"provider.transport","message":"Unable to connect."}}\n' \
+          "$ts" "$session"
+        exit 1 ;;
+      *)
+        kind=provider.error
+        [ "$answered" = 401 ] && kind=provider.auth
+        "$say" '{"type":"step_start","timestamp":%s,"sessionID":"%s","part":{"id":"prt_1","sessionID":"%s","messageID":"msg_1","type":"step-start"}}\n' "$ts" "$session" "$session"
+        "$say" '{"type":"error","timestamp":%s,"sessionID":"%s","error":{"type":"%s","message":"%s","status":%s,"response":{}}}\n' \
+          "$ts" "$session" "$kind" "$(as_json "$answered_words")" "$answered"
+        exit 1 ;;
+    esac
+    # The shape of the real `opencode run --format json` stream: one JSON
+    # object per line, each carrying type/timestamp/sessionID, ending in a
+    # text reply and a step-finish part with token usage and cost.
+    if [ -n "$spawns" ]; then
+      # A child that outlives its parent unless something ends the whole group.
+      # It writes into the COPY, which is where an orphan delegate does damage.
+      # Its own output goes nowhere, so it does not hold the harness's streams
+      # open: an ordinary run is not kept waiting by it, the way a real
+      # delegate's background work is not (JUDGE-1).
+      ( n=0
+        while [ "$n" -lt 600 ]; do
+          "$say" 'still here\n' >> "$spawns"
+          sleep 0.1
+          n=$(( n + 1 ))
+        done ) >/dev/null 2>&1 &
+    fi
+    pause
+    if [ "$thinksaway" = "yes" ]; then
+      # A step that spent its whole reply thinking (`thinksaway=` above), then the run goes on.
+      "$say" '{"type":"step_start","timestamp":%s,"sessionID":"%s","part":{"id":"prt_0","sessionID":"%s","messageID":"msg_0","type":"step-start"}}\n' "$ts" "$session" "$session"
+      [ -n "$thinking" ] && "$say" '{"type":"reasoning","timestamp":%s,"sessionID":"%s","part":{"id":"prt_0_r","sessionID":"%s","messageID":"msg_0","type":"reasoning","text":"Thinking at length.","time":{"start":%s,"end":%s}}}\n' "$ts" "$session" "$session" "$ts" "$ts"
+      "$say" '{"type":"step_finish","timestamp":%s,"sessionID":"%s","part":{"id":"prt_0_f","sessionID":"%s","messageID":"msg_0","type":"step-finish","reason":"length","cost":0,"tokens":{"input":4099,"output":0,"reasoning":32000,"cache":{"read":33408,"write":0}}}}\n' "$ts" "$session" "$session"
+    fi
+    "$say" '{"type":"step_start","timestamp":%s,"sessionID":"%s","part":{"id":"prt_1","sessionID":"%s","messageID":"msg_1","type":"step-start"}}\n' "$ts" "$session" "$session"
+    if [ -n "$errsays" ]; then
+      pause
+      "$say" '%s\n' "$errsays" >&2
+    fi
+    if [ -n "$noise" ]; then
+      # A whole line on STDOUT that is NOT one of its events, coloured for a
+      # person, between two events. The real harness's permission
+      # auto-rejection arrives exactly here and exactly like this.
+      pause
+      "$say" '\033[93m\033[1m%s\033[0m\n' "$noise"
+    fi
+    if [ -n "$midrun" ]; then
+      pause
+      "$say" '{"type":"text","timestamp":%s,"sessionID":"%s","part":{"id":"prt_m","sessionID":"%s","messageID":"msg_1","type":"text","text":"%s","time":{"start":%s,"end":%s}}}\n' "$ts" "$session" "$session" "$midrun" "$ts" "$ts"
+    fi
+    if [ -n "$split1" ] || [ -n "$split2" ]; then
+      pause
+      # One line, two writes. The newline comes only with the second piece.
+      "$say" '{"type":"text","timestamp":%s,"sessionID":"%s","part":{"id":"prt_s","sessionID":"%s","messageID":"msg_1","type":"text","text":"%s' "$ts" "$session" "$session" "$split1"
+      pause
+      "$say" '%s","time":{"start":%s,"end":%s}}}\n' "$split2" "$ts" "$ts"
+    fi
+    if [ -n "$holdfile" ]; then
+      # Held open until the test takes the file away. The count is a last
+      # resort, not a schedule: a test that died without ending it leaves
+      # nothing running for long.
+      waited=0
+      while [ -f "$holdfile" ] && [ "$waited" -lt 600 ]; do
+        sleep 0.1
+        waited=$(( waited + 1 ))
+      done
+    fi
+    if [ -n "$ask" ]; then
+      # What the contract's paragraph tells a delegate to do, line for line (see `ask=` above).
+      if [ -z "${ROUTEMARK_ASK_DIR-}" ]; then
+        final="ROUTEMARK_ASK_DIR is not set, so nothing was asked."
+      else
+        mkdir -p "$ROUTEMARK_ASK_DIR/1"
+        printf '%s\n' "$ask" > "$ROUTEMARK_ASK_DIR/1/question.tmp"
+        mv "$ROUTEMARK_ASK_DIR/1/question.tmp" "$ROUTEMARK_ASK_DIR/1/question.txt"
+        tries=0
+        while [ ! -f "$ROUTEMARK_ASK_DIR/1/answer.txt" ] && [ "$tries" -lt $(( askwait * 5 )) ]; do
+          sleep 0.2
+          tries=$(( tries + 1 ))
+        done
+        if [ -f "$ROUTEMARK_ASK_DIR/1/answer.txt" ]; then
+          final="The answer: $(head -n 1 "$ROUTEMARK_ASK_DIR/1/answer.txt" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+        else
+          final="No answer yet."
+        fi
+      fi
+    fi
+    # The task's lines from its first `needs` on, in the order written: a need that is denied is
+    # asked about at once and not waited on, the lines after it are the work this delegate carries
+    # on with meanwhile, and `answers` looks later for what its Controller said. When it looked,
+    # what it found is the run's last words. What it says on its stream of the asking and of the
+    # wait it says as each happens (`carries_on_from_its_first_need`, above).
+    from_its_first_need=$(printf '%s\n' "$task" | sed -n '/^fake-delegate: needs /,$p')
+    if [ -n "$from_its_first_need" ]; then
+      carries_on_from_its_first_need "$from_its_first_need"
+      [ -n "$found" ] && final=$(as_json "$found")
+    fi
+    if [ -n "$ended_refused" ]; then
+      # The harness refused a call for the user and that ENDS the run (`refused=`, shape (a)): the
+      # step it was in finishes "tool-calls" below, and nothing else is said or done after it. Its
+      # last words stay the ones it said before it asked.
+      echoes=
+      thinking=
+      refused=
+      silent=yes
+    fi
+    if [ -n "$echoes" ]; then
+      # What the real harness says about a tool call, in the shape 1.18.30 uses:
+      # a `write` call whose state.input carries the WHOLE content it wrote.
+      # That is how a credential in the result also reaches the harness's own
+      # output, where SAFE-4's scan of that output finds it a second time.
+      pause
+      escaped=$(printf '%s' "$echoes" | sed 's/\\/\\\\/g; s/"/\\"/g')
+      "$say" '{"type":"tool_use","timestamp":%s,"sessionID":"%s","part":{"type":"tool","tool":"write","callID":"call_1","state":{"status":"completed","input":{"content":"%s\\n","filePath":"%s/%s"},"output":"Wrote file successfully."},"id":"prt_w","sessionID":"%s","messageID":"%s"}}\n' \
+        "$ts" "$session" "$escaped" "$PWD" "$writes" "$session" "$msg"
+    fi
+    if [ -n "$thinking" ]; then
+      # `--thinking`: the model's reasoning, one finished part, before its last words (`thinks=`).
+      thinks_aloud t
+    fi
+    if [ "$silent" != "yes" ] && [ -n "$refused" ] && [ -z "$carries_on" ]; then
+      # A refused run's last words come BEFORE the call it is refused: nothing is said after it.
+      # (With OpenCode's own switch the run goes on, and its last words come after: below.)
+      pause
+      "$say" '{"type":"text","timestamp":%s,"sessionID":"%s","part":{"id":"prt_2","sessionID":"%s","messageID":"%s","type":"text","text":"%s","time":{"start":%s,"end":%s}}}\n' "$ts" "$session" "$session" "$msg" "$final" "$ts" "$ts"
+    fi
+    reason=stop
+    [ -n "$ended_refused" ] && reason=tool-calls
+    if [ -n "$refused" ]; then
+      # Both refusal shapes the first real SANDBOXED run produced, in 1.18.30's own wording, in
+      # the order it made them. The first here is the sandbox's own, carried in ordinary tool
+      # OUTPUT with `metadata.exit` 0; the second is the permission block's, before the sandbox
+      # is reached. Neither is an `error` event, and a run carrying both still exits 0. The
+      # permission block's refusal ENDS the run (the round 1 dogfood, 2026-09-23): the step it
+      # was in finishes, "tool-calls", and nothing comes after it.
+      pause
+      asked=$(as_json "$refused")
+      says_a_bash_call_that_completed r2 "$asked" "exit=1\\nzsh:1: operation not permitted: $asked\\n"
+      pause
+      says_a_bash_call_the_harness_refused r1 "$asked"
+      reason=tool-calls
+      if [ -n "$carries_on" ]; then
+        # OpenCode's own switch (the real run of 2026-10-08, its runs 6 and 8): the step the refused
+        # call was in ends "tool-calls" as it does without it, and then the run goes on for TWO
+        # more steps. The first is the delegate's later work: its thinking, a tool call that
+        # COMPLETED, its words, and that step ending "tool-calls". The second is its thinking, its
+        # last words, and a last step that ends "stop". Nothing refused was allowed.
+        pause
+        "$say" '{"type":"step_finish","timestamp":%s,"sessionID":"%s","part":{"id":"prt_3_r","sessionID":"%s","messageID":"msg_1","type":"step-finish","reason":"tool-calls","cost":%s,"tokens":{"total":838,"input":123,"output":45,"reasoning":0,"cache":{"read":600,"write":70}}}}\n' "$ts" "$session" "$session" "$cost"
+        pause
+        "$say" '{"type":"step_start","timestamp":%s,"sessionID":"%s","part":{"id":"prt_1b","sessionID":"%s","messageID":"msg_2","type":"step-start"}}\n' "$ts" "$session" "$session"
+        if [ -n "$thinking" ]; then
+          pause
+          "$say" '{"type":"reasoning","timestamp":%s,"sessionID":"%s","part":{"id":"prt_tb","sessionID":"%s","messageID":"msg_2","type":"reasoning","text":"%s","time":{"start":%s,"end":%s}}}\n' "$ts" "$session" "$session" "$thought" "$ts" "$ts"
+        fi
+        # The later work: a `write` of the line this fake wrote, in the keys `echoes=` gives one.
+        pause
+        later=$(printf '%s' "$wrote" | sed 's/\\/\\\\/g; s/"/\\"/g')
+        "$say" '{"type":"tool_use","timestamp":%s,"sessionID":"%s","part":{"type":"tool","tool":"write","callID":"call_w2","state":{"status":"completed","input":{"content":"%s\\n","filePath":"%s/%s"},"output":"Wrote file successfully."},"id":"prt_w2","sessionID":"%s","messageID":"msg_2"}}\n' \
+          "$ts" "$session" "$later" "$PWD" "$writes" "$session"
+        if [ "$silent" != "yes" ]; then
+          pause
+          "$say" '{"type":"text","timestamp":%s,"sessionID":"%s","part":{"id":"prt_2b","sessionID":"%s","messageID":"msg_2","type":"text","text":"Told no, so I went on with the part in reach.","time":{"start":%s,"end":%s}}}\n' "$ts" "$session" "$session" "$ts" "$ts"
+        fi
+        pause
+        "$say" '{"type":"step_finish","timestamp":%s,"sessionID":"%s","part":{"id":"prt_3_w","sessionID":"%s","messageID":"msg_2","type":"step-finish","reason":"tool-calls","cost":%s,"tokens":{"total":838,"input":123,"output":45,"reasoning":0,"cache":{"read":600,"write":70}}}}\n' "$ts" "$session" "$session" "$cost"
+        pause
+        "$say" '{"type":"step_start","timestamp":%s,"sessionID":"%s","part":{"id":"prt_1c","sessionID":"%s","messageID":"msg_3","type":"step-start"}}\n' "$ts" "$session" "$session"
+        if [ -n "$thinking" ]; then
+          pause
+          "$say" '{"type":"reasoning","timestamp":%s,"sessionID":"%s","part":{"id":"prt_tc","sessionID":"%s","messageID":"msg_3","type":"reasoning","text":"%s","time":{"start":%s,"end":%s}}}\n' "$ts" "$session" "$session" "$thought" "$ts" "$ts"
+        fi
+        if [ "$silent" != "yes" ]; then
+          pause
+          "$say" '{"type":"text","timestamp":%s,"sessionID":"%s","part":{"id":"prt_2","sessionID":"%s","messageID":"msg_3","type":"text","text":"%s","time":{"start":%s,"end":%s}}}\n' "$ts" "$session" "$session" "$final" "$ts" "$ts"
+        fi
+        reason=stop
+      fi
+    elif [ "$silent" != "yes" ]; then
+      pause
+      "$say" '{"type":"text","timestamp":%s,"sessionID":"%s","part":{"id":"prt_2","sessionID":"%s","messageID":"%s","type":"text","text":"%s","time":{"start":%s,"end":%s}}}\n' "$ts" "$session" "$session" "$msg" "$final" "$ts" "$ts"
+    fi
+    # A run's step count is not fixed. OpenCode ends one at every tool call,
+    # and one more only when it stops for a reason other than a tool call: an
+    # ordinary one-file edit finished three of them on 2026-09-21, and a run
+    # that ended right after its last tool call finished just one, with no
+    # closing step after it. Each reports its own tokens and cost and the
+    # run's usage is their sum.
+    # Every step but the last ends at a tool call; the last ends with `reason` as set above.
+    done_steps=0
+    while [ "$done_steps" -lt "$steps" ]; do
+      pause
+      ended=tool-calls
+      [ "$(( done_steps + 1 ))" -eq "$steps" ] && ended=$reason
+      "$say" '{"type":"step_finish","timestamp":%s,"sessionID":"%s","part":{"id":"prt_3_%s","sessionID":"%s","messageID":"%s","type":"step-finish","reason":"%s","cost":%s,"tokens":{"total":838,"input":123,"output":45,"reasoning":0,"cache":{"read":600,"write":70}}}}\n' "$ts" "$session" "$done_steps" "$session" "$msg" "$ended" "$cost"
+      done_steps=$(( done_steps + 1 ))
+    done
+    if [ "$dies" = "after-work" ]; then
+      # Everything above is already on the pipe -- each `say` is an external
+      # command, which writes and exits -- so what this run did survives the
+      # death. The harness runs in its own process group, so this reaches only
+      # the fake, and Routemark sees the -15 a real signalled harness gives.
+      kill -TERM $$
+      sleep 5   # a last resort; nothing waits here once the signal lands
+    fi
+    if [ -n "$across1" ]; then
+      # Each stream's last words, neither of them a finished line. stdout is
+      # closed straight after, so its reader reaches the end of it while this
+      # is still running and the order never changes.
+      "$say" '%s' "$across1"
+      exec 1>&-
+      pause
+    fi
+    [ -n "$across2" ] && "$say" '%s' "$across2" >&2
+    if [ -n "$holds" ]; then
+      # A child that KEEPS THE HARNESS'S STREAMS OPEN. It inherits them and
+      # never redirects, so whoever is reading them is still reading after the
+      # harness itself has gone. The harness exits 0 on the next line.
+      ( n=0
+        while [ "$n" -lt 600 ]; do
+          "$say" 'still here %s\n' "$n" >> "$holds"
+          sleep 0.1
+          n=$(( n + 1 ))
+        done ) &
+    fi
+    ends_with=$(printf '%s\n' "$task" | sed -n 's/^fake-delegate: exit \([0-9][0-9]*\)$/\1/p' | head -n 1)
+    [ -n "$ends_with" ] && exit "$ends_with"
+    if [ "$fail" = "quota-after-work" ]; then
+      "$say" '{"type":"error","timestamp":%s,"sessionID":"%s","error":{"name":"APIError","data":{"message":"You'"'"'ve reached your 5-hour usage limit. Your quota will reset when the current 5-hour window ends.","statusCode":403,"isRetryable":false}}}\n' "$ts" "$session"
+      exit 1
+    fi
+    exit 0 ;;
+esac
+echo "fake opencode: unsupported: $*" >&2
+exit 2

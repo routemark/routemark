@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Routemark: terms and privacy</title>
+<meta name="description" content="The terms for Routemark and this website, and what each does with your information.">
+<link rel="icon" href="favicon.png">
+<link rel="preload" href="fonts/chivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="name" href="index.html"><img src="logo.png" alt="" width="32" height="32"><span class="label">Routemark</span></a>
+    <nav aria-label="The site">
+      <a class="label far" href="index.html#how">How it works</a>
+      <a class="label far" href="docs.html">Docs</a>
+      <a class="label mid" href="index.html#limits">Limits</a>
+      <a class="label mid" href="https://github.com/routemark/routemark">GitHub</a>
+      <a class="label go" href="index.html#install">Install</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="dark page-head">
+    <div class="wrap">
+      <h1>Terms and privacy</h1>
+      <p>Last changed 16 November 2026. Routemark is free software that runs on your own machine, so
+        most of what governs it is its licence. This page says the rest in plain words.</p>
+    </div>
+  </section>
+
+  <div class="wrap doc">
+    <nav class="toc" aria-label="On this page">
+      <ol>
+        <li><a href="#short">The short version</a></li>
+        <li><a href="#who">Who we are</a></li>
+        <li><a href="#software">The software</a></li>
+        <li><a href="#providers">Your harness and your provider</a></li>
+        <li><a href="#yours">What stays your responsibility</a></li>
+        <li><a href="#privacy-software">Privacy: the software</a></li>
+        <li><a href="#privacy-site">Privacy: this website</a></li>
+        <li><a href="#names">Names and marks</a></li>
+        <li><a href="#paid">The paid team service</a></li>
+        <li><a href="#site-terms">Using this website</a></li>
+        <li><a href="#law">Governing law</a></li>
+        <li><a href="#changes">Changes, and how to reach us</a></li>
+      </ol>
+    </nav>
+
+    <div class="prose">
+
+      <section id="short">
+        <h2>The short version</h2>
+        <ul>
+          <li>Routemark is free under the Apache License 2.0. The licence is the agreement for the
+            software, and it comes with no warranty.</li>
+          <li>Without a key, Routemark is not a service: there is no account, and it sends us
+            nothing. With a key your organisation's admin gave you, it sends the facts the
+            <a href="team.html">team page</a> lists, and nothing else.</li>
+          <li>Your delegate's harness talks to the provider you chose, under your login. That
+            relationship, its terms and its cost are between you and that provider.</li>
+          <li>This website sets no cookies and loads nothing from other sites.</li>
+        </ul>
+      </section>
+
+      <section id="who">
+        <h2>Who we are</h2>
+        <p>Routemark is made by Saar Inc., a corporation organized under the laws of the State of
+          Florida, United States. On this page "we" and "us" mean Saar Inc., and "Routemark" means
+          the software published under that name on PyPI and GitHub.</p>
+      </section>
+
+      <section id="software">
+        <h2>The software</h2>
+        <p>Routemark is licensed to you under the
+          <a href="https://github.com/routemark/routemark/blob/main/LICENSE">Apache License, Version 2.0</a>.
+          That licence is the whole agreement between you and us for the software. Nothing on this
+          page adds to it or takes away from it. If this page and the licence disagree about the
+          software, the licence is right.</p>
+        <p>In the licence's own terms, Routemark is provided "as is", without warranties or
+          conditions of any kind, and its contributors are not liable for damages arising from its
+          use. Sections 7 and 8 of the licence say this in full. Read them.</p>
+        <p>This is an early release. It can have defects, and a later release can change how a
+          command behaves.</p>
+      </section>
+
+      <section id="providers">
+        <h2>Your harness and your provider</h2>
+        <p>Routemark starts a coding-agent harness that you installed, with a provider and a model
+          that you chose. We do not provide that harness, that provider or that model, and we are
+          not a party to your agreement with any of them.</p>
+        <ul>
+          <li><strong>Their terms apply.</strong> Your use of a harness, a provider, a model or a
+            subscription plan is governed by its own terms. Checking that those terms allow the
+            way you use it, including through Routemark, is yours to do.</li>
+          <li><strong>Their costs are yours.</strong> A delegation uses your plan or your credit
+            with that provider. So does <code>routemark try</code>, which costs one short
+            prompt.</li>
+          <li><strong>They receive what the delegate reads.</strong> What a delegate reads goes to
+            the provider you chose, under your login and its privacy terms: your project, and on an
+            open project anything else it can reach.
+            Routemark does not change that. On a sandboxed project, when Pi or Prime calls OpenRouter,
+            Anthropic or OpenAI, the call passes through a small proxy of Routemark's on your own machine,
+            which adds the API key you exported and sends it on to that provider alone; the proxy keeps
+            nothing of what passes through it. On a sandboxed or image project, when OpenCode calls the
+            Kimi coding plan or Ollama Cloud, the same proxy does the same.</li>
+        </ul>
+      </section>
+
+      <section id="yours">
+        <h2>What stays your responsibility</h2>
+        <ul>
+          <li><strong>What merges.</strong> Routemark merges only what was judged and reviewed, or
+            what you waived the review of yourself. If your branch moved, the judged change is
+            applied on top of it and checked again first. Whether that work is correct, safe
+            and fit for your purpose is for you and your reviewer to decide.</li>
+          <li><strong>What a delegate can reach.</strong> On an open project, which is the
+            default, the delegate is not sandboxed. It can see what you can see, your files and
+            your network alike. The <a href="docs.html#sandbox">sandbox section of the docs</a>
+            says what a sandboxed project does and does not fence.</li>
+          <li><strong>Your credentials.</strong> You give a credential to the harness's own login,
+            and Routemark never handles its value. An API key you export for a provider the proxy
+            carries is the one value Routemark holds, on your machine, and it never writes it
+            anywhere.</li>
+          <li><strong>Your backups.</strong> Keep your work in version control and backed up, as
+            you would with any tool that changes code.</li>
+        </ul>
+      </section>
+
+      <section id="privacy-software">
+        <h2>Privacy: the software</h2>
+        <p>Routemark runs on your machine and, without a key, calls no service of ours. As of the
+          date above it has no telemetry: without a key it sends us no usage data, no crash
+          reports, no code and no task text; with a key it sends what the team page lists.</p>
+        <p>What it keeps, it keeps on your machine, in one directory, <code>~/.routemark</code>,
+          plus one <code>routemark.toml</code> file in each project you add. That includes the
+          record and the kept log of each run. They are yours to read and yours to delete. Outside
+          them it makes only what you agree to: the skill links and, if you install the launcher,
+          its launchd entry and log.</p>
+        <p>To work out what a task cost, Routemark reads your Controller's own session records on
+          your machine. It reads them where they are and sends them nowhere.</p>
+        <p>If you send us a report of a problem, it holds what you chose to paste. An issue on
+          GitHub is public. Read it before you send it: a terminal can hold more than Routemark
+          printed.</p>
+      </section>
+
+      <section id="privacy-site">
+        <h2>Privacy: this website</h2>
+        <p>This website is a few static pages. It sets no cookies, runs no analytics, has no forms
+          and loads nothing from other sites: its font, pictures and film are served from this
+          site itself.</p>
+        <p>Like every website, the company that hosts it receives the address your request came
+          from, the page asked for and the time. This site is hosted on Firebase Hosting, a Google
+          service; what Google keeps of a request, and for how long, is set by Google's own
+          terms.</p>
+        <p>Links on this site lead to GitHub, PyPI, team.routemark.ai, which has its own privacy
+          page, and saarinc.tech, Saar Inc.'s own site; GitHub and PyPI are other companies' sites
+          with their own terms and privacy policies.</p>
+      </section>
+
+      <section id="names">
+        <h2>Names and marks</h2>
+        <p>The name Routemark and its fingerpost mark are Saar Inc.'s. The Apache License grants
+          no right to them. You may say that your work uses or works with Routemark. You may not
+          use the name or the mark in a way that suggests we made or endorse something we did
+          not.</p>
+        <p>Claude and Claude Code are Anthropic's. Codex is OpenAI's. OpenCode, Prime and every
+          other product named on this site belong to their owners. We name them only to say what
+          Routemark works with. Routemark is not affiliated with, sponsored by or endorsed by any
+          of them.</p>
+      </section>
+
+      <section id="paid">
+        <h2>The paid team service</h2>
+        <p>The software is free. The paid thing is the team service, under its own terms at
+          <a href="https://team.routemark.ai/terms">https://team.routemark.ai/terms</a> and its own
+          privacy page at
+          <a href="https://team.routemark.ai/privacy">https://team.routemark.ai/privacy</a>. It is
+          offered on this site's <a href="team.html">team page</a> and in the console's
+          Organisations page, and never in the command line, at install, or for safety.</p>
+      </section>
+
+      <section id="site-terms">
+        <h2>Using this website</h2>
+        <p>This website is information about Routemark. We try to keep it accurate, and the
+          <a href="index.html#limits">limits</a> are stated on purpose, but it is provided as it
+          is. Where this website and the software disagree about what the software does, the
+          software is right; please <a href="https://github.com/routemark/routemark/issues">tell
+          us</a>.</p>
+        <p>To the extent the law allows, Saar Inc. is not liable for loss arising from your use of
+          this website or from relying on what it says.</p>
+      </section>
+
+      <section id="law">
+        <h2>Governing law</h2>
+        <p>This page, and your use of this website, are governed by the laws of the State of
+          Florida, United States, without regard to its conflict-of-laws rules. The Apache License
+          governs the software on its own terms.</p>
+      </section>
+
+      <section id="changes">
+        <h2>Changes, and how to reach us</h2>
+        <p>When this page changes, the date at the top changes with it. A change to this page
+          never changes the licence of a version of Routemark that is already published.</p>
+        <ul>
+          <li>A problem with Routemark:
+            <a href="https://github.com/routemark/routemark/issues">open an issue</a>.</li>
+          <li>A way round one of its guarantees, privately:
+            <a href="https://github.com/routemark/routemark/blob/main/SECURITY.md">SECURITY.md</a>
+            says how.</li>
+          <li>Anything about this page:
+            <a href="mailto:support@saarinc.tech">support@saarinc.tech</a>.</li>
+        </ul>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="name" href="index.html"><img src="logo.png" alt="" width="32" height="32"><span class="label">Routemark</span></a>
+    <div class="words">
+      <p>Free under the Apache License 2.0, copyright Saar Inc. The name Routemark is Saar Inc.'s
+        mark, and the licence grants no right to it, except to say where the software comes from. Claude and Codex are the names of other
+        companies' products; Routemark is not affiliated with either.</p>
+      <nav aria-label="The site's other pages">
+        <a class="label" href="index.html">Home</a>
+        <a class="label" href="docs.html">Developer docs</a>
+        <a class="label" href="https://saarinc.tech">Saar Inc.</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

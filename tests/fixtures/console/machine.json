@@ -1,0 +1,94 @@
+{
+  "now": "2026-09-24T17:00:00+00:00",
+  "discover": {
+    "harnesses": [
+      {
+        "name": "opencode",
+        "executable": "/Users/someone/.local/bin/opencode",
+        "version": "1.18.34",
+        "models": [
+          "opencode/big-pickle",
+          "opencode/grok-code",
+          "ollama-cloud/kimi-k3",
+          "ollama-cloud/glm-5.3",
+          "ollama-cloud/glm-5.3-flash",
+          "kimi-code-plan-global/k3",
+          "kimi-code-plan-global/k3-thinking",
+          "nvidia/meta/llama-4-maverick",
+          "nvidia/<img src=x onerror=alert(1)>"
+        ],
+        "logins": ["Ollama Cloud", "Nvidia", "Kimi For Coding (kimi.ai)"]
+      },
+      {
+        "name": "prime",
+        "executable": "/Users/someone/.local/bin/pi",
+        "version": "0.9.8",
+        "models": [],
+        "logins": [],
+        "problem": "Routemark read Prime's version, but could not read its list of models (`pi model list`). Prime's logins are read from that list, so \"logins: none reported\" above means they could not be read, not that there are none."
+      }
+    ],
+    "used": [
+      {
+        "harness": "opencode",
+        "provider": "kimi-code-plan-global",
+        "model": "k3",
+        "last_used": "2026-09-24T16:39:00+00:00",
+        "harness_found": true,
+        "listed": true
+      },
+      {
+        "harness": "opencode",
+        "provider": "ollama-cloud",
+        "model": "kimi-k3",
+        "last_used": "2026-09-24T15:29:00+00:00",
+        "harness_found": true,
+        "listed": true
+      },
+      {
+        "harness": "opencode",
+        "provider": "ollama-cloud",
+        "model": "qwen4-coder",
+        "last_used": "2026-09-20T09:12:00+00:00",
+        "harness_found": true,
+        "listed": false,
+        "said": "opencode's list of models, as it answers today, does not name ollama-cloud/qwen4-coder. A list can be refreshed and a model can work without being listed: `routemark try --harness opencode --provider ollama-cloud --model qwen4-coder` settles it."
+      },
+      {
+        "harness": "prime",
+        "provider": "openrouter",
+        "model": "moonshotai/kimi-k3",
+        "last_used": "2026-09-22T11:05:00+00:00",
+        "harness_found": true,
+        "listed": null,
+        "said": "prime's list of models could not be read today (said above), so nothing is said here about openrouter/moonshotai/kimi-k3. `routemark try --harness prime --provider openrouter --model moonshotai/kimi-k3` settles it."
+      },
+      {
+        "harness": "aider",
+        "provider": "openai",
+        "model": "gpt-5.6-sol",
+        "last_used": "2026-09-19T08:00:00+00:00",
+        "harness_found": false,
+        "listed": null,
+        "said": "aider is not found on this machine's PATH now. Routemark can set it up again if you want it."
+      }
+    ]
+  },
+  "controllers": [
+    {
+      "name": "Claude Code",
+      "recorded_as": "claude-code",
+      "command": "claude",
+      "executable": "/Users/someone/.local/bin/claude",
+      "version": "2.1.288 (Claude Code)"
+    },
+    {
+      "name": "Codex",
+      "recorded_as": "codex",
+      "command": "codex",
+      "executable": null,
+      "version": null
+    }
+  ],
+  "could_not_say": []
+}

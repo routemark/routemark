@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organisations · Routemark console</title><link rel="stylesheet" href="/console.css"><link rel="icon" type="image/png" href="/favicon.png"><script src="/team.js" defer></script></head>
+<body><header class="top"><a class="brand" href="/" aria-label="Routemark console: the overview"><span class="mark"><img class="logo" src="/logo.png" alt="" width="32" height="32"></span><span class="brand-name">Routemark</span><span class="brand-label">Console</span></a>
+<nav class="tabs" aria-label="Views"><a href="/#overview">Overview</a><a href="/#machine">This machine</a><a href="/#projects">Projects</a><a href="/#runs">Runs</a><a href="/team" aria-current="page">Organisations</a></nav></header>
+<main id="view" class="org-page"><div class="page-head"><div class="page-title"><h1>Organisations</h1></div></div>
+<p id="message" class="org-message" role="status" hidden></p>
+<div id="connections" class="org-list"><p id="reading" class="reading" role="status"></p></div>
+<section class="card org-key">
+<p class="org-lede">Paste the Routemark member key your organisation's admin gave you.</p>
+<div class="org-row"><label class="org-field"><span class="label">Member key</span><input id="key" type="password" autocomplete="off"></label>
+<button id="check" class="org-button" type="button">Check key</button><span id="check-status" class="org-busy" role="status"></span></div>
+<p class="card-note">Checking this key connects to Routemark's team service and sends the key to find out which person and organisation it belongs to. No task records are sent during this check.</p>
+<p class="card-note"><a id="create" target="_blank" rel="noopener noreferrer">No organisation yet? Create one</a></p>
+</section>
+<section id="checked" class="card org-checked" hidden><h2 id="identity"></h2>
+<p id="sending" class="card-note"></p>
+<div class="org-split"><div class="org-col org-label-block">
+<label class="org-field"><span class="label">Machine label</span><input id="label" type="text" autocomplete="off"></label>
+<p class="card-note">Name this machine so you can recognise it in the organisation's record. Leave the label empty if you prefer.</p></div>
+<div class="org-col org-preview"><h3 class="label">Local summary preview</h3>
+<div id="preview-summary" class="org-summary"></div>
+<p class="card-note">Summaries include the person, machine label, usage and review facts. Task text is included only where the project explicitly allows it. Contracts, file names, diffs, a question's words and logs are never included.</p>
+<details class="fold fold-more"><summary class="fold-summary">The complete document</summary>
+<p class="card-note">This document was read at the key check. The machine label you type goes into it when you connect.</p>
+<pre id="preview" class="org-json"></pre></details>
+</div>
+<fieldset id="earlier" class="org-earlier"><legend id="claim-question"></legend>
+<label><input type="radio" name="claim" value="yes">Yes, mark them as claimed by me</label>
+<label><input type="radio" name="claim" value="no">No, leave the person unknown</label>
+<p class="card-note">These tasks will be sent either way. Claiming them records your answer now; it does not say your identity was recorded when they started.</p></fieldset>
+<div class="org-row org-action"><button id="connect" class="org-button org-primary" type="button">Connect and start sending</button><span id="connect-status" class="org-busy" role="status"></span></div>
+</div></section>
+</main></body></html>

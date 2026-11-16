@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Routemark: keep your best model in charge</title>
+<meta name="description" content="Routemark gives Claude Code or Codex coding delegates, on a lower-cost model you choose. Your trusted harness keeps strategy, planning, review, and acceptance.">
+<meta property="og:title" content="Routemark: keep your best model in charge">
+<meta property="og:description" content="Routemark gives Claude Code or Codex coding delegates, on a lower-cost model you choose. Your trusted harness keeps strategy, planning, review, and acceptance.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://routemark.ai/">
+<link rel="icon" href="favicon.png">
+<link rel="preload" href="fonts/chivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="name" href="#top"><img src="logo.png" alt="" width="32" height="32"><span class="label">Routemark</span></a>
+    <nav aria-label="On this page">
+      <a class="label far" href="#why">Why</a>
+      <a class="label far" href="#how">How it works</a>
+      <a class="label far" href="#guarantees">Guarantees</a>
+      <a class="label mid" href="#limits">Limits</a>
+      <a class="label far" href="docs.html">Docs</a>
+      <a class="label far" href="team.html">Teams</a>
+      <a class="label mid" href="https://github.com/routemark/routemark">GitHub</a>
+      <a class="label go" href="#install">Install</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="dark hero">
+    <div class="wrap">
+      <h1>Keep your best model <span class="hero-emphasis">in charge.</span></h1>
+      <p class="pitch">Routemark gives Claude Code or Codex coding delegates, on a lower-cost model you choose.
+        You stay in Claude Code or Codex, and your trusted harness keeps strategy, planning,
+        review, and acceptance. Delegates handle the bulk of coding and unit testing.</p>
+      <div class="start">
+        <a class="label primary-action" href="#install">Get started</a>
+        <a class="label arrow" href="#how">See how it works</a>
+      </div>
+      <p class="terms">Free under the Apache License 2.0. Open projects run on macOS, Linux, and Windows through WSL2;
+        sandboxed and image projects on macOS. This is an early release, 0.1.0.</p>
+    </div>
+  </section>
+
+  <section class="band" id="why">
+    <div class="wrap">
+      <h2>Make your plan go further.</h2>
+      <p class="big muted">Make delegation part of your everyday workflow. Keep Claude Code or
+        Codex focused on strategy, planning, and review, while delegates on a lower-cost model handle
+        the bulk of coding and unit testing. The aim is to leave more of your premium usage for the work
+        that needs it.</p>
+      <details class="more">
+        <summary class="label">Why we built Routemark</summary>
+        <div class="gets">
+          <div>
+            <span class="label">01</span>
+            <h3>The ones you trust.</h3>
+            <p>Claude Code with Anthropic's models. Codex with OpenAI's. To us these are the best
+              pairings of harness and model there are right now, and the ones developers have come
+              to trust with real work.</p>
+          </div>
+          <div>
+            <span class="label">02</span>
+            <h3>They run out.</h3>
+            <p>Their usage is limited. Towards the end of the week the plan runs low, and the work
+              does not.</p>
+          </div>
+          <div>
+            <span class="label">03</span>
+            <h3>The wrong model gets promoted.</h3>
+            <p>So the high-stakes work gets finished on whatever is left. Or Claude Code or Codex
+              gets pointed at a cheaper model through another endpoint, and that model is now the
+              one writing your memories, creating your skills and setting your project's direction.
+              We think that is the risky part.</p>
+          </div>
+          <div>
+            <span class="label">04</span>
+            <h3>Promote the right one.</h3>
+            <p>You never needed your best model for everything. You needed it in charge of
+              everything. Keep it there, and give it a delegate for the bulk of the coding.</p>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="band" id="split">
+    <div class="wrap">
+      <h2>Execution goes. Strategy stays.</h2>
+      <p class="big muted">Claude Code or Codex sets the direction, defines the task, and reviews
+        and accepts the result. Delegates handle implementation and unit tests.</p>
+      <details class="more">
+        <summary class="label">See who does what</summary>
+        <div class="split">
+          <div class="keeps">
+            <span class="label">Stays with Claude Code or Codex</span>
+            <ul>
+              <li>Strategy</li>
+              <li>Planning</li>
+              <li>Writing the task</li>
+              <li>The review</li>
+              <li>The acceptance</li>
+            </ul>
+            <p>The high-value work, done by the model you trust.</p>
+          </div>
+          <div class="goes">
+            <span class="label">Goes to the delegate</span>
+            <ul>
+              <li>The bulk of the coding</li>
+              <li>The unit tests</li>
+            </ul>
+            <p>The sweat work, done by a lower-cost model in a private copy. A delegate is handed one
+              task and a private copy of the project, never the project itself: whatever it changes
+              comes back as one exact diff for your model to review before anything merges.</p>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="dark how" id="how">
+    <div class="wrap workflow-section">
+      <h2>From task to reviewed code.</h2>
+      <div class="workflow" data-stage="3">
+        <div class="workflow-toolbar">
+          <span class="label">Illustrated workflow</span>
+          <div class="workflow-controls" hidden>
+            <button type="button" class="workflow-feedback" aria-pressed="false">Include feedback loop</button>
+            <button type="button" class="workflow-play">Play</button>
+            <button type="button" class="workflow-replay">Replay</button>
+          </div>
+        </div>
+        <div class="workflow-controller">
+          <div>
+            <span class="label">Your Controller</span>
+            <p>Claude Code <span class="workflow-or">or</span> Codex</p>
+          </div>
+          <span class="workflow-authority">Strategy. Planning. Review. Acceptance.</span>
+        </div>
+        <div class="workflow-diagram" id="workflow-diagram" role="group" aria-label="A task moves from the Controller to a delegate’s private copy, returns for review, then merges into the repository.">
+          <svg class="workflow-routes" aria-hidden="true"><g class="workflow-route-base"></g><g class="workflow-route-travelled"></g><path class="workflow-return-route"/></svg>
+          <span class="workflow-signal" aria-hidden="true"></span>
+          <span class="workflow-feedback-label">Review feedback · if needed</span>
+          <div class="workflow-node" data-node="0">
+            <div class="workflow-node-head"><span class="label">01 / Controller</span><span class="workflow-node-dot" aria-hidden="true"></span></div>
+            <h3>Task defined</h3>
+            <div class="workflow-document" aria-hidden="true">
+              <span class="workflow-doc-title">Task + acceptance</span>
+              <span class="workflow-code-line"></span><span class="workflow-code-line short"></span><span class="workflow-code-line medium"></span>
+            </div>
+            <p>Direction stays here.</p>
+          </div>
+          <div class="workflow-node workflow-private" data-node="1">
+            <div class="workflow-node-head"><span class="label">02 / Delegate</span><span class="workflow-node-dot" aria-hidden="true"></span></div>
+            <h3>Private copy</h3>
+            <div class="workflow-activities">
+              <div class="workflow-activity" data-activity="implement">
+                <span class="workflow-activity-symbol" aria-hidden="true">&lt;/&gt;</span>
+                <h4>Implement the task</h4>
+                <div class="workflow-mini-code" aria-hidden="true"><span></span><span></span><span></span></div>
+              </div>
+              <div class="workflow-activity" data-activity="tests">
+                <span class="workflow-activity-symbol" aria-hidden="true">[ ]</span>
+                <h4>Write unit tests</h4>
+                <div class="workflow-mini-tests" aria-hidden="true"><span></span><span></span><span></span></div>
+              </div>
+              <div class="workflow-activity" data-activity="checks">
+                <span class="workflow-activity-symbol" aria-hidden="true">✓</span>
+                <h4>Run checks</h4>
+                <div class="workflow-mini-code" aria-hidden="true"><span></span><span></span><span></span></div>
+              </div>
+              <div class="workflow-activity workflow-revision" data-activity="revise">
+                <span class="workflow-activity-symbol" aria-hidden="true">↩</span>
+                <h4>Revise from review feedback</h4>
+                <span class="workflow-conditional">When requested</span>
+              </div>
+            </div>
+            <p>Returns for Controller review.</p>
+          </div>
+          <div class="workflow-node" data-node="2">
+            <div class="workflow-node-head"><span class="label">03 / Controller</span><span class="workflow-node-dot" aria-hidden="true"></span></div>
+            <h3>Checks + review</h3>
+            <div class="workflow-checks" aria-hidden="true">
+              <span><i>✓</i> Project checks</span>
+              <span><i>✓</i> Review the changes</span>
+              <span><i>✓</i> Accept the result</span>
+            </div>
+            <p>Acceptance stays here.</p>
+          </div>
+          <div class="workflow-node" data-node="3">
+            <div class="workflow-node-head"><span class="label">04 / Repository</span><span class="workflow-node-dot" aria-hidden="true"></span></div>
+            <h3>Judged result</h3>
+            <div class="workflow-result" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none"><path d="M13 10v28M35 10v5c0 9-22 5-22 15" stroke="currentColor" stroke-width="2"/><circle cx="13" cy="10" r="4"/><circle cx="35" cy="10" r="4"/><circle cx="13" cy="38" r="4"/></svg>
+              <span>Merged</span>
+            </div>
+            <p>Exactly what was judged.</p>
+          </div>
+        </div>
+        <ol class="stops" aria-label="How one task travels">
+          <li>
+            <span class="label">Step 01</span>
+            <h3><button type="button" disabled data-step="0" aria-controls="workflow-diagram">Define</button></h3>
+            <p>Claude Code or Codex defines the task and what an acceptable result looks like.</p>
+          </li>
+          <li>
+            <span class="label">Step 02</span>
+            <h3><button type="button" disabled data-step="1" aria-controls="workflow-diagram">Build</button></h3>
+            <p>A delegate implements it and writes unit tests in a private copy.</p>
+          </li>
+          <li>
+            <span class="label">Step 03</span>
+            <h3><button type="button" disabled data-step="2" aria-controls="workflow-diagram">Review</button></h3>
+            <p>Checks run, and Claude Code or Codex reviews the changes against the task.</p>
+          </li>
+          <li>
+            <span class="label">Step 04</span>
+            <h3><button type="button" disabled data-step="3" aria-controls="workflow-diagram">Merge</button></h3>
+            <p>Routemark merges exactly the result that was judged, after the required review.</p>
+          </li>
+        </ol>
+      </div>
+    </div>
+    <div class="wrap after">
+      <details class="more" id="what">
+        <summary class="label">Learn more: what Routemark is, exactly</summary>
+        <div class="inner">
+          <p>Routemark keeps the powerful model you already pay for in charge, and lets it hand
+            execution work to a coding agent on a lower-cost model, on your own machine. Only what was reviewed and
+            passed is merged into your repository, unless you waive the review yourself.</p>
+          <dl class="terms-list">
+            <dt>The Controller</dt>
+            <dd>The model in charge: Claude Code or Codex. It writes the task and reviews the
+              result.</dd>
+            <dt>A delegate</dt>
+            <dd>Another coding-agent harness, such as OpenCode, with a lower-cost model. It does the
+              work in a private copy.</dd>
+          </dl>
+          <p>It is not a model, not a harness and not a service. It is a command-line tool and a set
+            of skills your Controller reads, running on one machine. Without a key it calls no
+            service of its own: your delegate's harness talks to its own provider under its own
+            login, except that on a sandboxed or image project an API key you exported can be put
+            on its calls by Routemark's proxy on your machine.</p>
+          <p>What Routemark keeps is in one directory, <code>~/.routemark</code>, plus one
+            <code>routemark.toml</code> file in each project you add. Outside them it makes only
+            what you agree to: the skill links and, if you install the launcher, its launchd entry
+            and log.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="band product-proof" id="console">
+    <div class="wrap">
+      <h2>See Routemark at work.</h2>
+      <p class="big muted">See what’s running, what needs review, and what finished—all in one
+        local console.</p>
+      <figure class="console-capture">
+        <figcaption>
+          <span class="label">Actual console · Sample data</span>
+          <a href="console-sample-runs.jpg" target="_blank" rel="noopener">View full size <span aria-hidden="true">↗</span></a>
+        </figcaption>
+        <img src="console-sample-runs.jpg" width="1280" height="1155" loading="lazy" decoding="async"
+          alt="Routemark’s Runs view with sample data: two tasks running under Claude Code and Codex, one awaiting review, and two finished with a merged outcome.">
+      </figure>
+      <ol class="console-notes">
+        <li>
+          <span class="label">01 / Running now</span>
+          <h3>Follow the work.</h3>
+          <p>See each task’s delegate, Controller, and current stage.</p>
+        </li>
+        <li>
+          <span class="label">02 / Waiting for a decision</span>
+          <h3>See what needs review.</h3>
+          <p>Spot results awaiting the Controller’s review and see who needs to act.</p>
+        </li>
+        <li>
+          <span class="label">03 / Finished</span>
+          <h3>See how it ended.</h3>
+          <p>Find completed runs with their recorded outcomes and attempt counts.</p>
+        </li>
+      </ol>
+      <div class="walkthrough" id="walkthrough">
+        <div class="walkthrough-heading">
+          <h3>One task. From request to merge.</h3>
+          <span class="label">75 seconds · Real run · Console as of 0.1.0b21</span>
+        </div>
+        <p>Watch Codex define a task, delegate the implementation, check the result, and accept the merge.</p>
+        <video controls playsinline preload="none" width="1920" height="1080"
+          poster="routemark-walkthrough-poster.jpg" aria-label="Routemark: a real task from request to merge"
+          aria-describedby="walkthrough-note">
+          <source src="routemark-walkthrough.mp4" type="video/mp4">
+          <p><a href="routemark-walkthrough.mp4">Download the walkthrough</a>.</p>
+        </video>
+        <p class="walkthrough-note" id="walkthrough-note">Sample project, real delegation and merge. Caption-led, with no audio. Edited with time cuts; this example is not a savings benchmark.</p>
+        <details class="expand walkthrough-transcript">
+          <summary>Read the walkthrough</summary>
+          <div>
+            <ol>
+              <li><strong>Codex defines the task.</strong> Add CSV export for the filtered Workboard task list. The contract specifies visible rows, escaping, Unicode, formula prefixes, and acceptance checks.</li>
+              <li><strong>The delegate implements it.</strong> OpenCode, using MiMo V2.6 Flash Free, works in a sandboxed private copy. The real run took 4 minutes 18 seconds; the video cuts between captured states.</li>
+              <li><strong>The result waits for review.</strong> All 16 unit tests and the independent hidden acceptance check pass. Passing checks do not replace the Controller’s review.</li>
+              <li><strong>Codex reviews and verifies.</strong> Codex reads the five-file patch, checks it against the contract, and downloads the CSV in a browser. It contains exactly the three visible Ready tasks, in order, with commas, quotes, and Unicode preserved.</li>
+              <li><strong>Routemark merges the reviewed result.</strong> Codex records a passing review. Routemark merges the same judged tree into the isolated demo project. The actual console shows the review and merge.</li>
+            </ol>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="band shout" id="who">
+    <div class="wrap">
+      <h2>For developers with more to build.</h2>
+      <p>Make delegation part of your everyday workflow. Give delegates substantial implementation
+        work. The aim is to leave more of your premium usage for planning, review, and the hard
+        problems that need your best model.</p>
+      <p>Small task? Claude Code or Codex can handle it directly.</p>
+    </div>
+  </section>
+
+  <section class="band" id="gets">
+    <div class="wrap">
+      <h2>More work. Same trusted Controller.</h2>
+      <div class="benefits">
+        <details class="benefit">
+          <summary><h3>You never leave Claude Code or Codex.</h3></summary>
+          <p>You keep working where you work now, and ask in plain words. Your model delegates,
+            waits, reviews and merges. Behind it the work gets done on a lower-cost model.</p>
+        </details>
+        <details class="benefit">
+          <summary><h3>No second harness to learn.</h3></summary>
+          <p>A delegate harness has to be installed, with a provider it can reach: a login, or a
+            hosted model that needs none. After that your model drives it, not you. No delegate
+            yet? Your model offers to set one up with you, and the login is yours to do.</p>
+        </details>
+        <details class="benefit">
+          <summary><h3>No account. No service unless you want one. Nothing sent to us without a key.</h3></summary>
+          <p>Routemark is a command-line tool on your machine. There is no account to make, and
+            without a key it sends us nothing. What it keeps is in one directory, <code>~/.routemark</code>, plus one
+            <code>routemark.toml</code> file in each project you add. Outside them it makes only what
+            you agree to: the skill links and, if you install the launcher, its launchd entry and
+            log.</p>
+        </details>
+        <details class="benefit">
+          <summary><h3>The model you trust has the last word.</h3></summary>
+          <p>Every result comes back to Claude Code or Codex. The checks run on one exact tree, it
+            reads the exact diff that would merge, and nothing merges without a review on record.
+            Whether it asks you first is agreed between you and it.</p>
+        </details>
+        <details class="benefit">
+          <summary><h3>Tests the delegate never sees.</h3></summary>
+          <p>Your Controller can keep checks of its own that the delegate is never shown. On a
+            sandboxed project it cannot reach them; on an open one they are kept out of its way.
+            They run on the judged tree beside the project's own, so the work does not have
+            to be judged by the delegate's own tests alone.</p>
+        </details>
+        <details class="benefit">
+          <summary><h3>A delegate that is unsure asks.</h3></summary>
+          <p>Every task tells the delegate how to ask a question it cannot decide, and to wait.
+            Your Controller sees the question and answers it while the delegate waits, about a
+            hundred seconds. If the run ended first, the answer goes in when the task is carried
+            on. Nobody has to guess.</p>
+        </details>
+        <details class="benefit">
+          <summary><h3>Your repository is never the workbench.</h3></summary>
+          <p>The delegate works in a private copy. What merges is exactly what was judged, after a
+            review on record.</p>
+        </details>
+        <details class="benefit">
+          <summary><h3>Your numbers, not our claims.</h3></summary>
+          <p>The aim is more useful work from the premium plan you already pay for.
+            <code>routemark report</code> shows what each merged task cost your Controller, read
+            from its own records on your machine. Beside it stands only what was measured there
+            too. Where a figure cannot be read, it says so; nothing is estimated in its place.</p>
+        </details>
+        <details class="benefit">
+          <summary><h3>Your models, your logins, your machine.</h3></summary>
+          <p>The delegate's model is yours to choose, from any provider your harness has. Routemark
+            holds no opinion on vendors; if you leave the model out it starts from the last
+            combination that worked. The harness talks to its provider under its own login, and
+            Routemark never handles that login's credential.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="band dark" id="guarantees">
+    <div class="wrap">
+      <h2>Your Controller reviews. Routemark guards the merge.</h2>
+      <p class="big muted">Claude Code or Codex is always in charge. That is the promise, and this
+        is what backs it. These hold because Routemark enforces them, not because a model was asked
+        nicely.</p>
+      <ul class="held short">
+        <li>A delegate works in its own private copy and never writes to your real repository.</li>
+        <li>What merges is exactly the tree that was judged.</li>
+        <li>No credential's value is ever printed, and one the delegate brought in stops the merge.</li>
+        <li>Nothing merges without a review on record, unless you waive the review yourself.</li>
+        <li>Checks the Controller keeps hidden stay hidden.</li>
+      </ul>
+      <p class="open">On an open project, the default, these hold against mistakes and ordinary
+        misbehaviour, not against a delegate deliberately attacking Routemark's own files; a
+        sandboxed or image project is where they hold against that.</p>
+
+      <details class="more">
+        <summary class="label">Learn more: each guarantee in full</summary>
+        <div class="inner">
+          <ul class="held full">
+            <li><strong>A delegate works in its own private copy and never writes to your real
+              repository.</strong> <span>On a sandboxed project it runs inside a macOS sandbox that
+              lets it change only that copy and the private home and temporary folder Routemark
+              makes beside it, and Routemark checks the sandbox holds on your machine before any
+              work starts. On an image project it runs in a container that can write, outside the
+              container's own throwaway files, only that copy, a private home and the run's
+              question folder Routemark makes beside it, and Routemark checks that fence in a
+              throwaway container from the same image before any work starts.</span></li>
+            <li><strong>What merges is exactly the tree that was judged.</strong> <span>If your
+              branch moved while the delegate worked, the judged change is applied on top of the
+              branch as it is now, checked again, and only then merged.</span></li>
+            <li><strong>No credential's value is ever printed, and one the delegate brought in
+              stops the merge.</strong> <span>What could merge is scanned for credentials; a finding
+              the delegate brought in holds the merge until you, in person, clear it with a reason.
+              One that was already in your project is reported and does not block.</span></li>
+            <li><strong>Nothing merges without a review on record</strong><span>, unless you waive
+              the review yourself. Waiving a review and clearing a credential finding work only
+              when a person runs them at a terminal; a Controller is told to hand them to
+              you.</span></li>
+            <li><strong>Checks the Controller keeps hidden stay hidden.</strong> <span>The delegate
+              never sees them.</span></li>
+          </ul>
+          <p class="open">On an open project, the default, the delegate is not sandboxed: it can see
+            what you can see, your files and your network alike, and
+            <code>routemark project add</code> says so. There these hold against mistakes and
+            ordinary misbehaviour, not
+            against a delegate deliberately attacking Routemark's own files; a sandboxed or image
+            project is where they hold against that.</p>
+          <p class="open">Two more things about how it behaves: a merge never overwrites work you
+            have not committed, and nothing stops a run except a person, or the budget your
+            Controller gave it.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="band tint" id="wrong">
+    <div class="wrap">
+      <h2>Failures get managed. Not merged by accident.</h2>
+      <p class="big muted">Routemark keeps the record. Claude Code or Codex investigates failures,
+        guides revisions, and—with your agreement—saves useful lessons for future sessions.</p>
+      <details class="more">
+        <summary class="label">How recovery and learning work</summary>
+        <div class="inner">
+          <ul class="stops-here turns">
+            <li><strong>Sent back, not thrown away.</strong> <span>A result that fails the review goes
+              back to the delegate with the findings, in the same session where the harness can, so
+              it keeps what it has already read; every step of a long session sends all of that
+              again, and Routemark says its size.</span></li>
+            <li><strong>Every attempt is kept, with the facts.</strong> <span>The exit code, whether
+              any work was done, the harness's own error, the full log. Routemark names no cause. Your
+              Controller reads the facts and names it.</span></li>
+            <li><strong>Whose was it?</strong> <span>For an attempt that failed, or one the review
+              sent back: the delegate's, the task as written, the environment, or Routemark
+              itself. <code>routemark report</code> counts the failures and the work sent back
+              apart.</span></li>
+            <li><strong>What worked is remembered.</strong> <span>The next delegation starts from the
+              last combination of harness, provider and model that worked on this project, and the
+              track record shows how each has done on your machine. It is advice. You
+              decide.</span></li>
+            <li><strong>The lesson stays on your machine.</strong> <span>A fix worth keeping is written
+              by your Controller, with your yes, into a skill of its own that later sessions read. An
+              upgrade never touches it.</span></li>
+            <li><strong>Nothing is stopped behind your back.</strong> <span>A run that looks stuck is
+              reported, with the facts. Nothing stops a run except a person, or the budget your
+              Controller gave it. <code>routemark console</code> shows what is running, what is
+              waiting on you and what finished.</span></li>
+          </ul>
+          <p class="plain">Routemark does not train on your work and does not change by itself. It
+            keeps the record. The model you trust does the learning.</p>
+          <nav class="links" aria-label="More on failures and work sent back">
+            <a href="docs.html#failed">How failures and work sent back are read, in the developer docs</a>
+          </nav>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="band" id="install">
+    <div class="wrap">
+      <h2>Get started in Claude Code or Codex.</h2>
+      <h3 class="way">Ask your Controller</h3>
+      <p>Open Claude Code or Codex in the folder you want to use Routemark in, and paste this:</p>
+      <div class="ask">
+        <p>Help me install Routemark and use it in this folder. Install it with
+          <code>uv tool install routemark</code>. Run <code>routemark skills install</code> and
+          show me what it would link; link it when I say yes. Then read two of its skills,
+          routemark-setup and routemark: <code>routemark home</code> prints Routemark's folder,
+          and both are in <code>skills/shipped/</code> under it. Follow the setup skill to set up
+          a delegate and add this folder as a project. Run every command yourself and tell me what
+          it printed. Ask me only the real choices, and ask before you install anything else.</p>
+        <button class="copy" type="button" data-copy="Help me install Routemark and use it in this folder. Install it with `uv tool install routemark`. Run `routemark skills install` and show me what it would link; link it when I say yes. Then read two of its skills, routemark-setup and routemark: `routemark home` prints Routemark's folder, and both are in `skills/shipped/` under it. Follow the setup skill to set up a delegate and add this folder as a project. Run every command yourself and tell me what it printed. Ask me only the real choices, and ask before you install anything else.">Copy the request</button>
+      </div>
+      <p class="muted"><strong>What stays yours.</strong> Logging in to the delegate's harness, in
+        your own terminal. On a Mac, if your Controller offers Routemark's launcher, typing yes to
+        <code>routemark launcher install</code> yourself.</p>
+      <details class="more" id="manual-setup">
+        <summary class="label">Set up by hand</summary>
+        <div class="inner">
+          <ol class="steps">
+            <li>
+              <h3>Install it</h3>
+              <pre data-copy><code>uv tool install routemark</code></pre>
+            </li>
+            <li>
+              <h3>Link its skills into Claude Code or Codex</h3>
+              <pre data-copy><code>routemark skills install --yes</code></pre>
+            </li>
+            <li>
+              <h3>See what is on your machine</h3>
+              <pre data-copy><code>routemark discover</code></pre>
+            </li>
+            <li>
+              <h3>Open Claude Code or Codex in a git project and say</h3>
+              <p class="say">Using Routemark, delegate this to OpenCode: add a short Getting started
+                section to README.md. Review it and merge it if it is good.</p>
+            </li>
+          </ol>
+          <p class="muted">No delegate on the machine yet? Your model offers to set one up with you,
+            asks before installing anything, and has you log in to the harness yourself. On Windows,
+            all of this happens inside WSL2: the full steps below say how.</p>
+        </div>
+      </details>
+
+      <details class="more">
+        <summary class="label">Learn more: the full steps, for Claude Code, Codex and each delegate</summary>
+        <div class="inner">
+          <ol class="steps" style="margin-top:0">
+            <li>
+              <h3>What you need first</h3>
+              <p>macOS, Linux or Windows with WSL2, git, uv (or pipx), and Claude Code or Codex,
+                run once: running it is what creates the folder Routemark links its skills into.
+                uv brings its own Python; pipx needs Python 3.11 or later.</p>
+            </li>
+            <li>
+              <h3>On Windows: everything lives on the Linux side</h3>
+              <p>WSL2 is a Linux machine inside Windows, with its own disk, home and programs.
+                The project, Routemark, the delegate harness and your Controller's own process all
+                go there. Windows holds the window you type into and the browser, nothing else.</p>
+              <p>In PowerShell, opened as Administrator:</p>
+              <pre data-copy><code>wsl --install -d Ubuntu-24.04</code></pre>
+              <p>Restart when it says to, run the same command a second time, and it opens Ubuntu
+                and asks for a Linux user name and password. From then on every step on this page
+                runs in the Ubuntu window, and <code>cd</code> first: a new Ubuntu window opens in
+                a Windows folder. Keep the project under your Linux home, never under
+                <code>/mnt/c</code>.</p>
+              <p>Three ways to drive it, all from the Linux side: Claude Code's command line
+                installed inside WSL2; the Claude desktop app with its session's environment set
+                to WSL; or Codex's command line installed inside WSL2. There is no sandbox and no
+                launcher there, as on Linux. The walk that proved it, step by step:
+                <a href="https://github.com/routemark/routemark/blob/main/docs/walkthrough-windows-wsl2.md">docs/walkthrough-windows-wsl2.md</a>.</p>
+            </li>
+            <li>
+              <h3>Install Routemark</h3>
+              <pre data-copy><code>uv tool install routemark</code></pre>
+              <p>or <code>pipx install routemark</code>.</p>
+            </li>
+            <li>
+              <h3>Link its skills into your Controller</h3>
+              <p>At a terminal the first command shows what it would link and asks before it links
+                anything; run by your Controller, it links nothing. The second makes the links
+                without asking.</p>
+              <pre data-copy><code>routemark skills install</code></pre>
+              <pre data-copy><code>routemark skills install --yes</code></pre>
+              <p class="muted">The one ordering rule: install Routemark, then
+                <code>routemark skills install</code>, and only then open your Controller.</p>
+            </li>
+            <li>
+              <h3>Open your Controller and ask</h3>
+              <div class="tabs">
+                <div class="tablist" role="tablist" aria-label="Your Controller">
+                  <button type="button" role="tab" id="tab-claude" aria-controls="panel-claude" aria-selected="true">Claude Code</button>
+                  <button type="button" role="tab" id="tab-codex" aria-controls="panel-codex" aria-selected="false" tabindex="-1">Codex</button>
+                </div>
+                <div class="panel" role="tabpanel" id="panel-claude" aria-labelledby="tab-claude">
+                  <h4>Claude Code</h4>
+                  <p>Open a new Claude Code session in a git project and say, for example:</p>
+                  <p class="say">Using Routemark, delegate this to OpenCode: add a short Getting
+                    started section to README.md. Review it and merge it if it is good.</p>
+                </div>
+                <div class="panel" role="tabpanel" id="panel-codex" aria-labelledby="tab-codex">
+                  <h4>Codex</h4>
+                  <p>Codex's own sandbox stops a delegate harness writing its state and reaching
+                    the network, so start it from the project with both opened. With OpenCode as
+                    the delegate:</p>
+                  <pre data-copy><code>codex --sandbox workspace-write -c sandbox_workspace_write.network_access=true --add-dir "$HOME/.routemark" --add-dir "$HOME/.local/share/opencode" --add-dir "$HOME/.config/opencode" --add-dir "$HOME/.cache/opencode"</code></pre>
+                  <p>Then say the same thing:</p>
+                  <p class="say">Using Routemark, delegate this to OpenCode: add a short Getting
+                    started section to README.md. Review it and merge it if it is good.</p>
+                  <p>Codex asks your approval before every <code>routemark merge</code>, because
+                    its sandbox protects <code>.git</code>: approving is correct. On Linux and in
+                    WSL2 it asks before every Routemark command that writes, the first
+                    <code>delegate</code> included, because its Linux sandbox makes your home
+                    read-only. Approving is correct there too.</p>
+                </div>
+              </div>
+              <p>The Controller runs <code>routemark delegate</code>, waits for the delegate to
+                finish, judges the result, and after its review runs <code>routemark merge</code>,
+                with your yes unless you told it to go ahead.</p>
+            </li>
+            <li>
+              <h3>Your delegate, and the model it runs</h3>
+              <p>If there is no delegate on the machine yet, the Controller offers to set one up
+                with you, asks before installing anything, and has you log in to the harness
+                yourself.</p>
+              <table>
+                <tr><th scope="col">Delegate</th><th scope="col">Runs on</th></tr>
+                <tr><td>OpenCode</td><td>Open and image projects; sandboxed up to 1.x</td></tr>
+                <tr><td>Prime</td><td>Open and sandboxed projects</td></tr>
+                <tr><td>Pi</td><td>Open and sandboxed projects</td></tr>
+              </table>
+              <p>The model is yours to choose, from any provider your harness has. See what is on
+                this machine:</p>
+              <pre data-copy><code>routemark discover</code></pre>
+              <p>Check a model before relying on it. This calls the provider, so it costs one short
+                prompt. The names here are an example: put your own in the three flags.</p>
+              <pre data-copy><code>routemark try --harness opencode --provider kimi-code-plan-global --model k3</code></pre>
+            </li>
+          </ol>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="band limits" id="limits">
+    <div class="wrap">
+      <h2>Here is where it stops.</h2>
+      <p class="big muted">The limits, said plainly, before you install.</p>
+      <ul class="stops-here">
+        <li><strong>Windows only through WSL2.</strong> <span>Everything lives on the Linux side.
+          No sandbox and no launcher there.</span></li>
+        <li><strong>The sandbox and the image are measured on macOS, and off by default.</strong>
+          <span>On an open project the delegate can see what you can see.</span></li>
+        <li><strong>Two Controllers, three delegates.</strong> <span>Claude Code and Codex drive.
+          OpenCode, Prime and Pi do the work.</span></li>
+        <li><strong>It is early.</strong> <span>Version <code>0.1.0</code>, with no
+          warranty.</span></li>
+        <li><strong>No promise that it pays.</strong> <span>It shows you your own numbers. We
+          publish none.</span></li>
+        <li><strong>We have never seen your machine.</strong> <span>It has been run on two Macs,
+          on Linux and on Windows through WSL2, on real providers.</span></li>
+      </ul>
+
+      <details class="more">
+        <summary class="label">Learn more: every limit, disclaimer and unknown</summary>
+        <div class="inner three">
+          <div>
+            <h3>What it does not do today</h3>
+            <ul>
+              <li><strong>Windows works through WSL2 only.</strong> <span>Open projects run on
+                macOS, Linux, and Windows through WSL2, where the project, Routemark and the
+                harness live on the Linux side. Claude Code's command line, the Claude desktop app's
+                WSL setting and Codex's command line inside WSL2 are measured; a Controller on the
+                Windows side can drive Routemark through <code>wsl</code> with an approval at every
+                command. Its own usage is not measured. Sandboxed projects run on macOS
+                only. Image projects run wherever <code>docker</code> answers, measured for real on
+                macOS with colima only.</span></li>
+              <li><strong>Two Controllers, three delegates.</strong> <span>Claude Code and Codex
+                drive; OpenCode, Prime and Pi are the delegates. All three run on open projects;
+                Pi and Prime are the sandboxed harnesses, and OpenCode 2.0 runs on open projects
+                and, in a container, on image projects, but not sandboxed until OpenCode offers a
+                way to run without listening on a port. A delegate
+                paid by a subscription login runs on open projects only, except on an OpenCode
+                1.x, which is given its saved logins; on a sandboxed project the way is an API
+                key you export yourself, and for OpenRouter, Anthropic and OpenAI on Pi or
+                Prime, Routemark keeps that key outside the sandbox, unless you also export a
+                subscription's token the harness takes first, such as
+                <code>ANTHROPIC_OAUTH_TOKEN</code>: then both are inside.</span></li>
+              <li><strong>Codex and a sandboxed project need one more step.</strong> <span>Codex
+                reaches a sandboxed project through Routemark's launcher, which asks before it
+                creates anything, or by running <code>routemark delegate</code> outside Codex's own
+                sandbox with your approval.</span></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Know this before you rely on it</h3>
+            <ul>
+              <li><strong>This is an early release.</strong> <span>It is numbered
+                <code>0.1.0</code>. A person walked it through three times. It can still
+                have defects.</span></li>
+              <li><strong>An open project is not sandboxed.</strong> <span>It is the default. The
+                delegate can see what you can see, your files and your network alike.</span></li>
+              <li><strong>Your delegate's provider sees what the delegate reads.</strong> <span>The
+                harness talks to its own provider under your login. On a sandboxed or image
+                project, an API key you exported can be put on its calls by Routemark's proxy on
+                your machine.</span></li>
+              <li><strong>It comes with no warranty.</strong> <span>The Apache License 2.0 says so
+                in full.</span></li>
+            </ul>
+          </div>
+          <div>
+            <h3>What nobody knows yet</h3>
+            <ul>
+              <li><strong>Whether it pays for your work.</strong> <span>Delegating has a cost of
+                its own: choosing, writing the task, watching, reviewing. A task too small to beat
+                that is better done by your Controller directly. Routemark shows you your own
+                figures; we publish none.</span></li>
+              <li><strong>How it behaves on your machine.</strong> <span>It has been run on two
+                Macs, on Linux and on Windows through WSL2, on real providers. We have never seen
+                yours.</span></li>
+              <li><strong>Other harnesses.</strong> <span>Only OpenCode, Prime and Pi have skills.
+                Another harness is untried.</span></li>
+            </ul>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- What we ask of a reader: a report. His "A: reports only" of 2026-11-14. -->
+  <section class="band about" id="report">
+    <div class="wrap">
+      <div class="who">
+        <h2>Tell us what happened on your machine.</h2>
+        <div>
+          <p>Routemark sends us nothing unless you connect an organisation's key. So if it goes
+            wrong for you, we do not know until you say so.</p>
+          <p>Open an issue and say what you ran, which harness and model did the work, and what
+            Routemark printed. A run that went wrong is the most useful thing you can send. A run
+            that went right on a setup we have not tried is the next most useful.</p>
+          <p>Read what you paste before you send it: a terminal can hold more than Routemark
+            printed.</p>
+          <nav class="links" aria-label="Where a report goes">
+            <a href="https://github.com/routemark/routemark/issues">Report what happened</a>
+            <a href="https://github.com/routemark/routemark/blob/main/SECURITY.md">Report a way round a guarantee, privately</a>
+          </nav>
+          <p class="muted">We do not take pull requests yet.
+            <a href="https://github.com/routemark/routemark/blob/main/CONTRIBUTING.md">The repository says why.</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band about" id="about">
+    <div class="wrap">
+      <div class="who">
+        <h2>We hit the usage wall first.</h2>
+        <div>
+          <p>Routemark is made by Saar Inc., a small software studio incorporated in Florida. We
+            build our own apps and AI tools, and software for clients, and we do it in Claude Code
+            and Codex all day.</p>
+          <p>We kept running out of plan usage before we ran out of work. Routemark began as the
+            internal framework we built to fix that on one machine. We then rebuilt it from scratch
+            as a product for machines we have never seen.</p>
+          <p><a href="https://saarinc.tech">More about Saar Inc. at saarinc.tech</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- The developer docs: docs.html. -->
+  <section class="band" id="docs">
+    <div class="wrap">
+      <div class="docs">
+        <h2>Developer docs</h2>
+        <p class="muted">How the private copy, the judged tree, the sandbox and the merge work, for
+          people who check a claim before they trust it.</p>
+        <nav class="links" aria-label="The developer docs, and what else to read">
+          <a href="docs.html">Read the developer docs</a>
+          <a href="https://github.com/routemark/routemark/blob/main/docs/quickstart.md">The quickstart</a>
+          <a href="https://github.com/routemark/routemark/blob/main/CHARTER.md">The charter</a>
+          <a href="https://github.com/routemark/routemark#readme">The README</a>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <section class="band dark close" style="border-bottom-color: var(--dark-2)">
+    <div class="wrap">
+      <h2>Keep building.<br>Keep your best model in charge.</h2>
+      <div class="start">
+        <a class="label primary-action" href="#install">Get started</a>
+      </div>
+      <nav class="links" aria-label="More">
+        <a class="label" href="https://github.com/routemark/routemark/blob/main/docs/quickstart.md">Quickstart</a>
+        <a class="label" href="https://github.com/routemark/routemark">Repository</a>
+        <a class="label" href="https://pypi.org/project/routemark/">PyPI</a>
+        <a class="label" href="https://github.com/routemark/routemark/issues">Report a problem</a>
+        <a class="label" href="https://github.com/routemark/routemark/blob/main/SECURITY.md">Report a way round a guarantee, privately</a>
+      </nav>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="name" href="#top"><img src="logo.png" alt="" width="32" height="32"><span class="label">Routemark</span></a>
+    <div class="words">
+      <p>Free under the Apache License 2.0, copyright Saar Inc. The name Routemark is Saar Inc.'s
+        mark, and the licence grants no right to it, except to say where the software comes from. Claude and Codex are the names of other
+        companies' products; Routemark is not affiliated with either.</p>
+      <nav aria-label="The site's other pages">
+        <a class="label" href="docs.html">Developer docs</a>
+        <a class="label" href="team.html">Routemark for teams</a>
+        <a class="label" href="terms.html">Terms and privacy</a>
+        <a class="label" href="https://saarinc.tech">Saar Inc.</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.documentElement.classList.add('js');
+
+  // Copy buttons: one on each command block, and the ones in the command bars.
+  document.querySelectorAll('pre[data-copy]').forEach(function (pre) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'copy'; b.textContent = 'Copy';
+    b.setAttribute('data-copy', pre.textContent.trim());
+    pre.appendChild(b);
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button.copy');
+    if (!b || !navigator.clipboard) return;
+    navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function () {
+      var label = b.getAttribute('data-label') || b.textContent;
+      b.setAttribute('data-label', label);
+      b.textContent = 'Copied';
+      setTimeout(function () { b.textContent = label; }, 1600);
+    });
+  });
+
+  // Tabs: without this script both panels are shown, one under the other.
+  document.querySelectorAll('.tabs').forEach(function (box) {
+    var tabs = Array.prototype.slice.call(box.querySelectorAll('[role="tab"]'));
+    function show(tab) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { show(t); });
+      t.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        var next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        show(next); next.focus();
+      });
+    });
+    show(tabs[0]);
+  });
+
+  // A link to something inside a closed "Learn more" opens it.
+  function openFor(hash) {
+    if (!hash || hash.length < 2) return;
+    var el = document.getElementById(hash.slice(1));
+    var d = el && el.closest('details');
+    if (d) { d.open = true; el.scrollIntoView(); }
+  }
+  openFor(location.hash);
+  window.addEventListener('hashchange', function () { openFor(location.hash); });
+})();
+</script>
+<script src="workflow.js" defer></script>
+</body>
+</html>

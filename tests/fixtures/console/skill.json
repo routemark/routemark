@@ -1,0 +1,54 @@
+{
+  "where": "own",
+  "name": "routemark-opencode-custom",
+  "files": [
+    {
+      "name": "SKILL.md",
+      "bytes": 793,
+      "cut": false,
+      "lines": [
+        "---",
+        "name: routemark-opencode-custom",
+        "description: Read with routemark-opencode: what this machine has learned about Kimi on the coding plan.",
+        "---",
+        "",
+        "# Kimi on the coding plan",
+        "",
+        "**Who this is for.** The Controller, never a delegate.",
+        "",
+        "A 403 from this provider has meant a used-up quota here, not a login problem.",
+        "Check the plan's page before running `routemark try` again.",
+        "",
+        "## What to do",
+        "",
+        "- Wait for the quota to come back, or",
+        "- use `ollama-cloud/kimi-k3`, which **has worked here**.",
+        "",
+        "1. Say what you saw to the user.",
+        "2. Record whose failure it was:",
+        "",
+        "```",
+        "routemark attribute --run \"$RUN\" --whose environment --why \"the plan's quota was used up\"",
+        "```",
+        "",
+        "| When | What it meant |",
+        "|---|---|",
+        "| 403 | quota |",
+        "",
+        "The plan's page is https://example.com/plan and it is not a link here.",
+        "",
+        "<script>alert(1)</script>"
+      ]
+    },
+    {
+      "name": "notes.toml",
+      "bytes": 21,
+      "cut": false,
+      "lines": [
+        "[kimi]",
+        "quota = \"403\""
+      ]
+    }
+  ],
+  "could_not_say": []
+}

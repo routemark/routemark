@@ -1,0 +1,29 @@
+# A worked example of the visible half: the task contract the delegate is given
+# (section 4 of the loop skill). A small stdlib Python project, sandboxed. Copy
+# it to your scratch directory or `$TMPDIR`, outside the project, and rewrite it for your task;
+# README.md beside it says where and how it is passed.
+
+task = """
+Write `tabs.py`: read a plain-text ledger of who paid what on standard input and print what each person is owed, in cents.
+
+Each ledger line reads `<payer> paid <amount> for <name>,<name>,...`, for example `alice paid 30.00 for alice,bob,carol`. The amount always has two decimals. Blank lines and lines starting with `#` are ignored.
+
+The payer is owed the whole amount. The amount is shared equally among the names after `for`; when it does not divide exactly, the first names in the order written each carry one cent more.
+
+Print one line per person named anywhere in the ledger, sorted by name: the name, a space, and the balance in cents, with `+` before a positive balance, `-` before a negative one, and `0` for none. For example `alice +2000`, `bob -1000`, `dave 0`.
+
+It is run as `python3 tabs.py < ledger.txt`. Write tests for it in `test_tabs.py`, runnable with `python3 -m unittest`.
+"""
+
+scope = ["tabs.py", "test_tabs.py", ".gitignore"]
+
+acceptance = [
+  "`python3 -m unittest` passes",
+  "`printf 'alice paid 30.00 for alice,bob,carol\\n' | python3 tabs.py` prints `alice +2000`, `bob -1000` and `carol -1000`, one per line",
+]
+
+allowed = """
+Change only the files named in the scope. Use only Python's standard library: install nothing, for the project or for the machine. Deploy, publish or release nothing to anything live. Do not reach for outside tooling or applications the task did not ask for.
+Keep scratch files inside your copy, /tmp included: write no file outside the directory you were started in.
+Leave no build artefacts behind: add `__pycache__/` to `.gitignore`.
+"""

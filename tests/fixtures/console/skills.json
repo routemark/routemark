@@ -1,0 +1,271 @@
+{
+  "now": "2026-09-24T17:00:00+00:00",
+  "install": {
+    "command": "routemark skills install",
+    "whose": "the Controller's"
+  },
+  "shipped": {
+    "copied": true,
+    "taken_from": "0.1.0b21",
+    "stale": null,
+    "skills": [
+      {
+        "name": "routemark",
+        "description": "Use when the user wants work delegated to another harness, or asks how a delegation is going.",
+        "files": [
+          {
+            "name": "SKILL.md",
+            "bytes": 8624
+          },
+          {
+            "name": "RECOMMENDATIONS.md",
+            "bytes": 11342
+          },
+          {
+            "name": "REFERENCE.md",
+            "bytes": 87124
+          },
+          {
+            "name": "examples/python-stdlib-sandboxed/task.toml",
+            "bytes": 912
+          }
+        ],
+        "changed": "2026-09-24T09:00:00+00:00",
+        "additions": [],
+        "links": [
+          {
+            "controller": "Claude Code",
+            "state": "linked",
+            "why": null
+          },
+          {
+            "controller": "Codex",
+            "state": "linked",
+            "why": null
+          }
+        ]
+      },
+      {
+        "name": "routemark-fix",
+        "description": "Use when a delegation failed, or a harness will not start.",
+        "files": [
+          {
+            "name": "SKILL.md",
+            "bytes": 19210
+          }
+        ],
+        "changed": "2026-09-24T09:00:00+00:00",
+        "additions": [
+          "routemark-fix-extension"
+        ],
+        "links": [
+          {
+            "controller": "Claude Code",
+            "state": "linked",
+            "why": null
+          },
+          {
+            "controller": "Codex",
+            "state": "linked",
+            "why": null
+          }
+        ]
+      },
+      {
+        "name": "routemark-opencode",
+        "description": "Use before delegating through OpenCode, and when OpenCode misbehaves.",
+        "files": [
+          {
+            "name": "SKILL.md",
+            "bytes": 24229
+          },
+          {
+            "name": "REPORT.md",
+            "bytes": 14435
+          }
+        ],
+        "changed": "2026-09-24T09:00:00+00:00",
+        "additions": [
+          "routemark-opencode-custom"
+        ],
+        "links": [
+          {
+            "controller": "Claude Code",
+            "state": "linked",
+            "why": null
+          },
+          {
+            "controller": "Codex",
+            "state": "left alone",
+            "why": "a folder of that name is already there, and it is not a link of Routemark's"
+          }
+        ]
+      },
+      {
+        "name": "routemark-setup",
+        "description": "Use when Routemark is new on a machine or a project.",
+        "files": [
+          {
+            "name": "SKILL.md",
+            "bytes": 15102
+          },
+          {
+            "name": "evaluation-task.toml",
+            "bytes": 640
+          }
+        ],
+        "changed": "2026-09-24T09:00:00+00:00",
+        "additions": [],
+        "links": [
+          {
+            "controller": "Claude Code",
+            "state": "linked",
+            "why": null
+          },
+          {
+            "controller": "Codex",
+            "state": "linked",
+            "why": null
+          }
+        ]
+      }
+    ]
+  },
+  "own": {
+    "skills": [
+      {
+        "name": "routemark-opencode-custom",
+        "description": "Read with routemark-opencode: what this machine has learned about Kimi on the coding plan.",
+        "adds_to": "routemark-opencode",
+        "not_linked_because": null,
+        "files": [
+          {
+            "name": "SKILL.md",
+            "bytes": 911
+          },
+          {
+            "name": "notes.toml",
+            "bytes": 21
+          }
+        ],
+        "changed": "2026-09-23T18:30:00+00:00",
+        "links": [
+          {
+            "controller": "Claude Code",
+            "state": "linked",
+            "why": null
+          },
+          {
+            "controller": "Codex",
+            "state": "linked",
+            "why": null
+          }
+        ],
+        "check": {
+          "checked": 2,
+          "failures": []
+        }
+      },
+      {
+        "name": "routemark-fix-extension",
+        "description": "<img src=x onerror=alert(1)> Read with routemark-fix: how this machine recovers a stopped run.",
+        "adds_to": "routemark-fix",
+        "not_linked_because": null,
+        "files": [
+          {
+            "name": "SKILL.md",
+            "bytes": 1840
+          }
+        ],
+        "changed": "2026-09-20T11:05:00+00:00",
+        "links": [
+          {
+            "controller": "Claude Code",
+            "state": "linked",
+            "why": null
+          },
+          {
+            "controller": "Codex",
+            "state": "linked",
+            "why": null
+          }
+        ],
+        "check": {
+          "checked": 3,
+          "failures": [
+            {
+              "file": "SKILL.md",
+              "line": 14,
+              "text": "routemark delegate --tasks task.toml",
+              "why": "--tasks is not an option of `routemark delegate`."
+            }
+          ]
+        }
+      },
+      {
+        "name": "release-notes",
+        "description": "Use when the user asks for release notes from merged tasks.",
+        "adds_to": null,
+        "not_linked_because": null,
+        "files": [
+          {
+            "name": "SKILL.md",
+            "bytes": 2210
+          }
+        ],
+        "changed": "2026-09-22T08:00:00+00:00",
+        "links": [
+          {
+            "controller": "Claude Code",
+            "state": "linked",
+            "why": null
+          },
+          {
+            "controller": "Codex",
+            "state": "not linked",
+            "why": null
+          }
+        ],
+        "check": {
+          "checked": 1,
+          "failures": []
+        }
+      },
+      {
+        "name": "routemark-setup",
+        "description": "A copy of the shipped setup skill, changed by hand.",
+        "adds_to": null,
+        "not_linked_because": "a skill that ships with Routemark is already called 'routemark-setup', so the one in /Users/someone/.routemark/skills/own is not linked. Rename it, or call it routemark-setup-custom or routemark-setup-extension for an addendum to the shipped one.",
+        "files": [
+          {
+            "name": "SKILL.md",
+            "bytes": 15480
+          }
+        ],
+        "changed": "2026-09-21T16:45:00+00:00",
+        "links": [],
+        "check": {
+          "checked": 1,
+          "failures": []
+        }
+      }
+    ]
+  },
+  "controllers": [
+    {
+      "name": "Claude Code",
+      "dir": "/Users/someone/.claude/skills",
+      "linked": 7,
+      "not_linked": 0,
+      "left_alone": 0
+    },
+    {
+      "name": "Codex",
+      "dir": "/Users/someone/.codex/skills",
+      "linked": 5,
+      "not_linked": 1,
+      "left_alone": 1
+    }
+  ],
+  "could_not_say": []
+}

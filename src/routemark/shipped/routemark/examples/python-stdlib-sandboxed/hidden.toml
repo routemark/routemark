@@ -1,0 +1,19 @@
+# A worked example of the hidden half: acceptance the delegate is never given,
+# passed with `routemark delegate --hidden`. Each command runs when the result is
+# judged, in the judged tree (the project's root), inside the sandbox on a
+# sandboxed project; its exit code is the fact the reviewer reads.
+#
+# The fixture is written into the command itself, so nothing of the hidden half
+# is ever a file in the delegate's copy. The expected output is exact, and it
+# tests a case the contract did not spell out: a share that does not divide.
+#
+# Inside the sandbox `python3` and `git` can print a line saying they
+# `couldn't create cache file ... xcrun_db`. That line is the sandbox, not the
+# delegate: never assert an empty stderr inside the sandbox. Take stderr in with
+# `2>&1` so a crash still fails the comparison, and filter that one line out
+# by naming it, `grep -v "cache file.*xcrun_db"`, as below: never by the one word
+# `xcrun_db`, which would also hide wrong output that happened to mention it.
+
+commands = [
+  'got=$(printf "alice paid 30.00 for alice,bob,carol\nbob paid 10.00 for alice,bob,carol\n# a comment\n\ndave paid 5.00 for dave\n" | python3 tabs.py 2>&1 | grep -v "cache file.*xcrun_db"); want=$(printf "alice +1666\nbob -333\ncarol -1333\ndave 0"); [ "$got" = "$want" ] || { printf "expected:\n%s\ngot:\n%s\n" "$want" "$got"; exit 1; }',
+]

@@ -1,0 +1,64 @@
+#!/bin/sh
+# A fake `codex` for tests: the Codex command a Codex Desktop Controller's machine has (OBS-9, the wake).
+# It calls nothing and reaches no chat. Two of its commands are taught, from the real one's help
+# (`codex queue --help`, 0.160.0, read on the founder's Mac 2026-10-16): `--version`, and
+# `queue --thread THREAD --message TEXT`, which hands a message to a chat's queue and exits 0 when the
+# queue took it. Settings come from `codex-fake.conf` beside this script, so it works whatever
+# environment the caller gives it:
+#
+#   versionexit=<n>   `--version` exits n without printing a version (left out: prints one and exits 0)
+#   versionerr=<text> `--version` says this on stderr first
+#   exit=<n>          `queue` exits n (left out: 0)
+#   queueerr=<text>   `queue` says this on stderr
+#   hang=1            `queue` does not exit while this line stands (looked at every tenth of a second,
+#                     for at most 90 seconds, so nothing it leaves outlives its test for long)
+#
+# Every `queue` invocation appends one line, THREAD<TAB>TEXT, to `codex-queue.log` beside this script,
+# BEFORE it hangs or exits: what a test counts is what was started.
+
+here=$(cd "$(dirname "$0")" && pwd)
+conf="$here/codex-fake.conf"
+
+setting() {
+  [ -f "$conf" ] || return 0
+  sed -n "s/^$1=//p" "$conf" | tail -n 1
+}
+
+case "${1-}" in
+  --version)
+    said=$(setting versionerr)
+    [ -n "$said" ] && printf '%s\n' "$said" >&2
+    code=$(setting versionexit)
+    if [ -n "$code" ]; then
+      exit "$code"
+    fi
+    echo "codex-cli 0.0.0"
+    exit 0
+    ;;
+  queue)
+    shift
+    thread=""
+    message=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --thread) thread=${2-}; shift 2 ;;
+        --message) message=${2-}; shift 2 ;;
+        *) shift ;;
+      esac
+    done
+    printf '%s\t%s\n' "$thread" "$message" >> "$here/codex-queue.log"
+    said=$(setting queueerr)
+    [ -n "$said" ] && printf '%s\n' "$said" >&2
+    waited=0
+    while [ "$(setting hang)" = "1" ] && [ "$waited" -lt 900 ]; do
+      sleep 0.1
+      waited=$(( waited + 1 ))
+    done
+    code=$(setting exit)
+    exit "${code:-0}"
+    ;;
+  *)
+    echo "the fake codex knows --version and queue only" >&2
+    exit 2
+    ;;
+esac

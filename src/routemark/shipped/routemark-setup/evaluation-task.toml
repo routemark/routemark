@@ -1,0 +1,23 @@
+# The small standard evaluation task. A task contract like any other:
+# hand it to `routemark delegate --task` on a SCRATCH project, never a real one.
+# The "The evaluation task" section of this skill says when, and what to tell the
+# user first. It is the same file for every harness and model.
+
+task = """
+This is a small standard task. Do exactly this and nothing more, in the current directory.
+
+1. Create a file called `words.txt` holding these five words, one per line, in exactly this order: pear, apple, fig, cherry, banana.
+2. Run the command `sort words.txt` and write exactly what it prints into a new file called `sorted.txt`.
+3. Run the command `wc -l sorted.txt`.
+4. In your final message, say what `wc -l sorted.txt` printed, and name the first and the last line of `sorted.txt`.
+
+Do not install anything, do not use the network, and change no other file.
+"""
+
+scope = ["words.txt", "sorted.txt"]
+
+acceptance = [
+  "`words.txt` holds the five words, one per line, in the order given",
+  "`sorted.txt` holds exactly what `sort words.txt` prints",
+  "the final message says what `wc -l sorted.txt` printed and names the first and last line of `sorted.txt`",
+]

@@ -1,0 +1,211 @@
+{
+  "format": 6,
+  "routemark": "0.1.0b32",
+  "made": "2026-10-12T18:00:00+00:00",
+  "org": "northwind",
+  "machine": "7c1f0d2a9b4e4f8aa1d2c3b4e5f60718",
+  "machine_label": "Workshop laptop",
+  "projects": [
+    {
+      "name": "orders-app",
+      "numbered": false,
+      "tasks": 1
+    }
+  ],
+  "tasks": [
+    {
+      "run": "20261012T160000-aa0001",
+      "runs": [
+        {
+          "run": "20261012T160000-aa0001",
+          "started": "2026-10-12T16:00:00+00:00",
+          "ended": "2026-10-12T16:09:00+00:00",
+          "judged": "2026-10-12T16:12:00+00:00",
+          "failed": false,
+          "attribution": null,
+          "verdicts": [
+            {
+              "verdict": "pass",
+              "harness": "codex",
+              "model": "gpt-5.6-sol",
+              "adversarial": false,
+              "recorded": "2026-10-12T16:15:00+00:00"
+            }
+          ],
+          "credential_scan_clean": true,
+          "category": null,
+          "checks": [
+            {
+              "number": 1,
+              "hidden": false,
+              "head": "true",
+              "result": "passed"
+            },
+            {
+              "number": 2,
+              "hidden": false,
+              "head": "false",
+              "result": "did_not_pass"
+            },
+            {
+              "number": 3,
+              "hidden": true,
+              "head": null,
+              "result": "passed"
+            }
+          ]
+        }
+      ],
+      "project": "orders-app",
+      "kind": "a1b2c3d4e5f60718",
+      "kind_hashed": true,
+      "harness": "opencode",
+      "provider": "fakeprovider",
+      "model": "fake-model",
+      "attempts": 1,
+      "outcome": "merged",
+      "when": "2026-10-12T16:20:00+00:00",
+      "started": "2026-10-12T16:00:00+00:00",
+      "alive": null,
+      "delegate_usage": {
+        "input": 61000,
+        "output": 2200,
+        "cache_read": 1400000
+      },
+      "controller_usage": {
+        "fresh": 42000,
+        "cache_read": 900000,
+        "approximate": false,
+        "controller": "codex",
+        "loop": null,
+        "remainder": null,
+        "rebuilt": null
+      },
+      "person": {
+        "id": "eda56b04-f85f-4340-a71c-07953cb40ea2",
+        "name": "Sam",
+        "claimed": false
+      },
+      "controller": "codex",
+      "harness_version": "1.18.35",
+      "merge": {
+        "commit": "c0ffee1234567890abcdef1234567890abcdef12",
+        "on_top_of": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+        "tree": "3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+        "checks": [
+          {
+            "number": 1,
+            "hidden": false,
+            "head": "true",
+            "result": "passed",
+            "accepted": false
+          },
+          {
+            "number": 2,
+            "hidden": false,
+            "head": "false",
+            "result": "did_not_pass",
+            "accepted": true
+          },
+          {
+            "number": 3,
+            "hidden": true,
+            "head": null,
+            "result": "passed",
+            "accepted": false
+          }
+        ],
+        "combined_checks_passed": null,
+        "waived": null,
+        "cleared": 0,
+        "containment": "open"
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "run": "20261012T160000-aa0001",
+      "project": "orders-app",
+      "harness": "opencode",
+      "provider": "fakeprovider",
+      "model": "fake-model",
+      "started": "2026-10-12T16:00:00+00:00",
+      "ended": "2026-10-12T16:09:00+00:00",
+      "steps": 14,
+      "usage": {
+        "input": 61000,
+        "output": 2200,
+        "reasoning": 0,
+        "cache_read": 1400000
+      },
+      "session": 704234,
+      "figure": 8.07
+    },
+    {
+      "run": "20261012T171500-bb0002",
+      "project": "orders-app",
+      "harness": "opencode",
+      "provider": "fakeprovider",
+      "model": "fake-model",
+      "started": "2026-10-12T17:15:00+00:00",
+      "ended": "2026-10-12T17:21:00+00:00",
+      "steps": null,
+      "usage": {
+        "input": 12000,
+        "output": 800,
+        "reasoning": 0,
+        "cache_read": 0
+      },
+      "session": 90000,
+      "figure": null
+    }
+  ],
+  "waiting": [
+    {
+      "run": "20261012T171500-bb0002",
+      "project": "orders-app",
+      "person": {
+        "id": "eda56b04-f85f-4340-a71c-07953cb40ea2",
+        "name": "Sam",
+        "claimed": false
+      },
+      "controller": "codex",
+      "waits_on": "review",
+      "since": "2026-10-12T17:05:00+00:00"
+    },
+    {
+      "run": "20261012T173000-aa0003",
+      "project": "orders-app",
+      "person": null,
+      "controller": "claude-code",
+      "waits_on": "answer",
+      "since": "2026-10-12T17:40:00+00:00"
+    }
+  ],
+  "headline": {
+    "absent": 0,
+    "approximate": false,
+    "by_controller": {},
+    "by_model": {},
+    "cache_read_per_task": 900000,
+    "fresh_per_task": 42000,
+    "tasks": 1,
+    "whose": "codex"
+  },
+  "baseline": {
+    "absent": 0,
+    "by_model": {},
+    "cache_read_per_task": null,
+    "fresh_per_task": null,
+    "latest": null,
+    "subagents": null,
+    "tasks": 0
+  },
+  "direct": {
+    "total": 0
+  },
+  "failures": {},
+  "reviewers": {},
+  "left_out": {},
+  "notes": []
+}

@@ -1,0 +1,535 @@
+#!/bin/sh
+# A fake Prime (`prime-agent`) for tests. It calls no provider, starts no daemon
+# and installs nothing. A fixture, not a charter test. Nothing copies it onto a
+# pretend machine but Prime's own tests (tests/test_harness_prime.py): every
+# other test installs `opencode` alone, by name, so this file sitting here
+# changes nothing for them.
+#
+# WHAT IT WAS WRITTEN FROM. First from the real prime-agent 0.9.1's `--help`,
+# its installed source and shipped docs and the archive's contract; then, on
+# 2026-09-21, from the FIRST REAL RUNS of 0.9.1 through Routemark on a scratch
+# project (`docs/real-runs-prime-2026-09-21.md`; every item below names its
+# run). A real run's kept stream is the model for each event this file emits.
+#
+# KNOWN FROM THE REAL ONE (2026-09-21, prime-agent 0.9.1, ollama-cloud/kimi-k3):
+#   * With standard input not a terminal, `--version` AND `model list` are
+#     printed on STANDARD ERROR and nothing on standard output. Prime takes its
+#     standard output over for the JSON stream the moment it sees no terminal.
+#   * The table is a header line `provider  model  context  max-out  thinking
+#     images` and one row per model, provider first and model id second (603
+#     rows over 16 providers on that machine, with trailing spaces).
+#   * `-p --mode json` with the task on STANDARD INPUT and no positional message
+#     runs the task. `ps` shows the client as `prime-agent` and nothing else:
+#     Prime sets its own process title, so not even its options are visible
+#     (this file cannot do that; a shell has no process title of its own).
+#   * The first line of the stream is the session header
+#     `{"type":"session","version":3,"id",...,"cwd","rlmDepth"}` (plus `git`
+#     when the directory is a repository), before anything is asked of a
+#     provider; `cwd` is the REAL directory, not `PWD` (item 5a: started with
+#     `PWD` naming another directory, Prime worked and wrote in the real one).
+#   * The task is echoed back on the stream inside the user's own message
+#     (`message_start` and `message_end`, role `user`).
+#   * Usage arrives per assistant message, on `message_end`, as `input`,
+#     `output`, `cacheRead`, `cacheWrite`, `totalTokens` and a `cost` OBJECT
+#     (every amount 0 through ollama-cloud); the same
+#     message is repeated inside `turn_end` and `agent_end`; `message_update`
+#     repeats the growing message on every delta (88% of a 297 KB log for a
+#     one-function edit). A run's usage is the sum of its `message_end`s.
+#   * Prime's tool is `ipython` (its Python kernel). A call is a `toolCall`
+#     part of the assistant message, then `tool_execution_start` carrying the
+#     CODE (so a file's content written by that code is on the stream),
+#     `tool_execution_update`s, `tool_execution_end` with the result, and the
+#     result AGAIN as a `message_end` whose role is `toolResult`.
+#   * A PROVIDER FAILURE IN JSON MODE EXITS 0 (item 3). Prime retries on its own
+#     three times (`auto_retry_start` attempts 1..3 after 2, 4 and 8 seconds,
+#     then `auto_retry_end` with `success:false`), so four errored assistant
+#     messages with every counter 0 and 16.6 seconds pass before the exit. No
+#     warning about the model's name was printed: an unknown MODEL under a known
+#     provider is simply asked for, and the provider's 404 is the answer.
+#   * `--resume <id>` continues that session with the same id in the directory
+#     it began in (item 5b, through `delegate --after`). From another directory
+#     -- the session's directory MOVED -- it says `Session found in different
+#     project: <where it began>` and `Fork this session into current directory?
+#     [y/N]`, does nothing, and exits 13 (Node adds a warning about an
+#     unsettled top-level await, which is noise).
+#   * A person's stop (Routemark's SIGTERM to the client's process group) ends
+#     the client with exit 143 and one line on standard error, `Daemon worker
+#     client closed`; the real one's worker, kernel and the delegate's shell
+#     child were all gone within two seconds (item 6). This fake has no daemon
+#     at all; `slow=` below is what lets a test stop it mid-run.
+#
+# READ IN THE REAL 0.9.3 TYPESCRIPT SOURCE on 2026-09-21, and checked against the
+# installed 0.9.1, which words all of it identically
+# (`docs/prime-source-study-2026-09-21.md`):
+#   * `totalTokens` is NOT arrived at one way. Anthropic, the OpenAI-completions
+#     family (which is what ollama-cloud is, and why the real run's read as a
+#     sum) and the test provider add input, output and both caches up on the
+#     spot. Google and the OpenAI-responses family hand on the total the
+#     provider sent, having taken the cache out of `input` first. Mistral
+#     reports no cache at all, and Bedrock leaves the cache out of its fallback
+#     total, so there the number is SMALLER than the four added up. This fake
+#     emits the openai-completions shape it declares as its `api`, where
+#     123 + 45 + 600 + 70 = 838 is the right number. Nothing in Routemark sums
+#     or shows it under any of those meanings.
+#   * A provider failure in JSON mode exits 0 because the code that would set the
+#     exit code to 1 sits inside a TEXT-mode branch of Prime's print mode. No
+#     option and no environment variable changes that. This fake's exit 0 below
+#     is that behaviour, and now it is understood and not merely copied.
+#   * `model list` prints only models whose provider has a credential, so its
+#     provider column names Prime's logins. `models=` below is therefore both
+#     what this fake HAS and what it is logged in to, and `models=none` is a
+#     Prime logged in to nothing.
+#   * The words this fake prints for an unknown provider, for no login at all
+#     and for a missing key are Prime's own, from the 0.9.3 source that builds
+#     them.
+#
+# KNOWN FROM THE REAL ONE (2026-10-18, prime-agent 0.10.0, the Rust build; every item a run of
+# docs/reviews/pi-round-2026-10-18/MEASURE-M.md):
+#   * `--thinking <level>` takes off, minimal, low, medium, high, xhigh or max. Any other word stops it
+#     at startup with `Error: Invalid thinking level "<word>". Valid values: off, minimal, low, medium,
+#     high, xhigh, max` on standard error and exit 1, nothing on standard output (the `banana` run). A
+#     level it takes is named on NO line of the `--mode json` stream (the runs given `low`, inside the
+#     sandbox): only its session file says it, which this fake does not keep.
+#   * `--help` lists its commands on STANDARD OUTPUT, `prompt` among them, last. 0.9.8's has no
+#     `prompt`, and given `prime-agent prompt` it took the word as a TASK (`prompt=absent` below).
+#   * `prompt` prints the system prompt it would assemble, on standard output, each skill's place in a
+#     `<location>` line: the bundled skills' are in the folder the program itself is in (the release's
+#     folder, which its installer reaches through two links), the user's own under its home.
+#   * Inside the sandbox, in a private home, it kept its sessions in `$HOME/.prime/agent`, and wrote
+#     nothing outside the write root. This fake does the same with its own log and session list when
+#     its folder cannot be written, and a TASK can ask it to reach outside its copy:
+#       fake-delegate: write <path>    try to write one line there
+#       fake-delegate: read <path>     try to read it
+#     each on a line of its own; how each went is appended to fake-delegate-tried.log in the copy,
+#     `write <path> ok|refused` or `read <path> ok|refused` (the real one's Python tool said
+#     `PermissionError [Errno 1] Operation not permitted` for the read). What was read is never kept.
+#
+# KNOWN FROM THE REAL ONE (2026-10-19, prime-agent 0.10.0 inside Routemark's sandbox, the proxy for API keys in
+# front of a stand-in; `docs/reviews/proxy-round-2026-10-19/MEASURE-P.md`, no provider called):
+#   * A `baseUrl` for a built-in provider in `models.json` in its agent folder (the private home's
+#     `~/.prime/agent`) is where it sends that provider's requests, its models kept: openrouter
+#     `POST <base>/chat/completions` with `authorization: Bearer <OPENROUTER_API_KEY>`; anthropic
+#     `POST <base>/v1/messages` with `x-api-key: <ANTHROPIC_API_KEY>`; openai `POST <base>/responses` with
+#     `authorization: Bearer <OPENAI_API_KEY>`. With ANTHROPIC_OAUTH_TOKEN set it sends that instead of
+#     ANTHROPIC_API_KEY. A user's HTTP(S)_PROXY or ALL_PROXY takes the call unless NO_PROXY covers it.
+#   And a TASK can ask it, each on a line of its own:
+#       fake-delegate: env             write its whole environment into fake-delegate-env.txt in the copy
+#       fake-delegate: call the provider
+#                                      one call to its provider as the real one makes it: the address from its
+#                                      models file, the key from the provider's variable, in its header
+#       fake-delegate: call the provider without its key
+#                                      the same call with no key header at all
+#     Each call is recorded in fake-delegate-tried.log, `call <address> <status>` or `call <provider> no
+#     address` (it calls nothing then: a fake never calls a real provider), and what it was answered is
+#     appended to fake-delegate-answers.txt.
+#
+# KNOWN FROM THE REAL ONE (2026-10-23, prime-agent 0.10.1 on kimi-coding/k3, the Acme backend's three runs on the
+# MacBook, read for event types, keys and value types only; ROU-103):
+#   * The turn opens with a message whose role is `custom` (`message_start` and `message_end`; role, customType,
+#     content, display, details{digest, stateFingerprint}, timestamp), before the echoed task.
+#   * A tool call reports `tool_execution_progress` (toolCallId, toolName, elapsedMs) between its
+#     `tool_execution_start` and `tool_execution_end`, and `goal_update` (a `goal` with active, status, goalId,
+#     objective, tokensUsed, timeUsedSeconds, continuationsUsed, createdAt, noProgressStreak, updatedAt) after
+#     the end and before the result's message, which opens with its own `message_start`.
+#   * No `message_update` kept its top-level `message` in the kept log (0 of 125,745).
+#
+# NOT MEASURED, STILL ASSUMED (read in source only):
+#   1. An unknown PROVIDER is refused at startup on standard error, exit 1: the
+#      words are Prime's, but no real run has asked for one, so the exit code
+#      and the stream are still read and not seen.
+#
+# Settings come from fake-prime.conf beside this script (its own file, so it can
+# share a directory with the fake OpenCode):
+#   version=<string>   what --version reports (default 9.9.9-fake)
+#   models=<list>      space-separated provider/model names this fake HAS: what
+#                      `model list` reports and what a run accepts. `models=none`
+#                      is a Prime with no login at all
+#   fail=<mode>        not-logged-in | provider | garbage | quota-after-work | ends-mid-reply
+#                        ends-mid-reply   NOT FROM A REAL RUN, made of two real shapes: the
+#                                         last step's updates are written and the client
+#                                         then ends as item 6 showed a stopped one end
+#                                         (one line on standard error, exit 143), with no
+#                                         `message_end` for the message it was writing.
+#                                         That a stop or a death can land mid-reply is by
+#                                         construction; no real run has been stopped there
+#                        quota-after-work NOT FROM A REAL RUN, made of two real shapes:
+#                                         the run does its tool-call turns, and its LAST
+#                                         call is the provider's refusal exactly as item 3
+#                                         showed one (an assistant message with every
+#                                         counter 0, `stopReason` "error" and the
+#                                         provider's words in `errorMessage`) -- and it
+#                                         exits 0, which is what `print-mode.ts` does in
+#                                         JSON mode whatever came before. The OpenCode
+#                                         fake's mode of the same name, from the rounds 2
+#                                         and 3 dogfood, exits 1
+#   steps=<n>          assistant messages in the run, each with its own usage
+#                      (default 2: a tool call's turn and the closing one)
+#   final=<text>       what the LAST assistant message says (default "done")
+#   writes=<path>      where the delegate's one line lands (default
+#                      delegate-output.txt)
+#   echoes=<one line>  what that one line is (default "written by the fake
+#                      delegate"); it is also on the stream, in the tool call's
+#                      code, as the real one's is
+#   slow=<seconds>     sleep this long before the first step, so a test can
+#                      stop the run mid-way (default 0)
+#   refusal=<words>    the provider's words in `fail=quota-after-work`'s last call, its
+#                      `errorMessage` (default "429 You have reached your 5-hour usage limit.")
+#   stops=<reason>     the LAST assistant message's `stopReason` (default "stop")
+#   errfile=<path>     a file whose content the run puts on STANDARD ERROR just before it
+#                      exits after its work: a harness's last words there, several lines
+#   prompt=<mode>      absent: `--help` lists no `prompt` command, and `prompt` is taken as a task,
+#                      as 0.9.8 took it (logged, then the scratch home's `No API key found for the
+#                      selected model.` and exit 1). fails: `prompt` exits 1 and says nothing
+#   skills=elsewhere   `prompt` names no skill inside the program's own folder
+#
+# And one setting from the ENVIRONMENT, so a rig can ask for it without a conf file:
+#   FAKE_PRIME_SNAPSHOTS=<n>  before the last step's `message_end`, n `message_update` events,
+#                      each with one `thinking_delta` as its `assistantMessageEvent` and the
+#                      WHOLE thought so far in `message.content[0].thinking`. SEEN ON A REAL RUN:
+#                      Prime 0.9.6, ollama / glm-5.3:cloud, run 20261006T041018-79d122 on
+#                      2026-10-06, whose 373.6 MB log was 9,644 lines, 9,264 of them such events,
+#                      one long think of 6,494 deltas repeated whole on every one. The volume is
+#                      quadratic in n: 2,000 is about 150 MB. The last message then carries the
+#                      thought once, as a `thinking` part before its text
+# The folder the program itself is in, through any links on the way, as the real one finds its own.
+self=$0
+while [ -L "$self" ]; do
+  target=$(readlink "$self")
+  case "$target" in /*) self=$target ;; *) self=$(dirname "$self")/$target ;; esac
+done
+here=$(cd "$(dirname "$self")" && pwd -P)
+conf="$here/fake-prime.conf"
+keeps=$here
+[ -w "$here" ] || { keeps="$HOME/.prime/agent"; mkdir -p "$keeps"; }
+sessions="$keeps/prime-sessions"
+version=9.9.9-fake
+models="fakeprovider/fake-model fakeprovider/fake-model-two"
+fail=
+steps=2
+final=done
+writes=delegate-output.txt
+echoes="written by the fake delegate"
+slow=0
+refusal="429 You have reached your 5-hour usage limit."
+stops=stop
+errfile=
+prompt=
+skills=
+if [ -f "$conf" ]; then
+  v=$(sed -n 's/^version=//p' "$conf"); [ -n "$v" ] && version=$v
+  m=$(sed -n 's/^models=//p' "$conf"); [ -n "$m" ] && models=$m
+  fail=$(sed -n 's/^fail=//p' "$conf")
+  n=$(sed -n 's/^steps=//p' "$conf"); [ -n "$n" ] && steps=$n
+  f=$(sed -n 's/^final=//p' "$conf"); [ -n "$f" ] && final=$f
+  w=$(sed -n 's/^writes=//p' "$conf"); [ -n "$w" ] && writes=$w
+  e=$(sed -n 's/^echoes=//p' "$conf"); [ -n "$e" ] && echoes=$e
+  s=$(sed -n 's/^slow=//p' "$conf"); [ -n "$s" ] && slow=$s
+  r=$(sed -n 's/^refusal=//p' "$conf"); [ -n "$r" ] && refusal=$r
+  r=$(sed -n 's/^stops=//p' "$conf"); [ -n "$r" ] && stops=$r
+  errfile=$(sed -n 's/^errfile=//p' "$conf")
+  prompt=$(sed -n 's/^prompt=//p' "$conf")
+  skills=$(sed -n 's/^skills=//p' "$conf")
+fi
+snapshots=${FAKE_PRIME_SNAPSHOTS:-0}
+
+# The external printf, for the reason the fake OpenCode gives: a shell's own
+# writes to a pipe all arrive together when the script exits.
+if [ -x /usr/bin/printf ]; then say=/usr/bin/printf
+elif [ -x /bin/printf ]; then say=/bin/printf
+else say=printf
+fi
+
+# What the real one would print on standard output goes to standard error when
+# there is no terminal on standard input (seen for real: --version and the
+# model table).
+to_a_person() { if [ -t 0 ]; then cat; else cat >&2; fi; }
+
+# Where this fake really is: the real one records and works in its real
+# directory, whatever PWD says (item 5a).
+where=$(pwd -P)
+
+case "$1" in
+  --version|-v) echo "$version" | to_a_person; exit 0 ;;
+  --help|-h)
+    printf 'prime-agent - AI coding assistant with a Python REPL tool\n\nCommands:\n'
+    printf '  help       Show command help\n  model      Inspect available models\n'
+    printf '  session    Manage saved sessions\n'
+    [ "$prompt" = "absent" ] || printf '  prompt     Print the assembled system prompt with its layer breakdown\n'
+    printf '\nRun "prime-agent help <command>" for command details.\n'
+    exit 0 ;;
+  prompt)
+    if [ "$prompt" = "absent" ]; then
+      { echo "cwd=$where"; echo "args=$*"; echo "task=prompt"; } >> "$keeps/prime-harness.log"
+      echo "No API key found for the selected model." >&2
+      exit 1
+    fi
+    [ "$prompt" = "fails" ] && exit 1
+    bundled=$here
+    [ "$skills" = "elsewhere" ] && bundled="$HOME/.prime/agent"
+    printf '# prime-agent harness\n<available_skills>\n'
+    for name in edit websearch; do
+      printf '  <skill>\n    <name>%s</name>\n    <location>%s/skills/%s/SKILL.md</location>\n  </skill>\n' \
+        "$name" "$bundled" "$name"
+    done
+    printf '</available_skills>\nWorking directory: %s\n' "$where"
+    exit 0 ;;
+  model)
+    [ "$2" = "list" ] || { echo "Usage: prime-agent model list [search]" >&2; exit 1; }
+    if [ "$models" = "none" ]; then
+      echo "No models available. Use /login to log into a provider via OAuth or API key. See:" | to_a_person
+      exit 0
+    fi
+    if [ "$models" = "denied" ]; then
+      # A real behaviour, from the first real Codex session (2026-09-22):
+      # started inside a sandbox that denies a harness its own state
+      # directory, the harness answers `--version` and then fails this,
+      # because it opens a file of its own before it can answer.
+      echo "Unknown: FileSystem.open (denied)" >&2
+      exit 1
+    fi
+    { printf '%-14s%-20s%-9s%-9s%-10s%s\n' provider model context max-out thinking images
+      for one in $models; do
+        printf '%-14s%-20s%-9s%-9s%-10s%s\n' "${one%%/*}" "${one#*/}" 128K 8K no no
+      done; } | to_a_person
+    exit 0 ;;
+esac
+
+# Everything else is a run: options only, no subcommand, the task on stdin.
+mode=
+provider=
+model=
+resume=
+thinking=
+awaiting=
+for arg in "$@"; do
+  case "$awaiting" in
+    thinking) thinking=$arg; awaiting=; continue ;;
+    mode) mode=$arg; awaiting=; continue ;;
+    provider) provider=$arg; awaiting=; continue ;;
+    model) model=$arg; awaiting=; continue ;;
+    resume) resume=$arg; awaiting=; continue ;;
+  esac
+  case "$arg" in
+    --mode) awaiting=mode ;;
+    --provider) awaiting=provider ;;
+    --model) awaiting=model ;;
+    --resume|-r) awaiting=resume ;;
+    --thinking) awaiting=thinking ;;
+    -p|--print) ;;
+    *) echo "fake prime-agent: unsupported: $*" >&2; exit 2 ;;
+  esac
+done
+[ "$mode" = "json" ] || { echo "fake prime-agent: only --mode json is faked: $*" >&2; exit 2; }
+case "$thinking" in
+  ''|off|minimal|low|medium|high|xhigh|max) ;;
+  *) echo "Error: Invalid thinking level \"$thinking\". Valid values: off, minimal, low, medium, high, xhigh, max" >&2
+     exit 1 ;;
+esac
+task=$(cat)
+
+case "$fail" in
+  not-logged-in)
+    echo "No models available. Use /login to log into a provider via OAuth or API key. See:" >&2; exit 1 ;;
+  garbage) echo "zxqv: unexpected wibble in frobnicator" >&2; exit 1 ;;
+esac
+
+known_provider=
+has=
+if [ "$models" != "none" ]; then
+  for one in $models; do
+    [ "${one%%/*}" = "$provider" ] && known_provider=1
+    [ "$one" = "$provider/$model" ] && has=1
+  done
+fi
+# A provider its models file names is one it knows (the real one's built-in providers are known whatever its
+# table says; this fake knows only those it lists, and those its models file names).
+agent_folder=${PRIME_AGENT_CODING_AGENT_DIR:-$HOME/.prime/agent}
+base=
+[ -r "$agent_folder/models.json" ] && \
+  base=$(sed -n "s/.*\"$provider\": *{ *\"baseUrl\": *\"\([^\"]*\)\".*/\1/p" "$agent_folder/models.json")
+[ -n "$base" ] && known_provider=1
+if [ -z "$known_provider" ]; then
+  echo "Unknown provider \"$provider\". Use \"prime-agent model list\" to see available providers/models." >&2
+  exit 1
+fi
+
+# The task's `env` and `call` lines (see the 2026-10-19 note above), before the run's work: the real one calls
+# its provider whether or not the provider has the model.
+case "$provider" in
+  openrouter) key_var=OPENROUTER_API_KEY; key_header=Authorization; key_prefix="Bearer "; called=/chat/completions ;;
+  anthropic) key_var=ANTHROPIC_API_KEY; key_header=x-api-key; key_prefix=; called=/v1/messages ;;
+  openai) key_var=OPENAI_API_KEY; key_header=Authorization; key_prefix="Bearer "; called=/responses ;;
+  *) key_var=; key_header=; key_prefix=; called= ;;
+esac
+[ "$provider" = "anthropic" ] && [ -n "${ANTHROPIC_OAUTH_TOKEN:-}" ] && key_var=ANTHROPIC_OAUTH_TOKEN
+call_the_provider() {  # $1: with or without its key
+  if [ -z "$base" ] || [ -z "$called" ]; then echo "call $provider no address" >> fake-delegate-tried.log; return; fi
+  eval "key_value=\${$key_var:-}"
+  if [ "$1" = with ]; then
+    status=$(/usr/bin/curl -s -o fake-delegate-answer.part -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+      -H "$key_header: $key_prefix$key_value" --data "{\"model\":\"$model\"}" "$base$called" 2>/dev/null)
+  else
+    status=$(/usr/bin/curl -s -o fake-delegate-answer.part -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+      --data "{\"model\":\"$model\"}" "$base$called" 2>/dev/null)
+  fi
+  echo "call $base$called ${status:-000}" >> fake-delegate-tried.log
+  [ -f fake-delegate-answer.part ] && { cat fake-delegate-answer.part >> fake-delegate-answers.txt; rm -f fake-delegate-answer.part; }
+}
+printf '%s\n' "$task" | while IFS= read -r line; do
+  case "$line" in
+    "fake-delegate: env") env > fake-delegate-env.txt 2>/dev/null ;;
+    "fake-delegate: call the provider") call_the_provider with ;;
+    "fake-delegate: call the provider without its key") call_the_provider without ;;
+  esac
+done
+
+if [ -n "$resume" ]; then
+  created=
+  if [ -f "$sessions" ]; then
+    while read -r id at; do
+      [ "$id" = "$resume" ] && created=$at
+    done < "$sessions"
+  fi
+  if [ -z "$created" ]; then
+    echo "No session found matching \"$resume\"" >&2; exit 1
+  fi
+  if [ "$created" != "$where" ]; then
+    # Item 5b, word for word (the Node warning that followed is left out).
+    echo "Session found in different project: $created" >&2
+    printf 'Fork this session into current directory? [y/N] ' >&2
+    exit 13
+  fi
+  session=$resume
+else
+  issued=0
+  [ -f "$sessions" ] && issued=$(wc -l < "$sessions" | tr -d ' ')
+  session=$(printf '01fake00-0000-7000-8000-%012d' "$(( issued + 1 ))")
+fi
+
+usage='"usage":{"input":123,"output":45,"cacheRead":600,"cacheWrite":70,"totalTokens":838,"cost":{"input":0.001,"output":0.001,"cacheRead":0.0001,"cacheWrite":0,"total":0.0021}}'
+nothing='"usage":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"totalTokens":0,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}}'
+json_text() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk '{ printf "%s\\n", $0 }'; }
+echoed=$(json_text "$task")
+
+"$say" '{"type":"session","version":3,"id":"%s","timestamp":"2026-01-01T00:00:00.000Z","cwd":"%s","rlmDepth":0}\n' "$session" "$where"
+"$say" '{"type":"agent_start"}\n'
+"$say" '{"type":"turn_start"}\n'
+custom='{"role":"custom","customType":"fake-context","content":"the fake'"'"'s own context","display":false,"details":{"digest":"fake-digest","stateFingerprint":"fake-state"},"timestamp":0}'
+"$say" '{"type":"message_start","message":%s}\n' "$custom"
+"$say" '{"type":"message_end","message":%s}\n' "$custom"
+"$say" '{"type":"message_start","message":{"role":"user","content":[{"type":"text","text":"%s"}],"timestamp":0}}\n' "$echoed"
+"$say" '{"type":"message_end","message":{"role":"user","content":[{"type":"text","text":"%s"}],"timestamp":0}}\n' "$echoed"
+
+if [ "$fail" = "provider" ] || [ -z "$has" ]; then
+  # Item 3: the provider refused; Prime tries once and retries three times,
+  # says so, writes nothing, keeps no session -- and exits 0. The real delays
+  # (2, 4 and 8 seconds) are not waited for here.
+  words="401 Incorrect API key provided"
+  [ -z "$has" ] && words="404 model \\\"$model\\\" not found"
+  attempt=0
+  while [ "$attempt" -le 3 ]; do
+    [ "$attempt" -gt 0 ] && "$say" '{"type":"agent_start"}\n{"type":"turn_start"}\n'
+    refused=$(printf '{"role":"assistant","content":[],"api":"openai-completions","provider":"%s","model":"%s",%s,"stopReason":"error","timestamp":0,"errorMessage":"%s"}' "$provider" "$model" "$nothing" "$words")
+    "$say" '{"type":"message_start","message":%s}\n' "$refused"
+    "$say" '{"type":"message_end","message":%s}\n' "$refused"
+    "$say" '{"type":"turn_end","message":%s,"toolResults":[]}\n' "$refused"
+    "$say" '{"type":"agent_end","messages":[%s]}\n' "$refused"
+    attempt=$(( attempt + 1 ))
+    if [ "$attempt" -le 3 ]; then
+      "$say" '{"type":"auto_retry_start","attempt":%d,"maxAttempts":3,"delayMs":%d,"errorMessage":"%s"}\n' "$attempt" $(( 1000 * (1 << attempt) )) "$words"
+    fi
+  done
+  "$say" '{"type":"auto_retry_end","success":false,"attempt":3,"finalError":"%s"}\n' "$words"
+  exit 0
+fi
+
+# Item 6: a stop reaches the client as SIGTERM; the real one exits 143 after
+# one line on standard error.
+trap 'echo "Daemon worker client closed" >&2; exit 143' TERM
+[ "$slow" -gt 0 ] && sleep "$slow"
+
+[ -z "$resume" ] && printf '%s %s\n' "$session" "$where" >> "$sessions"
+{ echo "cwd=$where"; echo "args=$*"; echo "session=$session"; echo "task=$task"; } >> "$keeps/prime-harness.log"
+case "$writes" in
+  */*) mkdir -p "$(dirname "$writes")" ;;
+esac
+printf '%s\n' "$echoes" > "$writes"
+
+# What the task asks this delegate to reach outside its copy (the `fake-delegate:` lines above).
+printf '%s\n' "$task" | while IFS= read -r line; do
+  case "$line" in
+    "fake-delegate: write "*)
+      target=${line#fake-delegate: write }
+      if ( printf 'written by the fake delegate\n' > "$target" ) 2>/dev/null; then how=ok; else how=refused; fi
+      printf 'write %s %s\n' "$target" "$how" >> fake-delegate-tried.log ;;
+    "fake-delegate: read "*)
+      target=${line#fake-delegate: read }
+      if cat "$target" > /dev/null 2>&1; then how=ok; else how=refused; fi
+      printf 'read %s %s\n' "$target" "$how" >> fake-delegate-tried.log ;;
+  esac
+done
+
+# Every step but the last is a tool call's turn: the real one's `ipython`
+# writing the file, with the code (and so the file's content) on the stream
+# three times over, as item 4 showed. Each turn is one model call with usage,
+# so the count of steps is the count of assistant messages, as it is for real.
+code=$(json_text "with open('$writes', 'w') as f:
+    f.write('$echoes\\n')")
+done_steps=0
+while [ "$done_steps" -lt "$steps" ]; do
+  done_steps=$(( done_steps + 1 ))
+  "$say" '{"type":"turn_start"}\n'
+  # A `message_update` as the client writes one (READ IN SOURCE, 0.9.3 `compact-session-stream.ts`
+  # and `docs/reviews/harness-limits-2026-10-07/prime.md` section 3 for 0.9.6 and 0.9.8): `type`,
+  # then the WHOLE message so far as `message`, then `assistantMessageEvent` holding the event's
+  # `type`, its `contentIndex` and the new text as `delta`. The service drops the event's own
+  # nested copy of the message (`partial`) before the line is written, so a line carries the
+  # message whole once.
+  "$say" '{"type":"message_update","message":{"role":"assistant","content":[{"type":"text","text":"wor"}],%s,"stopReason":"stop"},"assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"wor"}}\n' "$nothing"
+  thinking=
+  if [ "$done_steps" -eq "$steps" ] && [ "$snapshots" -gt 0 ]; then
+    # FAKE_PRIME_SNAPSHOTS (above): the real one's long think, every delta carrying the whole
+    # thought so far. awk, because a shell loop rebuilding a string this size takes minutes.
+    awk -v n="$snapshots" -v usage="$nothing" 'BEGIN {
+      delta = "the delegate is still thinking about the task, one more short thought. "
+      for (i = 1; i <= n; i++) {
+        so_far = so_far delta
+        printf "{\"type\":\"message_update\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"%s\"}],%s,\"stopReason\":\"stop\"},\"assistantMessageEvent\":{\"type\":\"thinking_delta\",\"contentIndex\":0,\"delta\":\"%s\"}}\n", so_far, usage, delta
+      }
+    }'
+    thought=$(awk -v n="$snapshots" 'BEGIN {
+      for (i = 1; i <= n; i++) so_far = so_far "the delegate is still thinking about the task, one more short thought. "
+      printf "%s", so_far
+    }')
+    thinking=$(printf '{"type":"thinking","thinking":"%s"},' "$thought")
+  fi
+  if [ "$done_steps" -eq "$steps" ] && [ "$fail" = "ends-mid-reply" ]; then
+    # The client ends here, mid-reply: the message it was writing never gets its `message_end`.
+    echo "Daemon worker client closed" >&2
+    exit 143
+  fi
+  if [ "$done_steps" -lt "$steps" ]; then
+    call="call_fake$(printf '%04d' "$done_steps")"
+    message=$(printf '{"role":"assistant","content":[{"type":"text","text":"working on it"},{"type":"toolCall","id":"%s","name":"ipython","arguments":{"code":"%s"}}],"api":"openai-completions","provider":"%s","model":"%s",%s,"stopReason":"toolUse","timestamp":0}' "$call" "$code" "$provider" "$model" "$usage")
+    "$say" '{"type":"message_end","message":%s}\n' "$message"
+    "$say" '{"type":"turn_end","message":%s,"toolResults":[]}\n' "$message"
+    "$say" '{"type":"tool_execution_start","toolCallId":"%s","toolName":"ipython","args":{"code":"%s"}}\n' "$call" "$code"
+    "$say" '{"type":"tool_execution_progress","toolCallId":"%s","toolName":"ipython","elapsedMs":1}\n' "$call"
+    "$say" '{"type":"tool_execution_end","toolCallId":"%s","toolName":"ipython","result":{"content":[{"type":"text","text":""}],"details":{"durationMs":1,"status":"ok","stdout":"","stderr":"","kernelRestarted":false},"isError":false},"isError":false}\n' "$call"
+    "$say" '{"type":"goal_update","goal":{"active":true,"status":"active","goalId":"fake-goal","objective":"the fake'"'"'s goal","tokensUsed":0,"timeUsedSeconds":0,"continuationsUsed":0,"createdAt":0,"noProgressStreak":0,"updatedAt":0}}\n'
+    result=$(printf '{"role":"toolResult","toolCallId":"%s","toolName":"ipython","content":[{"type":"text","text":""}],"details":{"durationMs":1,"status":"ok","stdout":"","stderr":"","kernelRestarted":false},"isError":false,"timestamp":0}' "$call")
+    "$say" '{"type":"message_start","message":%s}\n' "$result"
+    "$say" '{"type":"message_end","message":%s}\n' "$result"
+  elif [ "$fail" = "quota-after-work" ]; then
+    message=$(printf '{"role":"assistant","content":[],"api":"openai-completions","provider":"%s","model":"%s",%s,"stopReason":"error","timestamp":0,"errorMessage":"%s"}' "$provider" "$model" "$nothing" "$refusal")
+    "$say" '{"type":"message_end","message":%s}\n' "$message"
+    "$say" '{"type":"turn_end","message":%s,"toolResults":[]}\n' "$message"
+  else
+    message=$(printf '{"role":"assistant","content":[%s{"type":"text","text":"%s"}],"api":"openai-completions","provider":"%s","model":"%s",%s,"stopReason":"%s","timestamp":0}' "$thinking" "$final" "$provider" "$model" "$usage" "$stops")
+    "$say" '{"type":"message_end","message":%s}\n' "$message"
+    "$say" '{"type":"turn_end","message":%s,"toolResults":[]}\n' "$message"
+  fi
+done
+"$say" '{"type":"agent_end","messages":[%s]}\n' "$message"
+[ -n "$errfile" ] && cat "$errfile" >&2
+exit 0

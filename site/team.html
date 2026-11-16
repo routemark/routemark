@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Routemark for teams</title>
+<meta name="description" content="The paid team service: the price, what leaves a machine and what never does, and how to get a key.">
+<link rel="icon" href="favicon.png">
+<link rel="preload" href="fonts/chivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="name" href="index.html"><img src="logo.png" alt="" width="32" height="32"><span class="label">Routemark</span></a>
+    <nav aria-label="The site">
+      <a class="label far" href="index.html#how">How it works</a>
+      <a class="label far" href="docs.html">Docs</a>
+      <a class="label mid" href="index.html#limits">Limits</a>
+      <a class="label mid" href="https://github.com/routemark/routemark">GitHub</a>
+      <a class="label go" href="index.html#install">Install</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="dark page-head">
+    <div class="wrap">
+      <h1>Routemark for teams</h1>
+      <p>Routemark is free on your own machine. The team service at team.routemark.ai gathers the
+        facts of your team's delegated work, from every member's machine, into one record for your
+        organisation.</p>
+    </div>
+  </section>
+
+  <div class="wrap doc">
+    <nav class="toc" aria-label="On this page">
+      <ol>
+        <li><a href="#price">The price</a></li>
+        <li><a href="#client">Working for a client</a></li>
+        <li><a href="#leaves">What leaves your machine, and what never does</a></li>
+        <li><a href="#key">Getting a key</a></li>
+        <li><a href="#credits">A vendor's API credits</a></li>
+        <li><a href="#terms">Terms and privacy</a></li>
+      </ol>
+    </nav>
+
+    <div class="prose">
+
+      <section id="price">
+        <h2>The price</h2>
+        <ul>
+          <li>Free for one person: everything on your machine, no key.</li>
+          <li>A key per person per month. The first thirty days are free, counted once from the day your
+            organisation's first key is made. A card is asked for when your
+            organisation's first key is made. Cancelling is a link on your organisation's
+            page.</li>
+          <li>Never a fee on tokens, and your provider keys never reach the team service.</li>
+        </ul>
+        <p>The price is twenty US dollars per person per month.</p>
+      </section>
+
+      <section id="client">
+        <h2>Working for a client</h2>
+        <p>Working for a client? Show them which AI-written changes were reviewed before they
+          merged.</p>
+      </section>
+
+      <section id="leaves">
+        <h2>What leaves your machine, and what never does</h2>
+        <ul>
+          <li><strong>What leaves:</strong> run ids, project names (never a path), the harness,
+            its version, provider and model, the delegate's usage as its harness counted it
+            (tokens, steps, the size its session stood at, and the harness's own figure for an
+            attempt's cost), your Controller's own usage, timings, outcomes, attempts, attribution
+            and the category picked with it (one of five fixed words, never free text), verdicts
+            with the harness and model that gave each, whether each credential scan was clean, and
+            the facts of a merge, among them the containment its run was started with (open, sandboxed
+            or image). For
+            each judged attempt and each merge, its checks: each check's number, whether it is
+            hidden, its result and, for a check that is not hidden, the first word of its command
+            where that word is a plain tool name such as <code>pytest</code> (a hidden check's is
+            never sent); for a merge, also whether a check that did not pass was accepted at the
+            merge. Also the person each task is for, the Controller that started it, how
+            many tasks your Controller did itself, the machine label you type and a random id of
+            the Routemark home it came from; a hash of each task's kind; and the document's own
+            format number, Routemark version, the time it was made, the organisation's name, its
+            notes and how many of its tasks have no cost on record. For a task still waiting on a
+            review or an answer: its run id, project, person, Controller, what it waits on and
+            since when.</li>
+          <li><strong>What never leaves:</strong> task text, the contract, code, file names, diffs,
+            a delegate's questions, or any log.</li>
+        </ul>
+        <p>Task text, and a task's kind as written rather than its hash, leave only where a
+          project's own file says so. You can read
+          exactly what would be sent, on your machine, before anything is sent and after: the
+          <a href="docs.html#files">developer docs</a> say how.</p>
+      </section>
+
+      <section id="key">
+        <h2>Getting a key</h2>
+        <ol>
+          <li>An admin signs in at <a href="https://team.routemark.ai">team.routemark.ai</a>,
+            makes an organisation, and makes a key for one person.</li>
+          <li>The key is shown once. The admin passes it to that person.</li>
+          <li>That person runs <code>routemark console</code>, opens its Organisations page,
+            pastes the key into the Member key field and chooses Check key. Check key shows the key's
+            person and organisation, and sends no task record.</li>
+          <li>Connect and start sending completes it.</li>
+        </ol>
+        <p>A key is never put in through the command line. Only a project whose own file names
+          the organisation sends anything.</p>
+      </section>
+
+      <section id="credits">
+        <h2>A vendor's API credits</h2>
+        <p>As of 2026-10-10, by Anthropic's own terms, a Max plan gives you monthly API credits
+          that you cannot spend inside interactive Claude Code; a delegate can.</p>
+      </section>
+
+      <section id="terms">
+        <h2>Terms and privacy</h2>
+        <p>The team service has its own terms, at
+          <a href="https://team.routemark.ai/terms">https://team.routemark.ai/terms</a>, and its
+          own privacy page, at
+          <a href="https://team.routemark.ai/privacy">https://team.routemark.ai/privacy</a>.</p>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="name" href="index.html"><img src="logo.png" alt="" width="32" height="32"><span class="label">Routemark</span></a>
+    <div class="words">
+      <p>Free under the Apache License 2.0, copyright Saar Inc. The name Routemark is Saar Inc.'s
+        mark, and the licence grants no right to it, except to say where the software comes from. Claude and Codex are the names of other
+        companies' products; Routemark is not affiliated with either.</p>
+      <nav aria-label="The site's other pages">
+        <a class="label" href="index.html">Home</a>
+        <a class="label" href="docs.html">Developer docs</a>
+        <a class="label" href="terms.html">Terms and privacy</a>
+        <a class="label" href="https://saarinc.tech">Saar Inc.</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

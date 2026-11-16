@@ -1,0 +1,33 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# macOS
+.DS_Store
+
+# Agent worktrees and local session breadcrumbs — never commit
+.claude/worktrees/
+.claude/last-session-diff.txt
+.Codex/last-session-diff.txt
+
+# graphify knowledge graph — generated output, rebuilt per machine
+graphify-out/
+
+# the fake harness's own breadcrumbs, left beside its script by a run outside
+# the suite (e.g. scripts/real_harness_smoke.py against the fake)
+tests/fakes/bin/harness.log
+tests/fakes/bin/sessions
+
+# uv sync writes this in every worktree. The package has no dependencies and the dev
+# group is two test tools, so it is not tracked (the founder, 2026-09-21).
+uv.lock
+
+# Firebase Hosting (the public site): the CLI cache
+.firebase/
