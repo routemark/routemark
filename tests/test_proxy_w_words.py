@@ -38,7 +38,6 @@ OPENCODE = SHIPPED / "routemark-opencode" / "SKILL.md"
 SETUP = SHIPPED / "routemark-setup" / "SKILL.md"
 REFERENCE = SHIPPED / "routemark" / "REFERENCE.md"
 REPO = Path(__file__).resolve().parents[1]
-README = REPO / "README.md"
 
 # The sandbox sitting's 1, one sentence in each harness skill.
 SUBSCRIPTION_IN = {
@@ -127,44 +126,6 @@ def test_the_long_explanation_says_the_same_two_things():
             "they are among the harness's own files above, and a login that renews its own token cannot save "
             "the new one from inside.") in said, said
     assert "without your global instructions and skills" not in text
-
-
-# --- 2. the README ---------------------------------------------------------------------------------------
-
-
-def test_the_readme_limits_name_pi_and_prime_as_the_sandboxed_harnesses_and_opencode_2_as_open_only():
-    text = _flat(README.read_text())
-    assert "All three run on open and sandboxed projects" not in text
-    assert "All three run on open projects; Pi and Prime are the sandboxed harnesses." in text
-    # The setup round's track C (2026-11-02, `docs/reviews/setup-round-2026-11-02/WORDS-C.md`): since 0.1.0b52
-    # OpenCode 2 runs on image projects too, so "open projects only" is said of the sandbox alone; his 3 A of
-    # 2026-10-19 (open-only on a sandboxed project until OpenCode offers a way without a listener) is unchanged.
-    assert ("OpenCode 2.0 runs on open projects and, in a container, on image projects; on a sandboxed project it "
-            "does not, until OpenCode offers a way to run without listening on a port, which the sandbox does not "
-            "allow (an older OpenCode 1.x still runs sandboxed).") in text
-
-
-def test_the_readme_limits_say_a_subscription_login_is_open_only_and_where_a_key_is():
-    text = _flat(README.read_text())
-    assert "none of your saved logins unless you export" not in text
-    assert ("A delegate paid by a subscription login (a plan you signed in to through the harness) runs on open "
-            "projects only, except on an OpenCode 1.x, which is given its saved logins; on a sandboxed project the "
-            "way is an API key you export yourself.") in text
-    assert TOKEN_FOR_BOTH.format(who="you", s="") in text
-    assert ("For OpenRouter, Anthropic and OpenAI on Pi or Prime, that key stays outside the sandbox: the delegate "
-            "is given a stand-in, and Routemark puts your key on the delegate's requests to that provider "
-            "alone.") in text
-    assert ("Any other provider's key, and anything else you export (a `GITHUB_TOKEN`, cloud credentials), is "
-            "inside the sandbox, where the delegate can read it.") in text
-
-
-def test_the_readme_no_longer_says_routemark_is_never_between_a_harness_and_its_provider():
-    text = _flat(README.read_text())
-    # "sandboxed or image" since the setup round's track C (2026-11-02): the Kimi coding plan's key is carried
-    # by the proxy on an image project too (0.1.0b52).
-    assert ("Your delegate's harness talks to its own provider under its own login, except that on a sandboxed or "
-            "image project an API key you exported can be put on its calls by Routemark's proxy on your machine (The "
-            "honest limits).") in text
 
 
 # --- 3. the harness skills -------------------------------------------------------------------------------

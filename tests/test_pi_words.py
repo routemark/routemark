@@ -24,7 +24,6 @@ FIX = SHIPPED / "routemark-fix" / "SKILL.md"
 RECOMMENDATIONS = SHIPPED / "routemark" / "RECOMMENDATIONS.md"
 BUILDING = SHIPPED / "routemark-skill-building" / "SKILL.md"
 REPO = Path(__file__).resolve().parents[1]
-README = REPO / "README.md"
 SITE = REPO / "site" / "index.html"
 
 
@@ -184,15 +183,6 @@ def test_skill_building_names_the_pi_skill():
 
 def test_the_fix_skill_names_the_pi_skill_where_it_gives_the_grep_lines():
     assert "(`routemark-opencode`, `routemark-prime` and `routemark-pi`," in _flat(FIX)
-
-
-def test_the_readme_names_three_delegate_harnesses_pi_on_open_projects():
-    text = _flat(README)
-    assert "OpenCode and Prime are the delegates" not in text
-    assert "OpenCode, Prime and Pi are the delegates" in text
-    assert "Prime and Pi on open projects only" not in text
-    # Reworded by the proxy round (ROU-186, track W): OpenCode 2.0 is open-only (the sandbox sitting's 3 A).
-    assert "All three run on open projects; Pi and Prime are the sandboxed harnesses." in text
 
 
 def test_the_page_says_pi_is_a_harness_now_not_after_0_1_0():

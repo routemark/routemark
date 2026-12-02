@@ -2652,7 +2652,7 @@ def _the_team_lines(chosen, provider: str, model: str, say) -> tuple[dict | None
             document, how = answer, organisations.LIVE
         else:
             document = organisations.briefing(org)
-            how = answer  # NEWER_FORMAT, TIMED_OUT or NO_ANSWER: the line says which
+            how = answer  # NEWER_FORMAT, TIMED_OUT, NO_ANSWER or NOT_ASKED: the line says which
         # This project as the summary names it: the name its own file gives it, else its last folder.
         name = chosen.name or chosen.root.resolve().name
         lines = [organisations.briefing_said(org, how, document)]

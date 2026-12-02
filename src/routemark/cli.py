@@ -223,7 +223,7 @@ def _the_teams_lines(project_root: Path, record: dict) -> list[str]:
             document, how = answer, organisations.LIVE
         else:
             document = organisations.briefing(named.org)
-            how = answer  # NEWER_FORMAT, TIMED_OUT or NO_ANSWER: the first line says which
+            how = answer  # NEWER_FORMAT, TIMED_OUT, NO_ANSWER or NOT_ASKED: the first line says which
         return organisations.discover_said(named.org, document, kinds, named.name or project_root.resolve().name,
                                            skills.org_skill_is_installed(named.org), how=how, unkinded=unkinded,
                                            bound=bound)

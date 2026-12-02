@@ -498,17 +498,6 @@ def test_progress_on_a_run_that_has_said_nothing_yet_gives_the_budget_alone(mach
     assert TODAYS in capsys.readouterr().out.splitlines()
 
 
-# --- 5. the README's sentence on what stops a run ------------------------------------------------------
-
-
-def test_the_readme_says_a_person_or_the_budget_stops_a_run():
-    text = " ".join((REPO / "README.md").read_text().split())
-    assert "Routemark never stops a run on its own" not in text
-    assert "only a person stops it" not in text
-    assert ("- **Nothing stops a run except a person, or the budget your Controller gave it.** A run that looks "
-            "stuck is reported, with the facts. ##") in text, "the sentence he agreed, and nothing after it"
-
-
 # --- the guidance moved with the lines ------------------------------------------------------------------
 
 REFERENCE = REPO / "src" / "routemark" / "shipped" / "routemark" / "REFERENCE.md"

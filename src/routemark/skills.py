@@ -565,7 +565,7 @@ def _the_briefing_read(org: str, say) -> dict | None:
             document, how = answer, organisations.LIVE
         else:
             document = organisations.briefing(org)
-            how = answer  # NEWER_FORMAT, TIMED_OUT or NO_ANSWER: the line says which
+            how = answer  # NEWER_FORMAT, TIMED_OUT, NO_ANSWER or NOT_ASKED: the line says which
         said = [organisations.briefing_said(org, how, document, bound=bound)]
         if document is not None and not document["skill"]:
             said.append(f"{_shown(org)} has no approved guidance yet; nothing to install for it.")

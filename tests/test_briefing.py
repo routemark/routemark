@@ -208,7 +208,7 @@ def test_no_briefing_is_asked_for_when_the_receipt_is_not_confirmed(local, servi
 
 # --- what the live read answered, and the line that says so (Codex's package review, row 3) ---------------
 #
-# `fetch_briefing` answers a document, NEWER_FORMAT, TIMED_OUT or NO_ANSWER, never None for a failure, and
+# `fetch_briefing` answers a document, NEWER_FORMAT, TIMED_OUT, NO_ANSWER or NOT_ASKED, never None, and
 # `delegate`'s line names only the cause it measured: "did not answer within 3 seconds" for a read that ran
 # out of time, "the service's answer was not lines this Routemark reads" for a refused connection, a 500 or an
 # answer it cannot read.
@@ -250,6 +250,38 @@ def test_a_read_that_runs_out_of_time_is_timed_out(local, service):
 def test_no_connection_is_no_answer(local, monkeypatch):
     monkeypatch.setattr(orgs, "fetch_briefing", REAL_FETCH)
     assert orgs.fetch_briefing(ORG, timeout=15) is orgs.NO_ANSWER
+
+
+# A connected home has no machine id until its first document for the organisation is made (the founder's
+# yes of 2026-11-25 to the words sheet's item 2): the service is never asked, and the line says so.
+NOT_ASKED_SAID = ("No lines from Northwind yet: nothing has been fetched from the team service on this machine; it "
+                  "has not been asked, because this machine has sent Northwind nothing yet. It asks from its first "
+                  "send on.")
+
+
+def test_a_connected_home_with_no_machine_id_is_not_asked_and_no_request_is_made(local, service):
+    connect()
+    assert state.machine_id() == (None, None)
+    answer = orgs.fetch_briefing(ORG, timeout=15)
+    assert service.asked == [], "the service was asked with no machine id"
+    assert repr(answer) == "NOT_ASKED" and answer is orgs.NOT_ASKED, answer
+
+
+def test_an_id_that_could_not_be_read_is_still_no_answer(local, service):
+    connect()
+    state.machine_id(make=True)
+    (state.home() / state.MACHINE_ID).unlink()
+    (state.home() / state.MACHINE_ID).mkdir()  # something there that is not one id
+    machine, why = state.machine_id()
+    assert machine is None and why is not None, (machine, why)
+    assert orgs.fetch_briefing(ORG, timeout=15) is orgs.NO_ANSWER
+    assert service.asked == []
+
+
+def test_a_home_with_no_machine_id_says_it_has_not_been_asked(local, service, monkeypatch):
+    connect()
+    assert _the_line_delegate_says(monkeypatch) == NOT_ASKED_SAID
+    assert service.asked == [], "the service was asked with no machine id"
 
 
 def _the_line_delegate_says(monkeypatch):
@@ -319,6 +351,10 @@ def test_each_outcome_is_worded_by_what_was_measured():
         "this Routemark reads.")
     assert orgs.briefing_said(ORG, orgs.NEWER_FORMAT, None, NOW) == none + (
         "the team service answered in a newer briefing format than this Routemark reads.")
+    assert orgs.briefing_said(ORG, orgs.NOT_ASKED, None, NOW) == NOT_ASKED_SAID
+    # With a copy kept (an id gone after a fetch): no sentence was approved for it, so NO_ANSWER's, unchanged.
+    assert orgs.briefing_said(ORG, orgs.NOT_ASKED, document, NOW) == kept + (
+        "the service's answer was not lines this Routemark reads.")
 
 
 # --- the words: dates as the console says them ----------------------------------------------------------

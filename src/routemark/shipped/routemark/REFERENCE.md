@@ -2280,6 +2280,9 @@ is said for a project that is not connected to an organisation:
 - Nothing fetched yet: "No lines from Northwind yet: nothing has been fetched from the team
   service on this machine; " followed by the same reason, "the service did not answer within 3
   seconds." (or 15, as above) or "the service's answer was not lines this Routemark reads."
+- Not asked yet, on a machine that has sent the organisation nothing so far: "No lines from
+  Northwind yet: nothing has been fetched from the team service on this machine; it has not been
+  asked, because this machine has sent Northwind nothing yet. It asks from its first send on."
 
 When the combination `delegate` settled on matches a line asking members to avoid it, it says that
 line with its reason, who set it and when, and starts the run: "Northwind asked members to avoid

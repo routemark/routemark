@@ -107,10 +107,13 @@
           <li>That person runs <code>routemark console</code>, opens its Organisations page,
             pastes the key into the Member key field and chooses Check key. Check key shows the key's
             person and organisation, and sends no task record.</li>
-          <li>Connect and start sending completes it.</li>
+          <li>Connect and start sending connects the machine.</li>
+          <li>Each project whose work belongs on the organisation's record gets one line at the top of its
+            <code>routemark.toml</code>, above <code>[checks]</code>: <code>org = "northwind"</code>, with the
+            organisation's short name in place of northwind. A project without that line sends nothing,
+            whatever key is on the machine. The <a href="docs.html#files">developer docs</a> say more.</li>
         </ol>
-        <p>A key is never put in through the command line. Only a project whose own file names
-          the organisation sends anything.</p>
+        <p>A key is never put in through the command line.</p>
       </section>
 
       <section id="credits">

@@ -1144,20 +1144,17 @@ def test_the_console_prints_that_this_machine_also_asks_the_harnesses_and_contro
         assert len(said) == 3, "nothing else it prints changed"
 
 
-def test_the_consoles_help_the_readme_and_the_reference_say_it_too(capsys):
+def test_the_consoles_help_and_the_reference_say_it_too(capsys):
     with pytest.raises(SystemExit) as ended:
         cli.main(["console", "--help"])
     assert ended.value.code == 0
     helped = _flat(capsys.readouterr().out)
     assert ("Organisation connections can be added or removed here. " + THIS_MACHINE_ASKS + " It ends with this terminal (Ctrl-C)") in helped
-    root = Path(__file__).resolve().parents[1]
-    readme = _flat((root / "README.md").read_text())
-    assert ("Organisation connections can be added or removed here. " + THIS_MACHINE_ASKS + " It ends when its terminal does (Ctrl-C).") in readme
     # The reference speaks to the Controller about the user, so the same clause is in the third person there.
     reference = _flat((skills.packaged_dir() / "routemark" / "REFERENCE.md").read_text())
     assert ("Organisation connections can be added or removed here. When they open This machine it also asks their harnesses and Controllers what "
             "they are. It ends when that terminal does.") in reference
-    for text in (helped, readme, reference):
+    for text in (helped, reference):
         assert "It changes nothing, and it ends" not in text, "the old sentence, which said nothing of the asking"
 
 

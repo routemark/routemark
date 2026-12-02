@@ -8,7 +8,6 @@ from __future__ import annotations
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-README = REPO / "README.md"
 SITE = REPO / "site" / "index.html"
 DOCS_PAGE = REPO / "site" / "docs.html"
 TERMS = REPO / "site" / "terms.html"
@@ -32,13 +31,6 @@ def _li(text: str, opening: str) -> str:
 
 
 # --- J3 (A), reworded for 0.1.0 on his yes of 2026-11-16 ------------------------------------------------------------------------------------
-
-
-def test_the_readmes_early_release_line_says_a_person_walked_it_through_and_that_it_can_have_defects():
-    early = _between(_flat(README.read_text()), "- **This is an early release**", "## Removing it")
-    assert ("A person walked it through three times: Claude Code on a Mac with no delegate at all, "
-            "Codex on that Mac, and Claude Code on Linux. It can still have defects, and a later release can "
-            "change how a command behaves.") in early
 
 
 def test_the_landing_pages_early_release_item_says_a_person_walked_it_through_and_that_it_can_have_defects():

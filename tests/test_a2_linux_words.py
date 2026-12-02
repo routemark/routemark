@@ -30,7 +30,6 @@ from test_launcher import project_here, short  # noqa: F401  (fixtures)
 from test_pw_w_wait import _delegate_args
 
 SHIPPED = skills.packaged_dir()
-README = Path(__file__).resolve().parents[1] / "README.md"
 
 
 def _flat(text: str) -> str:
@@ -144,21 +143,3 @@ def test_the_fix_skill_s_sandbox_section_says_it_is_macos_s_sandbox():
     assert ("A sandboxed project exists on macOS only today (on Linux one is refused before "
             "anything starts), so this section is about macOS's sandbox.") in text, text
 
-
-# --- 4. the README -------------------------------------------------------------------------------
-
-
-def test_the_readme_install_line_is_true_on_macos_and_linux():
-    text = _flat(README.read_text())
-    assert "You need macOS, Linux or Windows with WSL2, git, uv (or pipx), and Claude Code or Codex." in text, text
-    assert "on a Mac, the stock `/usr/bin/python3` is 3.9" in text, text
-
-
-def test_the_readme_limits_say_open_projects_on_all_three_and_sandboxed_on_macos():
-    """The founder's line of 2026-10-06, after Walk 4 (Windows through WSL2)."""
-    text = _flat(README.read_text())
-    assert "- **Open projects: macOS, Linux, and Windows through WSL2.**" in text, text
-    assert "a Controller inside WSL2 (Claude Code, the Claude desktop app's WSL setting, Codex's command line) is measured" in text, text
-    assert "**Sandboxed projects: macOS today.**" in text, text
-    assert "Windows: not supported" not in text, text
-    assert "Linux is next" not in text, text

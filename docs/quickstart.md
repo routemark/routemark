@@ -71,6 +71,9 @@ until you run it again.
 uv tool install routemark
 ```
 
+or `pipx install routemark`. uv brings its own Python; pipx needs Python 3.11 or
+later (on a Mac, the stock `/usr/bin/python3` is 3.9).
+
 ```
 routemark --version
 ```

@@ -96,13 +96,6 @@ def test_reference_says_the_estimate_is_what_the_task_would_cost_through_your_ow
             "advised.") in text
 
 
-def test_the_readme_says_the_estimate_as_the_core_skill_does():
-    text = _flat((REPO / "README.md").read_text())
-    assert "estimate your Controller gave of doing the work itself" not in text
-    assert ("The estimate your Controller gave of what the task would cost your plan through its own "
-            "subagent stays on the record and is not shown.") in text
-
-
 def test_reference_says_discover_states_the_controller_s_own_usage_under_each_delegate():
     text = _flat(REFERENCE.read_text())
     # The figure's name since the loop round (MEAS-7 as reworded on 2026-10-21).

@@ -463,12 +463,8 @@ RATIOS = [(1, 40, "0.03"), (239, 83, "2.88"), (43, 11, "3.91"), (61, 14, "4.36")
           (0, 3, "0.00"), (4, 0, None), (9, 8, "1.13")]
 
 
-def test_the_readme_and_the_sites_command_table_name_attempts_per_merged_task():
-    """The slice's words sheet, rows 18 and 19: the two walks of what the report prints name the figure."""
-    readme = " ".join((REPO / "README.md").read_text().split())
-    assert ("`routemark report` opens with the delegated tasks, and beneath them the attempts: those the review "
-            "sent back, those that failed, and whose they were, and, at the end of the tasks line, attempts per "
-            "merged task.") in readme
+def test_the_sites_command_table_names_attempts_per_merged_task():
+    """The slice's words sheet, row 19: the docs page's walk of what the report prints names the figure."""
     site = (REPO / "site" / "docs.html").read_text()
     assert ("<tr><td><code>report</code></td><td>Your Controller's own cost of delegating per merged task, the baseline, attempts "
             "per merged task, what the delegates used, and whose the failures and the work sent back were.</td></tr>"

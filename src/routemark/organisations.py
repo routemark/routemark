@@ -698,6 +698,8 @@ NEWER_FORMAT = _Outcome("NEWER_FORMAT")
 TIMED_OUT = _Outcome("TIMED_OUT")
 # Anything else: a refused connection, an answer that is not a 200, or not a briefing this package reads.
 NO_ANSWER = _Outcome("NO_ANSWER")
+# Never asked: a connection, and no machine id yet (none made, none looked for), so no request was made.
+NOT_ASKED = _Outcome("NOT_ASKED")
 
 
 def _a_word(value):
@@ -875,18 +877,22 @@ def _briefing_answer(response, org):
 
 
 def fetch_briefing(org, *, timeout):
-    """`org`'s briefing as the team service answers it now; else NEWER_FORMAT, TIMED_OUT or NO_ANSWER.
+    """`org`'s briefing as the team service answers it now; else NEWER_FORMAT, TIMED_OUT, NO_ANSWER or
+    NOT_ASKED.
 
     `GET /api/v1/briefing?machine=<this machine's id>` with the connection's key as the bearer, exactly as
     the summary is sent: the key and the machine's id both leave today, and nothing else does (TEAM-1). A
     format this package does not read: NEWER_FORMAT. No answer within `timeout` on a step of the read:
-    TIMED_OUT. No connection, no machine id yet, a refused connection, an answer that is not a 200 or not a
-    briefing this package reads: NO_ANSWER. Never None, never raises, and records nothing about a fetch
-    that failed.
+    TIMED_OUT. A connection and no machine id yet (none made, none looked for), so no request is made:
+    NOT_ASKED. No connection, an id that could not be read, a refused connection, an answer that is not a 200
+    or not a briefing this package reads: NO_ANSWER. Never None, never raises, and records nothing about a
+    fetch that failed.
     """
     try:
         found = connection(org)
-        machine, _ = state.machine_id()
+        machine, why = state.machine_id()
+        if found is not None and machine is None and why is None:
+            return NOT_ASKED  # no id made yet: the request carries one, so none is made
         if found is None or not _plain(machine):
             return NO_ANSWER
         address = urlsplit(SERVICE)
@@ -1004,14 +1010,18 @@ def briefing_said(org, how, document, now=None, *, bound=BRIEFING_BOUND):
     """A command's one line on which copy of the organisation's briefing it read, and the time it is as of.
 
     `how` is LIVE (read just now) or what the live read answered instead: TIMED_OUT (the service did not
-    answer within the bound), NO_ANSWER (it refused, or its answer was not a briefing this package reads) or
-    NEWER_FORMAT; `document` is what was read, or None. Each line names only the cause that was measured.
-    `bound` is the one the command gave `within_the_bound`, and the line names it.
+    answer within the bound), NO_ANSWER (it refused, or its answer was not a briefing this package reads),
+    NEWER_FORMAT or NOT_ASKED (no machine id yet, so no request was made); `document` is what was read, or
+    None. Each line names only the cause that was measured. NOT_ASKED with a copy kept has no sentence of its
+    own and is said as NO_ANSWER is. `bound` is the one the command gave `within_the_bound`, and the line
+    names it.
     """
     name = _named(org)
     newer = "the team service answered in a newer briefing format than this Routemark reads."
     why = (newer if how is NEWER_FORMAT
            else f"the service did not answer within {bound:g} seconds." if how is TIMED_OUT
+           else f"it has not been asked, because this machine has sent {name} nothing yet. It asks from its first "
+                "send on." if how is NOT_ASKED and document is None
            else "the service's answer was not lines this Routemark reads.")
     if document is None:
         return f"No lines from {name} yet: " + (

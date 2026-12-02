@@ -380,7 +380,10 @@ commands = []    # how this project's checks run, for example ["pytest -q"]</cod
           <li>Each folder the project lists as <code>readable</code>, read only, at its own
             path.</li>
           <li>Where Routemark's proxy carries a key, a pass in the key's variable that works nowhere
-            else. Nothing else of your environment goes in: no <code>GIT_*</code>, no other key,
+            else. For the Kimi coding plan on OpenCode, <code>KIMI_API_KEY</code> stays on your
+            machine and the delegate is given a pass that works nowhere else, and the same for
+            Ollama Cloud (provider <code>ollama-cloud</code>, <code>OLLAMA_API_KEY</code>).
+            Nothing else of your environment goes in: no <code>GIT_*</code>, no other key,
             and never a login.</li>
         </ul>
         <p>Every image run says what went in, in one line at its start.</p>
@@ -457,7 +460,9 @@ commands = []    # how this project's checks run, for example ["pytest -q"]</cod
           project's own file says so), the contract, file names, diffs, a delegate's questions or logs. A key is put in at
           one place only, the Organisations page of <code>routemark console</code>: Check key,
           then Connect and start sending.</p>
-        <p><code>routemark disk</code> says how much each project is using.
+        <p><code>routemark disk</code> says how much each project is using, and for an image
+          project what its image takes as <code>docker</code> lists it, with the command that
+          removes it printed and never run.
           <code>routemark clean-up</code> takes back what merged and abandoned attempts left
           behind; a run's record stays. Routemark never reaches into where a harness keeps its
           sessions. On a sandboxed project they live in the attempt's private home and go with it
