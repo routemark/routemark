@@ -71,7 +71,7 @@ login to it is yours to do; Routemark never handles it.
 
 ## Know this before you rely on it
 
-- **It is an early release, `0.1.0`.** Run on macOS, Linux and Windows through WSL2,
+- **It is an early release, `0.1`.** Run on macOS, Linux and Windows through WSL2,
   on real providers. It can still have defects.
 - **A project is open by default:** the delegate runs as you and can see what you
   can see. Choose sandboxed or image when you want it fenced.

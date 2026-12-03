@@ -4,6 +4,26 @@ What changed in each version of Routemark, newest first, in the words of someone
 using it. Dates are the day the version reached PyPI (UTC). Every version before
 `0.1.0` was a pre-release of it: an alpha (`a`) or a beta (`b`).
 
+## 0.1.1 (2026-12-03)
+
+A short README, and one line put right for a machine just connected to an organisation. Nothing else in how
+Routemark behaves has changed since `0.1.0`.
+
+- **The README is short.** It is now the pitch, what you get, two commands to install and one thing to say, and
+  three limits to know before you rely on it. Everything else is on routemark.ai, and each link names the section
+  of the docs page that has it. This is the page PyPI shows. Three facts only the README said are now where
+  their subject is: the two keys Routemark's proxy keeps outside a container (the docs page, on the image), what
+  `routemark disk` says for an image project (the docs page, on the files), and what pipx needs (the quickstart).
+- **A machine just connected to an organisation says the team service has not been asked yet.** A machine
+  that has sent nothing yet has no id to ask with, so no request for an organisation's lines is made. `routemark
+  delegate`, `routemark discover --project` and `routemark skills install` used to give the reason as "the
+  service's answer was not lines this Routemark reads", though nothing had been asked. They now say, with your
+  organisation's name where Northwind stands: "No lines from Northwind yet: nothing has been fetched from the
+  team service on this machine; it has not been asked, because this machine has sent Northwind nothing yet. It
+  asks from its first send on." Every other case reads as before.
+- **The README and the site call this release `0.1`.** They said `0.1.0`. The shorter number is true of every
+  release in the series; PyPI and this file give the exact one.
+
 ## 0.1.0 (2026-11-16)
 
 The first release. Nothing in how Routemark behaves has changed since `0.1.0b58`.
