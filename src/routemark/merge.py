@@ -1030,16 +1030,22 @@ def _catch_up(run_id: str, record_dir: Path, account: dict, judgement: dict, roo
     fence = (judge._the_checks_container(chosen, account, readable) if in_an_image
              else judge._the_checks_sandbox(held, record_dir, readable) if fenced else None)
     say(f"On top of {onto}, the judged change is the tree {combined}. Running the project's checks on it.")
+    seen = judge.Watched(_the_store(run_id), combined, export, say, len(chosen.checks) + len(hidden),
+                         "the combined tree", ", which is what merges.")
     caught = {
         "onto": onto,
         "tree": combined,
         "caught_up": _now(),
         "export": str(export),
         "credential_scan": scan_against_the_start(export, root, onto, say),
-        "checks": [judge._run_check(command, export, say, fence) for command in chosen.checks],
-        "hidden_checks": judge.run_hidden_checks(hidden, export, say, fence),
+        "checks": [judge._run_check(command, export, say, fence) for command in seen.each(chosen.checks)],
+        "hidden_checks": judge.run_hidden_checks(seen.each(hidden), export, say, fence),
         **({"readable": readable} if readable else {}),
     }
+    # JUDGE-1 on the combined tree's own folder, as `judge` does it on the judged tree's (7 A: on this record too).
+    rewritten = seen.put_back()
+    if rewritten:
+        caught["rewritten_by_checks"] = rewritten
     caught = credentials.redact_all(caught)
     caught["export"] = str(export)  # a path Routemark made, as the judgement's own export is kept
     account["judgement"] = {**judgement, "caught_up": caught}
@@ -1075,6 +1081,19 @@ def _say_what_failed_on_the_combined_tree(run_id: str, caught: dict, say) -> Non
             say(f"  {line}")
         for line in judge.sandbox_said(check, run_id):
             say(f"  {line}")
+
+
+def _say_a_rewrite_by_the_checks(record: dict, say, what_merges: str = "the judged tree") -> None:
+    """JUDGE-1, MERGE-1 (the founder's 7 A of 2026-12-02): said before it lands, from the record, and nothing held.
+
+    `record` is the judgement on the ordinary path and the catch-up's record after a move: whichever
+    holds the checks that count. Its `rewritten_by_checks`, only a list of strings, each path said as
+    data (`judge.rewritten_in_words`).
+    """
+    paths = record.get("rewritten_by_checks") if isinstance(record, dict) else None
+    if isinstance(paths, list) and paths and all(isinstance(path, str) for path in paths):
+        say(f"The checks on this result ran in a folder where one of them had changed "
+            f"{judge.rewritten_in_words(paths)}. What is merging is {what_merges}, without that change.")
 
 
 def _every_check_passed_on_the_combined_tree(run_id: str, caught: dict, root: Path, account=None) -> None:
@@ -1525,6 +1544,7 @@ def _merge(run_id: str, accept, waiver: dict | None, clearings: list[dict], clea
         raise Problem(f"Run {run_id} has not been judged, so there is no tree to merge.",
                       f"Run `routemark judge --run {run_id}`, review what it captures, and merge that.")
     onto = _a_move_to_catch_up_on(run_id, account)
+    _no_submodule_where_the_branch_is_now(run_id, account, onto)  # DELEG-12, moved or not, before any gate
     if onto is not None:
         # MERGE-1, DELEG-3: the branch moved. What would merge is the judged change on top of it,
         # and every gate below is met there, on that tree, by `_merge_on_top_of`.
@@ -1566,6 +1586,7 @@ def _merge(run_id: str, accept, waiver: dict | None, clearings: list[dict], clea
     if isinstance(takes_back, list) and takes_back:
         say(judge.takes_back_in_words(takes_back) + " Judge named this for the reviewer, and the "
             "review lets it through.")
+    _say_a_rewrite_by_the_checks(judgement, say)
 
     landed = _land(run_id, account, judgement, accepted, waiver, say)
     return _the_merge_is_done(run_id, record_dir, account, landed, accepted, waiver, cleared, say,
@@ -1592,6 +1613,40 @@ def _a_move_to_catch_up_on(run_id: str, account: dict) -> str | None:
     if at == account["start_commit"] or _a_landed_merge_nobody_recorded(run_id, account) is not None:
         return None
     return at
+
+
+def _no_submodule_where_the_branch_is_now(run_id: str, account: dict, onto: str | None) -> None:
+    """DELEG-12 at the merge: the commit the branch is at holds a submodule entry, so nothing is merged.
+
+    `onto` is where the branch moved to, or None when it has not moved. Moved: the attempt started
+    on a commit `delegate` let through, and the user's branch gained the entry while the delegate
+    worked. The combined tree would carry it, and a checks folder records files only, so the proof
+    that the folder is that tree (JUDGE-1) stopped the merge every time in words that called it a
+    fault of Routemark's, which it is not (the founder's "A: stop, right words", 2026-12-02). Not
+    moved: a run a release before this stop started on a commit that already held the entry, whose
+    judged tree holds files only, so landing it would take the entry out and no line would name the
+    path (his "Yes, stop it too", 2026-12-03). The branch is read where it is now, never taken from
+    the record: a merge of this run's own that landed and was never recorded is a tip with no
+    entry, and is recorded as it always was.
+
+    Said before the review is asked for and before anything is built: no review or check gets this
+    result merged. The branch is not touched and keeps the entry.
+    """
+    root = Path(account["project"])
+    held = copy.submodules_in(onto or _where_the_branch_is(root, _the_branch(account, run_id))
+                              or account["start_commit"], root)
+    if not held:
+        return
+    there_at_the_start = set(copy.submodules_in(account["start_commit"], root))
+    gained = [path for path in held if path not in there_at_the_start]
+    raise Refusal(
+        "DELEG-12",
+        (f"your branch gained {copy.submodules_said(gained)} since this run started" if gained else
+         f"your branch holds {copy.submodules_said(held)}")
+        + ", and Routemark does not merge into a project with a submodule yet. Nothing was merged, and your "
+        "repository is as it was.",
+        f"Close the attempt: `{runs.abandon_command(run_id)}`.",
+    )
 
 
 def _merge_on_top_of(onto: str, run_id: str, record_dir: Path, account: dict, judgement: dict, accept,
@@ -1660,6 +1715,7 @@ def _merge_on_top_of(onto: str, run_id: str, record_dir: Path, account: dict, ju
         say("The --accept-check given on this merge is not needed: the branch moved, so the checks that "
             "count are the combined tree's, which must all pass. No check is recorded as accepted.")
 
+    _say_a_rewrite_by_the_checks(caught, say, "the combined tree")
     landed = _land(run_id, account, account["judgement"], accepted, waiver, say, caught=caught)
     return _the_merge_is_done(run_id, record_dir, account, landed, accepted, waiver, cleared, say, [], floor)
 

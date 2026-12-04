@@ -280,9 +280,7 @@ What that means for choosing a provider:
   `Unknown provider` and does no work.
 - A delegate paid by a subscription login (a plan's browser sign-in through
   Prime's `/login`) runs on open projects only: on a sandboxed project the way
-  is an API key. A subscription's token the user exports as a variable
-  (`ANTHROPIC_OAUTH_TOKEN`) does reach a sandboxed delegate, where it can read
-  it.
+  is an API key.
 - A key reaches it only as that provider's environment variable, exported by
   the user in the shell they start their Controller from (the delegate is given
   the environment Routemark runs in). For Prime that means a variable such as
@@ -295,9 +293,7 @@ What that means for choosing a provider:
   works nowhere else, Routemark writes a `models.json` of its own in the agent
   folder Prime makes in the private home, holding only its proxy's address,
   never a key, and Routemark's proxy, outside the sandbox, puts the real key on
-  the delegate's requests as they leave, toward that provider alone. Prime takes
-  that token before `ANTHROPIC_API_KEY`: with it set, the proxy is not used and
-  the key is inside the sandbox too. Any other provider's key, and anything else the user exports (a `GITHUB_TOKEN`, cloud
+  the delegate's requests as they leave, toward that provider alone. Any other provider's key, and anything else the user exports (a `GITHUB_TOKEN`, cloud
   credentials), is inside the sandbox, where the delegate can read it. Where a
   run's key stays inside, Routemark says so when the run starts.
 - Settle the name first with `routemark try` from the same shell.

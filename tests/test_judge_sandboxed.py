@@ -75,6 +75,20 @@ def test_the_same_checks_on_an_open_project_do_write_there_which_is_the_control(
 
 
 @needs_a_sandbox
+def test_a_check_that_rewrote_a_tracked_file_is_named_and_put_back_on_a_sandboxed_project_too(machine, repo):
+    """JUDGE-1 (ROU-217): the comparison is Routemark's own, after the checks, outside the sandbox."""
+    rewrites = f"/bin/sh -c 'echo rewritten-by-a-check > {WHAT_THE_FAKE_DELEGATE_WRITES}'"
+    reads = f"grep -q rewritten-by-a-check {WHAT_THE_FAKE_DELEGATE_WRITES}"
+    account, _ = go(a_project(machine, repo, [rewrites, reads]))
+    said = []
+    found = judge.capture(account["run"], say=said.append)
+    assert [check["exit_code"] for check in found["checks"]] == [0, 0], found["checks"]
+    assert found.get("rewritten_by_checks") == [WHAT_THE_FAKE_DELEGATE_WRITES], found.get("rewritten_by_checks")
+    assert any(line.startswith(f"Check 1 changed {WHAT_THE_FAKE_DELEGATE_WRITES}") for line in said), said
+    assert "rewritten-by-a-check" not in (Path(found["export"]) / WHAT_THE_FAKE_DELEGATE_WRITES).read_text()
+
+
+@needs_a_sandbox
 def test_the_export_sits_inside_a_write_root_of_its_own_and_the_hidden_acceptance_enters_neither_directory(
         machine, repo):
     ready = a_project(machine, repo, ["true"])

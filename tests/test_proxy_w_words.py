@@ -49,23 +49,12 @@ SUBSCRIPTION_IN = {
                "login`) runs on open projects only, as every 2.0 delegate does; an OpenCode 1.x is given the login "
                "file it names (below), a subscription's included."),
 }
-# The fix pass's qualifiers: a subscription's token exported as a variable reaches a sandboxed Pi or Prime, which
-# takes it before an Anthropic key, and the proxy is then not used.
-TOKEN_IN = {
-    PI: ("A subscription's token the user exports as a variable (`ANTHROPIC_OAUTH_TOKEN` or `ANTHROPIC_AUTH_TOKEN`) "
-         "does reach a sandboxed delegate, where it can read it.",
-         "Pi takes either of those two tokens before `ANTHROPIC_API_KEY`: with one set, the proxy is not used and "
-         "the key is inside the sandbox too."),
-    PRIME: ("A subscription's token the user exports as a variable (`ANTHROPIC_OAUTH_TOKEN`) does reach a sandboxed "
-            "delegate, where it can read it.",
-            "Prime takes that token before `ANTHROPIC_API_KEY`: with it set, the proxy is not used and the key is "
-            "inside the sandbox too."),
-}
-# The same, said once wherever a sentence names both harnesses.
-TOKEN_FOR_BOTH = ("A subscription's token {who} export{s} as a variable (`ANTHROPIC_OAUTH_TOKEN`, and for Pi also "
-                  "`ANTHROPIC_AUTH_TOKEN`) does reach a sandboxed Pi or Prime, which takes it before an Anthropic key: "
-                  "with one set, the proxy is not used, both are inside the sandbox, and Routemark says so when the "
-                  "run starts.")
+# The pre-pilot round (his decision 3 "A", 2026-12-02; the words his "Yes, all parts", 2026-12-03): no shipped skill
+# says a subscription's exported token is a way in, and ONE sentence, in the reference, says why Routemark's line
+# at a run's start can say the proxy is not used. It names no token.
+THE_ONE_KEPT = ("Where the user's environment holds another credential the harness takes before that key, the proxy "
+                "is not used for the run: both are inside the sandbox, and Routemark says so when the run starts, "
+                "naming the variable.")
 # The proxy, as Pi's and Prime's skills say it where they say how a key reaches a sandboxed delegate.
 PROXY_IN_A_HARNESS_SKILL = (
     "For OpenRouter, Anthropic and OpenAI the key itself stays outside the sandbox: the delegate's variable holds a "
@@ -136,11 +125,16 @@ def test_each_harness_skill_says_a_subscription_login_is_for_open_projects_only(
         assert _flat(path.read_text()).count(sentence) == 1, path.parent.name
 
 
-def test_pi_and_prime_say_an_exported_subscription_token_reaches_the_delegate_and_the_proxy_is_then_not_used():
-    for path, heading in ((PI, "## Inside a sandbox"), (PRIME, "## On a sandboxed project")):
-        section = _section(path, heading)
-        for words in TOKEN_IN[path]:
-            assert section.count(words) == 1, (path.parent.name, words)
+def test_no_shipped_skill_says_a_subscriptions_token_is_a_way_in_and_one_sentence_explains_the_line():
+    for path in sorted(SHIPPED.rglob("*.md")):
+        text = _flat(path.read_text())
+        assert "ANTHROPIC_OAUTH_TOKEN" not in text and "ANTHROPIC_AUTH_TOKEN" not in text, path
+        assert "subscription's token" not in text and "those two tokens" not in text, path
+        assert text.count(THE_ONE_KEPT) == (1 if path == REFERENCE else 0), path
+    assert "Prime takes that token before" not in _flat(PRIME.read_text())
+    # Still said where each harness skill says where the key is: the general fact, and that Routemark says it.
+    for path in (PI, PRIME):
+        assert "Where a run's key stays inside, Routemark says so when the run starts." in _flat(path.read_text())
 
 
 def test_pi_and_prime_say_where_the_key_is_inside_a_sandbox():
@@ -189,8 +183,7 @@ def test_setup_recommends_pi_and_prime_for_a_sandboxed_project():
     assert ("Inside the sandbox a delegate has none of the user's saved logins: a delegate paid by a subscription "
             "login runs on open projects only (an OpenCode 1.x excepted, which is given the login file it names), "
             "and the sandboxed way is an API key the user exports themselves as the provider's environment variable "
-            "(each harness skill says which, and where the key then is). A subscription's token the user exports as "
-            "a variable (`ANTHROPIC_OAUTH_TOKEN`) does reach a sandboxed Pi or Prime, inside the sandbox.") in section
+            "(each harness skill says which, and where the key then is). Prime's and Pi's sandbox steps") in section
 
 
 def test_setup_says_the_two_ways_to_pay_differ_on_a_sandboxed_project():
@@ -204,7 +197,7 @@ def test_setup_says_the_two_ways_to_pay_differ_on_a_sandboxed_project():
             "OpenCode (`routemark-opencode`), Routemark's proxy then keeps that key outside the sandbox or the "
             "container and puts it on the delegate's requests to that provider alone: the one place Routemark "
             "carries a key's value, and it never writes it anywhere.") in section  # no "(SETUP-2)": ROU-190, his yes
-    assert TOKEN_FOR_BOTH.format(who="the user", s="s") in section
+    assert "and it never writes it anywhere. If `routemark discover`" in section  # the token sentence is gone
 
 
 def test_reference_says_it_in_its_sandbox_section_and_its_list_of_harnesses():
@@ -215,6 +208,5 @@ def test_reference_says_it_in_its_sandbox_section_and_its_list_of_harnesses():
             "only until OpenCode offers a way to run without listening on a port.") in text
     assert "A subscription login pays for a delegate on open projects only;" not in text
     assert ("A subscription login pays for a delegate on open projects only, an OpenCode 1.x's excepted; a sandboxed "
-            "project's delegate is paid with an API key, or with a subscription's token the user exports as a "
-            "variable, which is then inside the sandbox (`routemark-setup`, \"Help the user choose how to pay\")."
-            ) in text
+            "project's delegate is paid with an API key (`routemark-setup`, \"Help the user choose how to pay\")."
+            ) in text  # the pre-pilot round: the exported token is no longer said to be a way to pay

@@ -115,7 +115,7 @@ Because these failures are silent or irreversible:
   hidden part.
 - Credentials do not leak into results, logs or merged work. Routemark never
   handles a credential's value during setup: the user gives it to the harness's
-  own login.
+  own login. Status at 0.1. A credential the scan finds holds the merge, and Routemark takes its value out of what it prints wherever its rules know it. The rules know a credential by its shape or its name and can miss one, so the fence for what a delegate can reach is containment, not the scan.
 - When a project is sandboxed, the delegate runs inside the sandbox, tool
   limits are enforced by Routemark, and we check that our sandbox holds on this
   operating system before work starts. On an open project tool limits are

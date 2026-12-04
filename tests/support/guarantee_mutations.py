@@ -362,8 +362,8 @@ MUTATIONS: list[Mutation] = [
         "the project's checks run in the delegate's copy, not the captured export",
         r"a check read the copy as it was at that moment",
         [(JUDGE_PY,
-          '"checks": [_run_check(command, export, say, fence) for command in chosen.checks],',
-          '"checks": [_run_check(command, copy_dir, say, fence) for command in chosen.checks],')]),
+          '"checks": [_run_check(command, export, say, fence) for command in seen.each(chosen.checks)],',
+          '"checks": [_run_check(command, copy_dir, say, fence) for command in seen.each(chosen.checks)],')]),
 
     Mutation(
         f"{JUDGE}::test_judge_2_the_hidden_half_of_acceptance_never_reaches_the_delegate",
@@ -2020,9 +2020,9 @@ GUARANTEE_FILES += (CATCH_UP,)
 _J_OVER_T = (MERGE_PY, "    if merged.returncode == 0:\n        return said[0].decode()",
              "    if merged.returncode == 0:\n        return judged")
 _NO_CHECKS_ON_THE_COMBINED_TREE = [
-    (MERGE_PY, '        "checks": [judge._run_check(command, export, say, fence) for command in chosen.checks],',
+    (MERGE_PY, '        "checks": [judge._run_check(command, export, say, fence) for command in seen.each(chosen.checks)],',
      '        "checks": [],'),
-    (MERGE_PY, '        "hidden_checks": judge.run_hidden_checks(hidden, export, say, fence),',
+    (MERGE_PY, '        "hidden_checks": judge.run_hidden_checks(seen.each(hidden), export, say, fence),',
      '        "hidden_checks": [],')]
 
 MUTATIONS += [
@@ -2331,13 +2331,13 @@ _READ_ONLY_LEFT_BEHIND = [
     (JUDGE_PY, "            os.chmod(name, stat.S_IMODE(mode) | stat.S_IRWXU, dir_fd=parent, follow_symlinks=False)\n",
      "            pass\n")]
 _PROJECT_CHECKS_IN_FRESH_HOMES = [
-    (JUDGE_PY, '"checks": [_run_check(command, export, say, fence) for command in chosen.checks],',
-     '"checks": run_hidden_checks(list(chosen.checks), export, say, fence),'),
-    (MERGE_PY, '        "checks": [judge._run_check(command, export, say, fence) for command in chosen.checks],',
-     '        "checks": judge.run_hidden_checks(list(chosen.checks), export, say, fence),')]
+    (JUDGE_PY, '"checks": [_run_check(command, export, say, fence) for command in seen.each(chosen.checks)],',
+     '"checks": run_hidden_checks(seen.each(chosen.checks), export, say, fence),'),
+    (MERGE_PY, '        "checks": [judge._run_check(command, export, say, fence) for command in seen.each(chosen.checks)],',
+     '        "checks": judge.run_hidden_checks(seen.each(chosen.checks), export, say, fence),')]
 _CATCH_UP_RUNS_ITS_OWN = (
-    MERGE_PY, '        "hidden_checks": judge.run_hidden_checks(hidden, export, say, fence),',
-    '        "hidden_checks": [judge._run_check(command, export, say, fence) for command in hidden],')
+    MERGE_PY, '        "hidden_checks": judge.run_hidden_checks(seen.each(hidden), export, say, fence),',
+    '        "hidden_checks": [judge._run_check(command, export, say, fence) for command in seen.each(hidden)],')
 _AN_OPEN_PROJECT_GIVEN_AN_EMPTY_HOME = (
     JUDGE_PY, "    root = None if fence is None or isinstance(fence, InAContainer) else fence.write_root\n",
     "    root = export.parent if fence is None else None if isinstance(fence, InAContainer) else fence.write_root\n")
@@ -4830,6 +4830,156 @@ MUTATIONS += [
         [(DELEGATE_PY, '            _a_person_stopped_it(held["pgid"], held["harness"], held["readers"], stopped, number)\n'
                        "            the_container_stopped()\n",
           '            _a_person_stopped_it(held["pgid"], held["harness"], held["readers"], stopped, number)\n')]),
+]
+
+# --- a check that rewrote what it was checking (JUDGE-1, MERGE-1; ROU-217; the founder's 2 B and 7 A of 2026-12-02) ---
+#
+# `judge.Watched` is the one mechanism, called by `judge` and by merge's catch-up: after each check it compares the
+# folder's files that the tree holds with what they were before it, says a change by the check's number, and after
+# every check writes the folder out again from the tree when something changed. The paths are kept as
+# `rewritten_by_checks`, there only when there are some; `merge._say_a_rewrite_by_the_checks` says them from the
+# record, on both paths, before it lands. File, rows and its place in GUARANTEE_FILES are one block.
+JUDGE_1_REWRITTEN = _where("test_judge_1_rewritten_by_checks_guarantees.py")
+GUARANTEE_FILES += (JUDGE_1_REWRITTEN,)
+_R = f"{JUDGE_1_REWRITTEN}::test_"
+
+MUTATIONS += [
+    Mutation(
+        f"{_R}a_check_that_rewrote_a_tracked_file_is_named_on_the_judgement",
+        "the comparison after each check finds nothing",
+        r"assert found.get\(THE_KEY\) == \[FILE\]",
+        [(JUDGE_PY, "            changed = sorted(_text(path) for path in now if now[path] != self.last.get(path))\n",
+          "            changed = []\n")]),
+    Mutation(
+        f"{_R}judge_says_which_check_changed_which_file",
+        "a check that changed a file is never said",
+        r"assert f\"Check 1 changed \{FILE\}\" in told",
+        [(JUDGE_PY, '                self.say(f"Check {self.number} changed {rewritten_in_words(changed)} in the folder the '
+                    'checks "\n',
+          '                (lambda _said: None)(f"Check {self.number} changed {rewritten_in_words(changed)} in the '
+          'folder the checks "\n')]),
+    Mutation(
+        f"{_R}the_checks_folder_is_put_back_so_the_review_reads_what_merges",
+        "the folder the checks ran in is not written out again from the judged tree",
+        r"the Controller would review bytes that do not merge",
+        [(JUDGE_PY, "            _export(self.store, self.tree, self.folder)\n", "            pass\n")]),
+    Mutation(
+        f"{_R}a_hidden_check_that_read_a_visible_checks_rewrite_is_named_too",
+        "what the project's checks changed is forgotten when the hidden checks are watched",
+        r"assert found.get\(THE_KEY\) == \[FILE\]",
+        [(JUDGE_PY, "        for command in commands:\n            yield command\n",
+          "        self.changed = set()\n        for command in commands:\n            yield command\n")]),
+    Mutation(
+        f"{_R}what_a_build_writes_outside_the_tree_does_not_trip_it",
+        "the whole folder is compared, not only the files the judged tree holds",
+        r"assert THE_KEY not in found",
+        [(JUDGE_PY, "            now = _as_found(self.folder, self.entries)\n",
+          "            now = _as_found(self.folder, {**self.entries, **copy.tree_entries(\n"
+          "                copy.snapshot(self.folder, self.store), cwd=self.store, GIT_DIR=str(self.store))})\n")]),
+    Mutation(
+        f"{_R}checks_that_change_nothing_leave_no_key",
+        "the key is written on every judgement, empty or not",
+        r"assert THE_KEY not in found",
+        [(JUDGE_PY, "    if rewritten:\n        judgement[\"rewritten_by_checks\"] = rewritten\n",
+          "    if True:\n        judgement[\"rewritten_by_checks\"] = rewritten\n")]),
+    Mutation(
+        f"{_R}the_merge_says_it_again_and_adds_no_stop",
+        "merge never says the rewrite from the record (both paths: the one function)",
+        r"assert FILE in merged.stderr",
+        [(MERGE_PY, "    if isinstance(paths, list) and paths and all(isinstance(path, str) for path in paths):\n",
+          "    if False:\n")]),
+    Mutation(
+        f"{_R}the_catch_up_after_a_moved_branch_names_it_on_its_own_record",
+        "the catch-up's record never keeps the paths",
+        r"assert caught and caught.get\(THE_KEY\) == \[FILE\]",
+        [(MERGE_PY, '        caught["rewritten_by_checks"] = rewritten\n', "        pass\n")]),
+]
+
+# --- a project whose commit holds a submodule entry (DELEG-12; ROU-216; the founder's 6 A and 9 A of 2026-12-02) ---
+#
+# Two places the stop is met and one reading under both, `copy.submodules_in`, of the commit's own tree. Before a
+# delegate starts, `delegate` asks `copy.no_submodule_to_lose` of the commit the attempt's change will be read
+# against, before anything is kept; at the merge, `merge._no_submodule_where_the_branch_is_now` asks it of the
+# commit the branch is at, moved or not, before the review is asked for (one call, in `_merge`). File, rows and its
+# place in GUARANTEE_FILES are one block.
+DELEG_12 = _where("test_deleg_12_submodule_guarantees.py")
+GUARANTEE_FILES += (DELEG_12,)
+_S = f"{DELEG_12}::test_"
+_ASKED_BEFORE_A_DELEGATE = "    copy.no_submodule_to_lose(chosen.root, read_against if isinstance(read_against, str)\n"
+_ASKED_AT_THE_MERGE = ("    _no_submodule_where_the_branch_is_now(run_id, account, onto)"
+                       "  # DELEG-12, moved or not, before any gate\n")
+_READ_WITH_NO_REPLACEMENT = "cwd=project_root, ok=(0, 128),\n                  **NO_REPLACEMENTS)\n"
+_THE_REVIEW_AFTER_A_MOVE = ("    _the_review_must_allow_this(run_id, account, judgement, accepted, waiver, clearings, "
+                            "None)\n")
+
+MUTATIONS += [
+    Mutation(
+        f"{_S}a_project_whose_commit_holds_a_submodule_is_refused_before_a_delegate_starts",
+        "delegate never asks whether the commit holds a submodule entry",
+        r"assert routemark.refused\(started\) == \"DELEG-12\"",
+        [(DELEGATE_PY, _ASKED_BEFORE_A_DELEGATE,
+          "    (lambda *_: None)(chosen.root, read_against if isinstance(read_against, str)\n")]),
+    Mutation(
+        f"{_S}the_refusal_names_every_submodule_the_commit_holds",
+        "only the first submodule is named",
+        r"2 submodules \(third-party/two, vendor/one\)",
+        [(COPY_PY, "    return f\"{len(paths)} submodules ({', '.join(paths)})\"\n",
+          "    return f\"{len(paths)} submodules ({paths[0]})\"\n")]),
+    Mutation(
+        f"{_S}an_entry_with_no_gitmodules_file_is_refused_too",
+        "a commit is read for submodules only where the project has a .gitmodules file",
+        r"assert routemark.refused\(started\) == \"DELEG-12\"",
+        [(COPY_PY, "    project_root = Path(project_root)\n    if not (project_root / GIT_DIRECTORY).exists():\n"
+                   "        return []\n    # The commit's own tree,",
+          "    project_root = Path(project_root)\n    if not (project_root / GIT_DIRECTORY).exists() or not ("
+          "project_root / \".gitmodules\").exists():\n        return []\n    # The commit's own tree,")]),
+    Mutation(
+        f"{_S}a_project_with_no_submodule_is_delegated_as_before",
+        "every project is refused, a submodule entry or none",
+        r"assert started.returncode == 0 and account",
+        [(COPY_PY, "    if held:\n        it = \"the submodule\"", "    if True:\n        it = \"the submodule\"")]),
+    Mutation(
+        f"{_S}a_branch_that_gains_a_submodule_before_the_merge_does_not_lose_it",
+        "the merge never asks whether the commit the branch moved to holds a submodule entry",
+        r"assert routemark.refused\(merged\) == \"DELEG-12\"",
+        [(MERGE_PY, _ASKED_AT_THE_MERGE, "")]),
+    Mutation(
+        f"{_S}the_merge_stop_comes_before_the_review_is_asked_for",
+        "the merge asks only after the review has allowed it",
+        r"assert routemark.refused\(merged\) == \"DELEG-12\"",
+        [(MERGE_PY, _ASKED_AT_THE_MERGE, ""),
+         (MERGE_PY, _THE_REVIEW_AFTER_A_MOVE,
+          _THE_REVIEW_AFTER_A_MOVE + "    _no_submodule_where_the_branch_is_now(run_id, account, onto)\n")]),
+    Mutation(
+        f"{_S}a_continuation_that_would_catch_up_on_a_submodule_is_refused_before_anything_is_kept",
+        "only a first attempt is asked, never a continuation",
+        r"assert routemark.refused\(carried_on\) == \"DELEG-12\"",
+        [(DELEGATE_PY, _ASKED_BEFORE_A_DELEGATE,
+          "    (copy.no_submodule_to_lose if earlier is None else (lambda *_: None))(\n"
+          "        chosen.root, read_against if isinstance(read_against, str)\n")]),
+    Mutation(
+        f"{_S}the_commit_read_is_the_one_the_branch_moved_to_and_not_what_is_checked_out",
+        "what is checked out is read, whatever commit the chain's branch moved to",
+        r"assert routemark.refused\(carried_on\) == \"DELEG-12\"",
+        [(DELEGATE_PY, "    read_against = went_to[\"to\"] if went_to else (earlier or {}).get(\"start_commit\")\n",
+          "    read_against = None\n")]),
+    Mutation(
+        f"{_S}a_run_started_before_this_stop_on_a_project_with_a_submodule_does_not_merge_it_away",
+        "the merge asks only when the branch has moved",
+        r"assert routemark.refused\(merged\) == \"DELEG-12\"",
+        [(MERGE_PY, _ASKED_AT_THE_MERGE,
+          "    if onto is not None:\n        _no_submodule_where_the_branch_is_now(run_id, account, onto)\n")]),
+    # One mechanism, the commit's own tree read with no replacement ref, and a row for each way it matters.
+    Mutation(
+        f"{_S}a_replacement_ref_does_not_hide_a_submodule_the_commit_holds",
+        "the commit is listed through a replacement ref",
+        r"assert routemark.refused\(started\) == \"DELEG-12\"",
+        [(COPY_PY, _READ_WITH_NO_REPLACEMENT, "cwd=project_root, ok=(0, 128))\n")]),
+    Mutation(
+        f"{_S}a_replacement_ref_that_holds_a_submodule_does_not_refuse_a_project_with_none",
+        "the commit is listed through a replacement ref",
+        r"assert routemark.refused\(started\) is None",
+        [(COPY_PY, _READ_WITH_NO_REPLACEMENT, "cwd=project_root, ok=(0, 128))\n")]),
 ]
 
 NO_MECHANISM: dict[str, str] = {}

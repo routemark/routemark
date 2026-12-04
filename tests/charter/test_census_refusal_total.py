@@ -33,7 +33,7 @@ from test_census import _refusal_sites  # noqa: E402
 # Every place a Refusal is built, on 2026-09-24: SAFE-5 twice, DELEG-6, JUDGE-1,
 # SAFE-4, MERGE-2, MERGE-1 once (the commit read back), MERGE-4, AUTO-4, POL-1,
 # SAFE-2, SAFE-3 and INST-2.
-REFUSAL_SITES = 14
+REFUSAL_SITES = 16
 
 
 def test_the_number_of_places_routemark_refuses_from_is_pinned():

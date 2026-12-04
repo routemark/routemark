@@ -209,13 +209,16 @@ commands = []    # how this project's checks run, for example ["pytest -q"]</cod
 
         <h3>Credentials</h3>
         <p>What could merge is scanned for credentials. A finding the delegate brought in holds
-          the merge. One that was already in your project is reported and does not block. No
-          credential's value is ever printed.</p>
+          the merge. One that was already in your project is reported and does not block.
+          Routemark takes a credential's value out of what it prints wherever its rules know it.
+          The rules know a credential by its shape or its name and can miss one, so the fence for
+          what a delegate can reach is containment, not the scan.</p>
 
-        <h3>Two things only a person can do</h3>
-        <p>Waiving a review and clearing a credential finding work only when a person runs them at
-          a terminal. They work only when standard input is a terminal. A Controller is told to
-          hand them to you.</p>
+        <h3>Two things that are yours to do</h3>
+        <p>Waiving a review and clearing a credential finding are refused unless standard input is
+          a terminal. That stops a command run with no terminal; it cannot tell a person from a
+          tool that drives one. A Controller is told to hand both commands to you and never to run
+          them in a terminal of its own.</p>
         <ul>
           <li><code>routemark merge --waive-review</code>, with who is waiving and why. It waives
             the review and nothing else: the credential checks still hold, and what merges is
@@ -332,9 +335,9 @@ commands = []    # how this project's checks run, for example ["pytest -q"]</cod
           <li><strong>The internet is open.</strong> The contents of the copy can still leave the
             machine. A token in your environment, or in the project itself, is not covered. On Pi
             or Prime, an OpenRouter, Anthropic or OpenAI key you exported for the run's provider
-            stays outside the sandbox: the delegate is given a stand-in, unless you also export a
-            subscription's token the harness takes first, such as
-            <code>ANTHROPIC_OAUTH_TOKEN</code>: then both are inside.</li>
+            stays outside the sandbox: the delegate is given a stand-in, unless your
+            environment also holds another credential the harness takes before that key: then both
+            are inside, and Routemark says so when the run starts.</li>
           <li><strong>The harness's own files (its settings, its code), and for some harnesses its
             login, can be read</strong>, because the harness needs them to start and to call a
             provider. Routemark never opens them.</li>
@@ -421,6 +424,12 @@ commands = []    # how this project's checks run, for example ["pytest -q"]</cod
           <code>routemark launcher remove</code> stops it and deletes what install made; running
           delegates are left alone. On Linux, and on Windows through WSL2, there is no launcher
           yet.</p>
+        <table>
+          <tr><td></td><td><strong>A question from the delegate</strong></td><td><strong>A long run</strong></td></tr>
+          <tr><td><strong>macOS, launcher installed</strong></td><td>Your Controller sees it while the delegate waits, about a hundred seconds, and answers</td><td>The run goes on after your Controller's command returns; your Controller comes back to it</td></tr>
+          <tr><td><strong>macOS, no launcher</strong></td><td>Your Controller sees it when the run has ended, with the command that carries the run on with your answer</td><td>The run lives inside one command of your Controller's. With Claude Code, keep a task small enough to end, checks included, well inside ten minutes</td></tr>
+          <tr><td><strong>Linux, and Windows through WSL2</strong></td><td>As on macOS with no launcher</td><td>As on macOS with no launcher: there is no launcher there yet</td></tr>
+        </table>
       </section>
 
       <section id="files">
@@ -550,9 +559,7 @@ commands = []    # how this project's checks run, for example ["pytest -q"]</cod
             1.x: 2.0 does not run sandboxed until OpenCode offers a way to run without listening on
             a port. A delegate paid by a
             subscription login runs on open projects only, except on OpenCode 1.x, which is given
-            its saved logins; a subscription's token you export, such as
-            <code>ANTHROPIC_OAUTH_TOKEN</code>, reaches a sandboxed Pi or Prime, inside the
-            sandbox.</li>
+            its saved logins.</li>
           <li><strong>Models:</strong> Routemark picks none and concludes nothing from a harness's
             list of models. A model can work without being listed. A name is settled by trying
             it, with <code>routemark try</code>; on an image project, by the first delegation, since

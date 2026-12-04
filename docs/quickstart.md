@@ -6,8 +6,9 @@ Open Claude Code or Codex in the folder you want to use Routemark in, and paste
 this:
 
 > Help me install Routemark and use it in this folder. Install it with
-> `uv tool install routemark`. Run `routemark skills install` and show me what it
-> would link; link it when I say yes. Then read two of its skills,
+> `uv tool install routemark`; if `uv` is not on this machine, ask me before you
+> install it. Run `routemark skills install` and show me what it would link;
+> link it when I say yes. Then read two of its skills,
 > routemark-setup and routemark: `routemark home` prints Routemark's folder, and
 > both are in `skills/shipped/` under it. Follow the setup skill to set up a
 > delegate and add this folder as a project. Run every command yourself and tell
@@ -16,9 +17,9 @@ this:
 
 It does the work of sections 1 to 4 below for you, on your folder rather than a
 scratch one; then ask it for a first task, as section 8 says. What stays yours, in person: logging in to
-the delegate's harness in your own terminal (section 3), and on a Mac, if your
-Controller offers Routemark's launcher, typing yes to `routemark launcher
-install` yourself. Later, if they come up, waiving a review and clearing a
+the delegate's harness in your own terminal (section 3), and on a Mac, typing yes to
+`routemark launcher install` yourself if you want the launcher. It is optional:
+what it changes is in the table at routemark.ai/docs.html#launcher. Later, if they come up, waiving a review and clearing a
 credential finding are yours too: your Controller hands you those commands.
 
 The session you paste this into was open before the skills were linked, so it
@@ -35,7 +36,7 @@ For a Mac or a Linux machine with Claude Code or Codex on it and nothing else
 project runs wherever `docker` answers, measured for real on macOS only). It takes a few minutes
 of commands, plus installing a delegate, logging in to it, and the delegate's own
 time on the task. Every command below is
-complete: paste it as it stands. The commands name OpenCode and the Kimi coding
+complete: paste it as it stands. The commands name Pi and the Kimi coding
 plan; with another harness, provider or model, put your own names in the three
 flags, as section 3 says. Where a value is only known on the day (a run id, a
 tree), the step before prints it and you carry it in a shell variable.
@@ -104,6 +105,17 @@ try again. When the plan looks right:
 routemark skills install --yes
 ```
 
+To upgrade, when no delegate is running:
+
+```
+uv tool upgrade routemark
+```
+
+(or `pipx upgrade routemark`), then `routemark skills install --yes`, then a new
+Controller session. If you installed a version by its number, install the new one
+by its number: `uv tool install --force routemark==VERSION`. On a Mac with the
+launcher, it restarts itself on the new version the first time a command asks it.
+
 ## 3. Get a delegate onto the machine
 
 ```
@@ -124,8 +136,8 @@ Open a **new** Controller session and say:
 The Controller explains what a delegate is, recommends one of the three Routemark
 ships a skill for (OpenCode, Prime or Pi), says what
 installing it involves, and **asks before installing anything**. For the login
-it has you run the harness's own login yourself (for OpenCode, `opencode auth
-login`): Routemark never sees, stores or passes that login. Then:
+it has you run the harness's own login yourself (for Pi, start `pi` in your own
+terminal and type `/login`): Routemark never sees, stores or passes that login. Then:
 
 ```
 routemark discover
@@ -136,7 +148,7 @@ container runtime answers `docker`, then what this machine has on record (nothin
 them, one row per harness, provider and model):
 
 ```
-opencode 1.18.30 at /Users/you/.opencode/bin/opencode: logins: ...
+pi 1.8.0 at /Users/you/.local/bin/pi: logins: ...
 Providers in the harnesses' own lists: ... One provider's models: `routemark discover --models ...`.
 No container runtime answers `docker` on this machine, so an image project cannot run here (Routemark installs none: Docker Desktop, colima and OrbStack each give one).
 
@@ -148,26 +160,27 @@ nothing: a model can work without being on it. To check a name before relying on
 it (this calls the provider, so it costs one short prompt):
 
 ```
-routemark try --harness opencode --provider kimi-code-plan-global --model k3
+routemark try --harness pi --provider kimi-coding --model k3.1-pro
 ```
 
-**No plan yet?** OpenCode lists a few hosted models that need no login.
-`routemark discover --models opencode` names them. Put `opencode` and one of
-those names in the two variables below to see a first delegation through with
-nothing to buy. They change, they can be slow, and your code goes to their
+**No plan yet?** OpenCode, another harness Routemark ships a skill for, lists a
+few hosted models that need no login. With OpenCode installed, `routemark
+discover --models opencode` names them. Put `opencode` in `--harness` and in
+`PROVIDER`, and one of those names in `MODEL`, to see a first delegation through
+with nothing to buy. They change, they can be slow, and your code goes to their
 provider, so move to the plan you mean to use before real work.
 
 Use your own provider and model there and below. `discover --models` names the
-provider once, then prints each model the way `--model` takes it (`k3`), and
-ends with this `routemark try` line filled in for the first one. Carry them in
-two variables:
+provider once, then prints each model the way `--model` takes it (`k3.1-pro`),
+and ends with a `routemark try` line filled in for the first model on its list.
+Carry them in two variables:
 
 ```
-PROVIDER=kimi-code-plan-global
+PROVIDER=kimi-coding
 ```
 
 ```
-MODEL=k3
+MODEL=k3.1-pro
 ```
 
 ## 4. Add a project
@@ -225,33 +238,35 @@ printf 'Add a short "Getting started" section to README.md.\n' > "$HOME/routemar
 ```
 
 ```
-routemark delegate --project "$HOME/routemark-first" --task "$HOME/routemark-first-task.txt" --harness opencode --provider "$PROVIDER" --model "$MODEL"
+routemark delegate --project "$HOME/routemark-first" --task "$HOME/routemark-first-task.txt" --harness pi --provider "$PROVIDER" --model "$MODEL"
 ```
 
 The first line is the run id; the delegate works in a private copy; when it ends,
 Routemark judges the result in the same command:
 
 ```
-Run 20261001T135234-a212c6. While it is going: `routemark progress --run 20261001T135234-a212c6`.
-Handing the task to opencode (kimi-code-plan-global/k3) in a private copy at /Users/you/.routemark/work/20261001T135234-a212c6.
-opencode finished in 41.2s. Its copy is at /Users/you/.routemark/work/20261001T135234-a212c6.
-This attempt: ... tokens moved to the delegate and ... cache reads, as opencode counted them.
+Run 20261204T032455-d77719. While it is going: `routemark progress --run 20261204T032455-d77719`.
+Handing the task to pi (kimi-coding/k3.1-pro) in a private copy at /Users/you/.routemark/work/20261204T032455-d77719.
+pi finished in 51.6s. Its copy is at /Users/you/.routemark/work/20261204T032455-d77719.
+This attempt: ... tokens moved to the delegate and ... cache reads, as pi counted them.
 Its session now stands at ... tokens. Every further step in this session sends all of that again.
-By the same count, this task so far is ... tokens moved to the delegate and ... cache reads over 1 attempt.
+pi's own figure for this attempt is 0.02. That is pi's sum from its own price list, not your bill.
+By the same figure, this task so far is 0.02 over 1 attempt, and this machine's last 24 hours are 0.02 over 1 attempt.
 Its last words: "..."
-opencode exited 0.
+pi exited 0.
 It did work: it reported a session, a finished step or some usage.
 Its last step ended "stop" with ... output token(s).
-The kept log: /Users/you/.routemark/runs/20261001T135234-a212c6/output.log
-Session: ses_...
-opencode's own record of that session, by its own command (Routemark prints this and never runs it; it may write in OpenCode's own folders; read it narrowly, never the whole export): ...
+The kept log: /Users/you/.routemark/runs/20261204T032455-d77719/output.log
+Session: 01a23f15-...
+pi's own record of that session, read-only (Routemark prints this and never runs it; read it narrowly, never the whole export): ...
 
-The result of run 20261001T135234-a212c6 is the tree 4461ffb38fdb27d6156f67e9b5b6378c5ae8de82. Everything from here works on that tree.
+The result of run 20261204T032455-d77719 is the tree 4d6227e8b86ea86dfc59b98c22bd598ab612e8dc. Everything from here works on that tree.
 ```
 
-Where the harness reports a cost figure, the "By the same count" line is two instead: the
-harness's own figure for the attempt (its sum from its own price list, not your bill), and the
-same figure for the task and for this machine's last 24 hours.
+Pi reports a cost figure, so two lines carry it: its own figure for the attempt (its sum from
+its own price list, not your bill), and the same figure for the task and for this machine's
+last 24 hours. Where a harness reports none, one line stands in their place: "By the same
+count, this task so far is ... tokens moved to the delegate and ... cache reads over 1 attempt."
 
 It then prints the files changed, the result of any check the project has, the exact diff that would merge,
 and the merge command, filled in except for the reviewer's harness and model, which only you
@@ -260,11 +275,11 @@ of what it prints is written for a Controller; a person can skip to the diff and
 the merge line. Carry the run id and the tree it printed (yours, not these):
 
 ```
-RUN=20261001T135234-a212c6
+RUN=20261204T032455-d77719
 ```
 
 ```
-TREE=4461ffb38fdb27d6156f67e9b5b6378c5ae8de82
+TREE=4d6227e8b86ea86dfc59b98c22bd598ab612e8dc
 ```
 
 ## 6. Merge
@@ -277,13 +292,13 @@ routemark merge --run "$RUN" --verdict pass --harness by-hand --model me --tree 
 ```
 
 ```
-Recorded the review of run 20261001T135234-a212c6 on tree 4461ffb3...: pass, reviewed by by-hand/me, with 0 finding(s), as `routemark verdict` would. ...
-Merging the tree 4461ffb3..., judged for run 20261001T135234-a212c6, onto refs/heads/main in /Users/you/routemark-first.
-Run 20261001T135234-a212c6 merged as f2d73ac7... on refs/heads/main. What merged is the tree that was judged: 4461ffb3...
-Reclaimed the working area of run 20261001T135234-a212c6: ... Its record stays.
+Recorded the review of run 20261204T032455-d77719 on tree 4d6227e8...: pass, reviewed by by-hand/me, with 0 finding(s), as `routemark verdict` would. ...
+Merging the tree 4d6227e8..., judged for run 20261204T032455-d77719, onto refs/heads/main in /Users/you/routemark-first.
+Run 20261204T032455-d77719 merged as bc58b09b... on refs/heads/main. What merged is the tree that was judged: 4d6227e8...
+Reclaimed the working area of run 20261204T032455-d77719: ... Its record stays.
 Tokens moved to the delegate's plan: ...
 Approximate: that is what the delegate spent, counted the way the delegate's harness counts it. ...
-Look at it with `git -C /Users/you/routemark-first show f2d73ac7...`. The run's record stays as the track record; its working area does not.
+Look at it with `git -C /Users/you/routemark-first show bc58b09b...`. The run's record stays as the track record; its working area does not.
 ```
 
 If it is not good: `routemark abandon --run "$RUN"`.
@@ -316,18 +331,19 @@ opens the same in your browser. Ctrl-C ends it.
 
 Open a new Controller session in your project and say, for example:
 
-> Using Routemark, delegate a small task to OpenCode on this project: add a
-> short "Getting started" section to README.md. Review the result yourself and
-> merge it if it is clean, then tell me what it cost.
+> Using Routemark, delegate a small task to Pi on this project: add a short
+> "Getting started" section to README.md. Review the result yourself and merge
+> it if it is clean, then tell me what it cost.
 
 It reads the `routemark` skill, asks you what is yours to decide (the model,
 whether to merge), and runs the same commands you just ran. Two commands it
-always hands to you instead of running: waiving a review, and clearing a
-credential finding. They work only when a person runs them at a terminal.
+is told always to hand to you instead of running: waiving a review, and clearing a
+credential finding. Routemark refuses both when they are not run at a terminal.
 
 **With Codex as the Controller**, two things to know. Codex's own sandbox stops a
 delegate harness writing its state and reaching the network, so start it from the
-project with both opened:
+project with both opened. The line below is for OpenCode as the delegate, the pair
+that was measured; Codex with Pi has not been:
 
 ```
 codex --sandbox workspace-write -c sandbox_workspace_write.network_access=true --add-dir "$HOME/.routemark" --add-dir "$HOME/.local/share/opencode" --add-dir "$HOME/.config/opencode" --add-dir "$HOME/.cache/opencode"
@@ -342,6 +358,14 @@ judging a sandboxed project runs outside Codex's sandbox, with your approval.
 
 ## 9. Removing it
 
+On a Mac, first:
+
+```
+routemark launcher remove
+```
+
+It asks before it removes anything, and says so if no launcher was installed. Then:
+
 ```
 routemark skills remove --yes
 ```
@@ -351,3 +375,6 @@ Before the uninstall, `routemark home` says where Routemark's state is; deleting
 ```
 uv tool uninstall routemark
 ```
+
+Routemark removes only what it made: the delegate's harness and its login, `uv`,
+and the `routemark.toml` in each project stay until you remove them.

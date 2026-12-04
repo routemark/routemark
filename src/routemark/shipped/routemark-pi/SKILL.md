@@ -164,9 +164,7 @@ a key) are not.
 So a sandboxed delegate runs with none of the user's saved logins, and
 Routemark says so when the run starts. A delegate paid by a subscription login
 (a plan's browser sign-in through Pi's `/login`) runs on open projects only: on
-a sandboxed project the way is an API key. A subscription's token the user
-exports as a variable (`ANTHROPIC_OAUTH_TOKEN` or `ANTHROPIC_AUTH_TOKEN`) does
-reach a sandboxed delegate, where it can read it. A key reaches it as the
+a sandboxed project the way is an API key. A key reaches it as the
 provider's environment variable the user exports themselves
 (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, ...) in the shell they start their
 Controller from: the delegate is given the environment Routemark runs in. For
@@ -175,9 +173,7 @@ delegate's variable holds a stand-in made for the run, which works nowhere
 else, Routemark writes a `models.json` of its own in the private agent folder
 holding only its proxy's address, never a key, and Routemark's proxy, outside
 the sandbox, puts the real key on the delegate's requests as they leave, toward
-that provider alone. Pi takes either of those two tokens before
-`ANTHROPIC_API_KEY`: with one set, the proxy is not used and the key is inside
-the sandbox too. Any other provider's key, and anything else the user exports (a `GITHUB_TOKEN`,
+that provider alone. Any other provider's key, and anything else the user exports (a `GITHUB_TOKEN`,
 cloud credentials), is inside the sandbox, where the delegate can read it.
 Where a run's key stays inside, Routemark says so when the run starts. Without
 a key, a model that needs a login fails as not logged in.

@@ -4,6 +4,46 @@ What changed in each version of Routemark, newest first, in the words of someone
 using it. Dates are the day the version reached PyPI (UTC). Every version before
 `0.1.0` was a pre-release of it: an alpha (`a`) or a beta (`b`).
 
+## 0.1.2 (2026-12-04)
+
+Two things Routemark now catches, and pages put right after two installs on a machine with nothing on it.
+
+- **A project with a git submodule is refused before a delegate starts.** A delegate's private copy records
+  files only, so merging its result took the submodule's entry out of your branch, and no printed line named it.
+  `routemark delegate` now stops first and names the path, for example: "this project's commit holds a submodule
+  at vendor/library, and a delegate's private copy records files only, so merging its result would take the
+  submodule out of your branch. Nothing was started." `routemark merge` stops the same way when the branch it
+  would merge onto holds one. Such a task is your Controller's to do directly.
+- **A check that changes a file it is checking is said.** A check that rewrote a tracked file (a formatter run
+  as a check, say) left later checks running on the changed file and the review reading it, while what merged
+  was the tree that was judged. `routemark judge` now says which check changed which files and writes the
+  checks' folder out again from the judged tree, and `routemark merge` says it again. Nothing is stopped: what
+  merges was always the judged tree.
+- **The pages say what the credential scan does, and no more.** They said no credential's value is ever
+  printed. They now say: a credential the scan finds, brought in by the delegate, stops the merge; Routemark
+  takes a credential's value out of what it prints wherever its rules know it; the rules know a credential by
+  its shape or its name and can miss one, so the fence for what a delegate can reach is containment, not the
+  scan. The charter carries the same note.
+- **A Claude subscription's token is no longer described as a way to pay for a sandboxed delegate.** Seven
+  sentences on the docs page and in the skills said it; they are gone. What Routemark does is unchanged,
+  including the line it prints at a run's start when such a variable is set.
+- **Waiving a review and clearing a credential finding: the pages say what is checked.** Both are refused when
+  the command is not run at a terminal. Routemark cannot tell a person at a terminal from a tool that drives
+  one, so the rest is an instruction to the Controller. The check is unchanged.
+- **A first task on the landing page.** After the setup request there is a second one to paste: a small task
+  with a test command, asked for with its check before the run and `routemark report` after it. The README's
+  one example is named as a check that everything is connected. The examples name Pi, which runs on open and
+  sandboxed projects; the quickstart's by-hand path names Pi too, with the output of a real run.
+- **The install says what it will ask.** The README says to answer `y` when `routemark skills install` asks;
+  the request asks before `uv` is installed; the page says Claude Code may ask to read outside the folder.
+- **One table for the launcher**, on the docs page: what a delegate's question and a long run do with the
+  launcher, without it, and on Linux and WSL2. The landing page no longer says a question is always answered
+  while the delegate waits.
+- **Removal and upgrade.** The quickstart's removal starts with `routemark launcher remove` and says what
+  Routemark does not remove, and it gives an upgrade command. `routemark skills remove` no longer says, of a
+  folder in your Controller's skills directory that is not Routemark's, that nothing was linked in its place:
+  it says the folder was left as it is.
+
 ## 0.1.1 (2026-12-03)
 
 A short README, and one line put right for a machine just connected to an organisation. Nothing else in how

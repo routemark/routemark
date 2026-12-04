@@ -35,8 +35,8 @@ everything.
   [How a merge works](https://routemark.ai/docs.html#merge)
 - **Tests the delegate never sees.** Your Controller can keep checks hidden, so the
   work is not judged by the delegate's own tests alone.
-- **No credential slips in.** One the delegate brought in holds the merge until you
-  clear it, in person.
+- **A credential it finds stops the merge.** One the delegate brought in holds the merge
+  until you clear it, in person.
 - **Your numbers, not our claims.** `routemark report` shows what each merged task
   cost your Controller, read from its own records, and `routemark console` shows it
   in your browser. Routemark promises no saving: it measures. [What it measures](https://routemark.ai/docs.html#cost)
@@ -57,10 +57,15 @@ uv tool install routemark
 routemark skills install
 ```
 
-Then open a new Claude Code or Codex session in a git project and say:
+It shows what it would link. When it asks, answer `y`.
 
-> Using Routemark, delegate this to OpenCode: add a short Getting started section to
+Then open a new Claude Code or Codex session in a git project and say, to check
+everything is connected:
+
+> Using Routemark, delegate this to Pi: add a short Getting started section to
 > README.md. Review it and merge it if it is good.
+
+A first task with checks, and what it cost, is on [routemark.ai](https://routemark.ai/#install).
 
 No delegate on the machine yet? Your Controller offers to set one up with you. The
 login to it is yours to do; Routemark never handles it.

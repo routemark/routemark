@@ -463,8 +463,9 @@ def _what_is_there(link: Path, installing: bool = False) -> str:
     """Why something already in the Controller's directory is left exactly as it is.
 
     `installing`: said at a name Routemark would link, so how to have its link there is said too. `remove`
-    lists every link in the folder that is not Routemark's, the user's own skills among them, and offers
-    no command for one.
+    lists everything in the folder that is not Routemark's, the user's own skills among them: it says only
+    that each was left, and offers no command for one (it was linking nothing, and has no skill of most of
+    those names).
     """
     if link.is_symlink() and not installing:
         return (f"{link} is a link, to {link.readlink()}, that Routemark did not make, so it was left "
@@ -481,10 +482,10 @@ def _what_is_there(link: Path, installing: bool = False) -> str:
                 "place. To have Routemark's link there instead, move this one aside: where to is yours to "
                 f"choose, so set SOMEWHERE_ELSE to it, then run `mv -n {shlex.quote(str(link))} "
                 '"$SOMEWHERE_ELSE"` and `routemark skills install`.')
-    if link.is_dir():
-        return (f"{link} is a directory, not a link Routemark made. It was left alone and nothing "
-                "was linked in its place. Rename it if you want Routemark's skill of that name.")
-    return (f"{link} is a file, not a link Routemark made. It was left alone and nothing was "
+    what = "directory" if link.is_dir() else "file"
+    if not installing:
+        return f"{link} is a {what} that Routemark did not make, so it was left exactly as it is."
+    return (f"{link} is a {what}, not a link Routemark made. It was left alone and nothing was "
             "linked in its place. Rename it if you want Routemark's skill of that name.")
 
 

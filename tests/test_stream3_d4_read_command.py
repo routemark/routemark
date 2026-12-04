@@ -34,6 +34,8 @@ OPENCODES_LINE = ("opencode's own record of that session, by its own command (Ro
                   "runs it; it may write in OpenCode's own folders; read it narrowly, never the whole export): ")
 PRIMES_LINE = ("prime's own record of that session, read-only (Routemark prints this and never runs it; read it "
                "narrowly, never the whole export): ")
+PIS_LINE = ("pi's own record of that session, read-only (Routemark prints this and never runs it; read it "
+            "narrowly, never the whole export): ")
 WITH_THE_BOX = " -- read it before merge or abandon: it goes with the box."
 
 
@@ -115,10 +117,11 @@ def test_delegate_and_progress_print_primes_line_as_before(machine, project):  #
 # --- what quotes the line, or called the command read-only --------------------------------------------
 
 
-def test_the_quickstarts_sample_shows_opencodes_line_as_it_is_printed():
+def test_the_quickstarts_sample_shows_pis_line_as_it_is_printed():
+    """The sample is the founder's by-hand walk with Pi (2026-12-04 UTC), so the line is Pi's."""
     quoted = [line for line in (REPO / "docs" / "quickstart.md").read_text().splitlines()
               if "own record of that session" in line]
-    assert quoted == [OPENCODES_LINE + "..."], quoted
+    assert quoted == [PIS_LINE + "..."], quoted
 
 
 def test_no_shipped_file_calls_a_harness_read_command_read_only():

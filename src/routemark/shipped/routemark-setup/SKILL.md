@@ -135,8 +135,7 @@ none of the user's saved logins: a delegate paid by a subscription login runs on
 open projects only (an OpenCode 1.x excepted, which is given the login file it
 names), and the sandboxed way is an API key the user exports themselves as the
 provider's environment variable (each harness skill says which, and where the key
-then is). A subscription's token the user exports as a variable
-(`ANTHROPIC_OAUTH_TOKEN`) does reach a sandboxed Pi or Prime, inside the sandbox.
+then is).
 Prime's and Pi's sandbox steps were measured in the round of
 2026-10-18, and their skills mark what was read rather than seen. Tell the user
 plainly that these are what Routemark currently ships a skill for, not that
@@ -243,11 +242,7 @@ For OpenRouter, Anthropic and OpenAI on Pi or Prime, and for the Kimi coding pla
 and Ollama Cloud on OpenCode (`routemark-opencode`), Routemark's proxy then keeps
 that key outside the sandbox or the container and puts it on the delegate's
 requests to that provider alone: the one place Routemark carries a key's value,
-and it never writes it anywhere. A subscription's token the user
-exports as a variable (`ANTHROPIC_OAUTH_TOKEN`, and for Pi also
-`ANTHROPIC_AUTH_TOKEN`) does reach a sandboxed Pi or Prime, which takes it before
-an Anthropic key: with one set, the proxy is not used, both are inside the
-sandbox, and Routemark says so when the run starts.
+and it never writes it anywhere.
 
 If `routemark discover` shows the harness logged in to no provider, ask whether
 they already have an account or a subscription somewhere. If they do not, say
@@ -566,8 +561,10 @@ delegate as ITS child instead: the delegate then runs under Routemark's
 conditions whichever Controller asked (DELEG-10).
 
 Offer it when the user's Controller runs in a sandbox of its own and they have,
-or want, a sandboxed project. Nothing else needs it: with no launcher,
-delegation works exactly as it always has.
+or want, a sandboxed project. For any Controller on macOS it also gives a run
+that outlives one command, and lets the Controller see a delegate's question
+while the run is going: say that when the user asks about a long task or a
+delegate's questions, and leave the choice to them.
 
 It is software installed on the machine, so it is never automatic and never
 silent. Show the user what it creates by running, with nothing typed in:

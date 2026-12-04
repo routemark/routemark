@@ -35,7 +35,7 @@ from conftest import package_dir, parsed_sources, requirement_kinds
 #            written; the user is told and asked where to keep state.
 # DELEG-3 (attempts on a project run side by side) is not here: nothing about
 # it waits or refuses.
-BEFORE_LAUNCH_ON_AN_OPEN_PROJECT = {"INST-2": 1}
+BEFORE_LAUNCH_ON_AN_OPEN_PROJECT = {"INST-2": 1, "DELEG-12": 2}
 
 # Refusals that can only be met after launch (judging, merging), or only on a
 # project that is not open, unrestricted and attended.

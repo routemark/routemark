@@ -112,11 +112,10 @@ variable the user exports themselves (`OPENROUTER_API_KEY`, `MOONSHOT_API_KEY`,
 environment Routemark runs in. For OpenRouter, Anthropic and OpenAI on Pi or
 Prime, the key itself stays outside: the delegate's variable holds a stand-in
 made for the run, and Routemark's proxy puts the real key on the delegate's
-requests to that provider alone. A subscription's token the user exports as a
-variable (`ANTHROPIC_OAUTH_TOKEN`, and for Pi also `ANTHROPIC_AUTH_TOKEN`) does
-reach a sandboxed Pi or Prime, which takes it before an Anthropic key: with one
-set, the proxy is not used, both are inside the sandbox, and Routemark says so
-when the run starts. Any other provider's key, and anything else the user exports (a `GITHUB_TOKEN`, cloud
+requests to that provider alone. Where the user's environment holds another
+credential the harness takes before that key, the proxy is not used for the run:
+both are inside the sandbox, and Routemark says so when the run starts, naming
+the variable. Any other provider's key, and anything else the user exports (a `GITHUB_TOKEN`, cloud
 credentials), is inside the sandbox, where the delegate can read it. Pi and
 Prime are the sandboxed harnesses: OpenCode 2.0 runs on open projects only,
 because its server listens on a port, which the sandbox does not allow
@@ -417,9 +416,8 @@ Then, in this order:
    version, rate limits). A provider or subscription the user already has is
    their choice: do not push a cheaper one unless they ask. A subscription
    login pays for a delegate on open projects only, an OpenCode 1.x's
-   excepted; a sandboxed project's delegate is paid with an API key, or with a
-   subscription's token the user exports as a variable, which is then inside
-   the sandbox (`routemark-setup`, "Help the user choose how to pay").
+   excepted; a sandboxed project's delegate is paid with an API key
+   (`routemark-setup`, "Help the user choose how to pay").
 3. Before trusting a name you have only read about, try it:
 
    ```
@@ -1588,6 +1586,12 @@ were sent back, with the count not yet attributed beside it. What nobody can
 attribute stays unattributed and is reported as such. Never guess one to fill
 the field in.
 
+A project whose commit holds a submodule is refused (DELEG-12): do that task
+directly, and tell the user why. If the stop comes at the merge, the branch
+holds a submodule, which the stop names: tell the user, ask whether to do the
+task directly, and close the attempt with the `routemark abandon` command the
+stop prints.
+
 ## 7. Judge
 
 ```
@@ -1612,6 +1616,11 @@ clear.
 
 A check that could not run is not the delegate's failure. Fix what stopped it
 and judge again.
+
+If `judge` says a check changed a file, what merges is still the judged tree:
+the folder is written out again from it before you review, and a check that ran
+after the change ran with it in place, so read that check's pass with that in
+mind.
 
 A check that did not exit 0, or could not run at all, is accepted on the merge
 with a reason, as a finding is, and until each one is nothing merges (MERGE-2,

@@ -2925,6 +2925,14 @@ def run(project_root: Path, contract_path: Path | None = None, harness: str | No
         script = read_hidden_script(Path(hidden), delegate_again, and_then)
         if all(script != kept for _, kept in scripts):
             scripts.append((a_kept_script_name(Path(hidden).name, len(scripts) + 1), script))
+    # DELEG-12, before anything is kept or looked for: the commit this attempt's change will be read against
+    # holds no submodule entry. HEAD for a first attempt; down a chain the commit the chain started from, or
+    # the one its branch moved to when it is carried on to catch up (DELEG-8). An id off a record is checked
+    # to be one before git is handed it.
+    went_to = _the_branch_moved(earlier_id, earlier) if earlier is not None else None
+    read_against = went_to["to"] if went_to else (earlier or {}).get("start_commit")
+    copy.no_submodule_to_lose(chosen.root, read_against if isinstance(read_against, str)
+                              and judge._A_COMMIT.fullmatch(read_against) else None)
     adapter = _adapter(harness)
     # DELEG-4: whether this harness's adapter takes a level, asked before anything is kept.
     level = the_level_asked(adapter, effort, said_harness)

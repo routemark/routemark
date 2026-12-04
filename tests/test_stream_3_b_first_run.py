@@ -112,9 +112,12 @@ def test_setup_skill_keeps_the_rest_of_the_section_as_it_was():
 
 # --- 3. the quickstart's section 3 ----------------------------------------------------------------
 
-QUICKSTART_PARAGRAPH = ("**No plan yet?** OpenCode lists a few hosted models that need no login. "
-                        "`routemark discover --models opencode` names them. Put `opencode` and one of those "
-                        "names in the two variables below to see a first delegation through with nothing to "
+# Reworded on his "Yes, both parts" of 2026-12-04 UTC (`docs/reviews/pre-pilot-2026-12-02/WORDS-7B.md`): the
+# page's commands name Pi now, so `opencode` in the two variables alone would run Pi with OpenCode's provider.
+QUICKSTART_PARAGRAPH = ("**No plan yet?** OpenCode, another harness Routemark ships a skill for, lists a few "
+                        "hosted models that need no login. With OpenCode installed, `routemark discover "
+                        "--models opencode` names them. Put `opencode` in `--harness` and in `PROVIDER`, and "
+                        "one of those names in `MODEL`, to see a first delegation through with nothing to "
                         "buy. They change, they can be slow, and your code goes to their provider, so move "
                         "to the plan you mean to use before real work.")
 USE_YOUR_OWN = "Use your own provider and model there and below"
@@ -135,12 +138,12 @@ def test_quickstart_puts_the_no_plan_paragraph_before_the_line_that_says_to_use_
     assert text[text.index("**No plan yet?**") - 2:text.index("**No plan yet?**")] == "\n\n"
     assert paragraph.endswith("\n\n")
     # And after the `routemark try` line it follows, so the two variables it names are still BELOW it.
-    assert text.index("routemark try --harness opencode") < text.index("**No plan yet?**")
-    assert text.index("**No plan yet?**") < text.index("PROVIDER=kimi-code-plan-global")
-    assert text.index("**No plan yet?**") < text.index("MODEL=k3")
+    assert text.index("routemark try --harness pi") < text.index("**No plan yet?**")
+    assert text.index("**No plan yet?**") < text.index("PROVIDER=kimi-coding\n")
+    assert text.index("**No plan yet?**") < text.index("MODEL=k3.1-pro\n")
 
 
 def test_quickstart_keeps_the_line_about_using_your_own_provider_and_model():
     assert (f"{USE_YOUR_OWN}. `discover --models` names the provider once, then prints each model the way "
-            "`--model` takes it (`k3`), and ends with this `routemark try` line filled in for the first "
-            "one. Carry them in two variables:") in _flat(QUICKSTART)
+            "`--model` takes it (`k3.1-pro`), and ends with a `routemark try` line filled in for the first "
+            "model on its list. Carry them in two variables:") in _flat(QUICKSTART)

@@ -364,9 +364,10 @@
         <details class="benefit">
           <summary><h3>A delegate that is unsure asks.</h3></summary>
           <p>Every task tells the delegate how to ask a question it cannot decide, and to wait.
-            Your Controller sees the question and answers it while the delegate waits, about a
-            hundred seconds. If the run ended first, the answer goes in when the task is carried
-            on. Nobody has to guess.</p>
+            On a Mac with Routemark's launcher, your Controller sees the question and answers it
+            while the delegate waits, about a hundred seconds. Without the launcher, and on Linux, your
+            Controller sees the question when the run has ended, and the answer goes in when the task is
+            carried on. Nobody has to guess.</p>
         </details>
         <details class="benefit">
           <summary><h3>Your repository is never the workbench.</h3></summary>
@@ -400,7 +401,7 @@
       <ul class="held short">
         <li>A delegate works in its own private copy and never writes to your real repository.</li>
         <li>What merges is exactly the tree that was judged.</li>
-        <li>No credential's value is ever printed, and one the delegate brought in stops the merge.</li>
+        <li>A credential the scan finds, brought in by the delegate, stops the merge.</li>
         <li>Nothing merges without a review on record, unless you waive the review yourself.</li>
         <li>Checks the Controller keeps hidden stay hidden.</li>
       </ul>
@@ -423,14 +424,18 @@
             <li><strong>What merges is exactly the tree that was judged.</strong> <span>If your
               branch moved while the delegate worked, the judged change is applied on top of the
               branch as it is now, checked again, and only then merged.</span></li>
-            <li><strong>No credential's value is ever printed, and one the delegate brought in
-              stops the merge.</strong> <span>What could merge is scanned for credentials; a finding
+            <li><strong>A credential the scan finds, brought in by the delegate, stops the
+              merge.</strong> <span>What could merge is scanned for credentials; a finding
               the delegate brought in holds the merge until you, in person, clear it with a reason.
-              One that was already in your project is reported and does not block.</span></li>
+              One that was already in your project is reported and does not block. Routemark takes
+              a credential's value out of what it prints wherever its rules know it. The rules know
+              a credential by its shape or its name and can miss one, so the fence for what a
+              delegate can reach is a sandboxed or image project, not the scan.</span></li>
             <li><strong>Nothing merges without a review on record</strong><span>, unless you waive
-              the review yourself. Waiving a review and clearing a credential finding work only
-              when a person runs them at a terminal; a Controller is told to hand them to
-              you.</span></li>
+              the review yourself. Waiving a review and clearing a credential finding are refused
+              when the command is not run at a terminal. Routemark cannot tell a person at a
+              terminal from a tool that drives one, so the rest is an instruction: a Controller is
+              told to hand both to you and never to run them in a terminal of its own.</span></li>
             <li><strong>Checks the Controller keeps hidden stay hidden.</strong> <span>The delegate
               never sees them.</span></li>
           </ul>
@@ -497,17 +502,41 @@
       <p>Open Claude Code or Codex in the folder you want to use Routemark in, and paste this:</p>
       <div class="ask">
         <p>Help me install Routemark and use it in this folder. Install it with
-          <code>uv tool install routemark</code>. Run <code>routemark skills install</code> and
+          <code>uv tool install routemark</code>; if <code>uv</code> is not on this machine, ask me
+          before you install it. Run <code>routemark skills install</code> and
           show me what it would link; link it when I say yes. Then read two of its skills,
           routemark-setup and routemark: <code>routemark home</code> prints Routemark's folder,
           and both are in <code>skills/shipped/</code> under it. Follow the setup skill to set up
           a delegate and add this folder as a project. Run every command yourself and tell me what
           it printed. Ask me only the real choices, and ask before you install anything else.</p>
-        <button class="copy" type="button" data-copy="Help me install Routemark and use it in this folder. Install it with `uv tool install routemark`. Run `routemark skills install` and show me what it would link; link it when I say yes. Then read two of its skills, routemark-setup and routemark: `routemark home` prints Routemark's folder, and both are in `skills/shipped/` under it. Follow the setup skill to set up a delegate and add this folder as a project. Run every command yourself and tell me what it printed. Ask me only the real choices, and ask before you install anything else.">Copy the request</button>
+        <button class="copy" type="button" data-copy="Help me install Routemark and use it in this folder. Install it with `uv tool install routemark`; if `uv` is not on this machine, ask me before you install it. Run `routemark skills install` and show me what it would link; link it when I say yes. Then read two of its skills, routemark-setup and routemark: `routemark home` prints Routemark's folder, and both are in `skills/shipped/` under it. Follow the setup skill to set up a delegate and add this folder as a project. Run every command yourself and tell me what it printed. Ask me only the real choices, and ask before you install anything else.">Copy the request</button>
       </div>
       <p class="muted"><strong>What stays yours.</strong> Logging in to the delegate's harness, in
-        your own terminal. On a Mac, if your Controller offers Routemark's launcher, typing yes to
+        your own terminal. If Claude Code asks whether it may read outside the folder, that is it reading
+        Routemark's skills, and yes is the answer. On a Mac, the launcher is optional
+        (<a href="docs.html#launcher">below</a>): installing it is typing yes to
         <code>routemark launcher install</code> yourself.</p>
+      <p><strong>Then a first task.</strong> When your Controller says the delegate is ready, paste this.
+        It is small on purpose, so you see the whole loop once: a delegate writes it, checks run on the
+        result, your Controller reviews it and, if it is good, merges it.</p>
+      <div class="ask">
+        <p>Using Routemark, delegate this to Pi: write <code>tabs.py</code>, which reads a ledger of
+          who paid what on standard input and prints what each person is owed, in cents. Each line reads
+          <code>&lt;payer&gt; paid &lt;amount&gt; for &lt;name&gt;,&lt;name&gt;,...</code>, for example
+          <code>alice paid 30.00 for alice,bob,carol</code>; the amount always has two decimals, and blank
+          lines and lines starting with <code>#</code> are ignored. The payer is owed the whole amount,
+          shared equally among the names after <code>for</code>; when it does not divide exactly, the first
+          names in the order written each carry one cent more. Print one line per person, sorted by name: the
+          name, a space, and the balance in cents, with <code>+</code> before a positive balance,
+          <code>-</code> before a negative one, and <code>0</code> for none. It is run as
+          <code>python3 tabs.py &lt; ledger.txt</code> and comes with tests in <code>test_tabs.py</code> that
+          run with <code>python3 -m unittest</code>. Make that command the project's check before the run,
+          and keep checks of your own that the delegate never sees. Review the result and merge it if it is
+          good. Then run <code>routemark report</code> and show me what delegating cost you.</p>
+        <button class="copy" type="button" data-copy="Using Routemark, delegate this to Pi: write `tabs.py`, which reads a ledger of who paid what on standard input and prints what each person is owed, in cents. Each line reads `&lt;payer&gt; paid &lt;amount&gt; for &lt;name&gt;,&lt;name&gt;,...`, for example `alice paid 30.00 for alice,bob,carol`; the amount always has two decimals, and blank lines and lines starting with `#` are ignored. The payer is owed the whole amount, shared equally among the names after `for`; when it does not divide exactly, the first names in the order written each carry one cent more. Print one line per person, sorted by name: the name, a space, and the balance in cents, with `+` before a positive balance, `-` before a negative one, and `0` for none. It is run as `python3 tabs.py &lt; ledger.txt` and comes with tests in `test_tabs.py` that run with `python3 -m unittest`. Make that command the project's check before the run, and keep checks of your own that the delegate never sees. Review the result and merge it if it is good. Then run `routemark report` and show me what delegating cost you.">Copy the request</button>
+      </div>
+      <p class="muted">Use a scratch folder for it (<code>mkdir tabs</code>, then <code>git init</code> inside
+        it), and name the delegate you set up if it is not Pi.</p>
       <details class="more" id="manual-setup">
         <summary class="label">Set up by hand</summary>
         <div class="inner">
@@ -526,7 +555,7 @@
             </li>
             <li>
               <h3>Open Claude Code or Codex in a git project and say</h3>
-              <p class="say">Using Routemark, delegate this to OpenCode: add a short Getting started
+              <p class="say">Using Routemark, delegate this to Pi: add a short Getting started
                 section to README.md. Review it and merge it if it is good.</p>
             </li>
           </ol>
@@ -589,7 +618,7 @@
                 <div class="panel" role="tabpanel" id="panel-claude" aria-labelledby="tab-claude">
                   <h4>Claude Code</h4>
                   <p>Open a new Claude Code session in a git project and say, for example:</p>
-                  <p class="say">Using Routemark, delegate this to OpenCode: add a short Getting
+                  <p class="say">Using Routemark, delegate this to Pi: add a short Getting
                     started section to README.md. Review it and merge it if it is good.</p>
                 </div>
                 <div class="panel" role="tabpanel" id="panel-codex" aria-labelledby="tab-codex">
@@ -628,7 +657,7 @@
               <pre data-copy><code>routemark discover</code></pre>
               <p>Check a model before relying on it. This calls the provider, so it costs one short
                 prompt. The names here are an example: put your own in the three flags.</p>
-              <pre data-copy><code>routemark try --harness opencode --provider kimi-code-plan-global --model k3</code></pre>
+              <pre data-copy><code>routemark try --harness pi --provider kimi-coding --model k3.1-pro</code></pre>
             </li>
           </ol>
         </div>
@@ -677,9 +706,9 @@
                 paid by a subscription login runs on open projects only, except on an OpenCode
                 1.x, which is given its saved logins; on a sandboxed project the way is an API
                 key you export yourself, and for OpenRouter, Anthropic and OpenAI on Pi or
-                Prime, Routemark keeps that key outside the sandbox, unless you also export a
-                subscription's token the harness takes first, such as
-                <code>ANTHROPIC_OAUTH_TOKEN</code>: then both are inside.</span></li>
+                Prime, Routemark keeps that key outside the sandbox, unless your environment also
+                holds another credential the harness takes before that key: then both are inside,
+                and Routemark says so when the run starts.</span></li>
               <li><strong>Codex and a sandboxed project need one more step.</strong> <span>Codex
                 reaches a sandboxed project through Routemark's launcher, which asks before it
                 creates anything, or by running <code>routemark delegate</code> outside Codex's own

@@ -26,6 +26,7 @@ from __future__ import annotations
 import contextlib
 import errno
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -933,6 +934,137 @@ def run_hidden_checks(hidden: list, export: Path, say, fence) -> list[dict]:
     return [_run_check(command, export, say, fence, own_home_in=root) for command in hidden]
 
 
+# --- a check that rewrote what it was checking (JUDGE-1; the founder's 2 B and 7 A of 2026-12-02) ----------------
+
+REWRITTEN_SAID = 5  # paths named in one line; the rest are counted
+
+
+def rewritten_in_words(paths: list[str]) -> str:
+    """`a, b and c`, or five of them and how many more. Each path as data (`progress._as_data`): redacted, escaped."""
+    from . import progress
+
+    named = [progress._as_data(str(path)) for path in paths[:REWRITTEN_SAID]]
+    if len(paths) > len(named):
+        return ", ".join(named) + f" and {len(paths) - len(named)} more"
+    return named[0] if len(named) == 1 else ", ".join(named[:-1]) + " and " + named[-1]
+
+
+def _a_directory_in(opened: dict, parent: bytes):
+    """The descriptor of `parent` (a path inside the folder), opened one name at a time from the folder's own
+    descriptor and never through a link; None when any part of it is not a real directory now."""
+    if parent not in opened:
+        above, _, name = parent.rpartition(b"/")
+        holder = _a_directory_in(opened, above)
+        try:
+            opened[parent] = (None if holder is None
+                              else os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=holder))
+        except OSError:
+            opened[parent] = None
+    return opened[parent]
+
+
+def _one_as_found(holder: int, name: bytes, id_length: int) -> tuple | None:
+    """What one tracked path is now, in the terms the tree records it: a link and where it points, or a file,
+    its blob id and whether it is executable. Nothing is followed, and a file is read only once it is opened
+    without following a link and confirmed to be the regular file just looked at. None: it is gone."""
+    try:
+        seen = os.stat(name, dir_fd=holder, follow_symlinks=False)
+    except OSError:
+        return None
+    if stat.S_ISLNK(seen.st_mode):
+        try:
+            return ("link", os.readlink(name, dir_fd=holder))
+        except OSError:
+            return ("unreadable",)
+    if not stat.S_ISREG(seen.st_mode):
+        return ("not a file",)
+    try:
+        held = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=holder)
+    except OSError:
+        return ("unreadable",)
+    try:
+        opened = os.fstat(held)
+        if not stat.S_ISREG(opened.st_mode) or (opened.st_dev, opened.st_ino) != (seen.st_dev, seen.st_ino):
+            return ("not a file",)
+        digest = hashlib.sha1() if id_length == 40 else hashlib.sha256()
+        digest.update(b"blob %d\0" % opened.st_size)
+        while chunk := os.read(held, 1 << 20):
+            digest.update(chunk)
+        return ("file", digest.hexdigest(), bool(opened.st_mode & stat.S_IXUSR))
+    except OSError:
+        return ("unreadable",)
+    finally:
+        os.close(held)
+
+
+def _as_found(folder: Path, entries: dict) -> dict:
+    """Every path of `entries` as it is in `folder` now (`_one_as_found`), and nothing else of the folder.
+
+    The folder is opened once without following a link, and every read is made relative to that one
+    descriptor: a path a check made can lead no read outside it. A folder that is no longer a real
+    directory has every path gone.
+    """
+    try:
+        root = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except OSError:
+        return dict.fromkeys(entries)
+    opened = {b"": root}
+    try:
+        found = {}
+        for path, (_mode, blob) in entries.items():
+            parent, _, name = path.rpartition(b"/")
+            holder = _a_directory_in(opened, parent)
+            found[path] = None if holder is None else _one_as_found(holder, name, len(blob))
+        return found
+    finally:
+        for descriptor in opened.values():
+            if descriptor is not None:
+                os.close(descriptor)
+
+
+class Watched:
+    """The folder the checks run in, looked at after each check against the tree written out into it.
+
+    `each` hands the checks on one at a time and, after each, compares the folder's files that the tree
+    holds with what they were before that check: bytes, kind (a file, a link, gone) and the executable bit.
+    A file the tree does not hold (a build's output) is never looked at. A check that changed something is
+    said at once, by its number, numbered across the project's checks and then the hidden ones as `judge`
+    numbers them; a hidden check's command is never said. `put_back` writes the folder out again from the
+    tree, once, after every check, only when one of them changed something, and hands back the paths: the
+    one fact kept (`rewritten_by_checks`). No check's own record changes and nothing is stopped.
+    """
+
+    def __init__(self, store: Path, tree: str, folder: Path, say, checks: int, what_merges: str = "the judged tree",
+                 so: str = ", so a review reads what merges."):
+        self.store, self.tree, self.folder, self.say, self.so = store, tree, folder, say, so
+        self.checks, self.what_merges, self.number, self.changed = checks, what_merges, 0, set()
+        self.entries = copy.tree_entries(tree, cwd=store, GIT_DIR=str(store))
+        links = copy.blobs([blob for mode, blob in self.entries.values() if mode == b"120000"],
+                           cwd=store, GIT_DIR=str(store))
+        self.last = {path: ("link", links[blob]) if mode == b"120000" else ("file", blob, mode == b"100755")
+                     for path, (mode, blob) in self.entries.items()}
+
+    def each(self, commands):
+        for command in commands:
+            yield command
+            self.number += 1
+            now = _as_found(self.folder, self.entries)
+            changed = sorted(_text(path) for path in now if now[path] != self.last.get(path))
+            self.last = now
+            if changed:
+                self.changed.update(changed)
+                later = ("; a check after this one ran with the change in place" if self.number < self.checks else "")
+                self.say(f"Check {self.number} changed {rewritten_in_words(changed)} in the folder the checks "
+                         f"ran in. What merges is {self.what_merges}, not that change{later}.")
+
+    def put_back(self) -> list[str]:
+        rewritten = sorted(self.changed)
+        if rewritten:
+            _export(self.store, self.tree, self.folder)
+            self.say(f"That folder has been written out again from {self.what_merges}{self.so}")
+        return rewritten
+
+
 # The name the checks' write root has: `<run id>.checks`, the run id's own shape and nothing else.
 _A_CHECKS_ROOT = re.compile(RUN_ID.pattern + re.escape(CHECKS))
 
@@ -1286,6 +1418,7 @@ def _capture(run_id: str, say) -> dict:
     if already:
         say(already)
 
+    seen = Watched(store, tree, export, say, len(chosen.checks) + len(hidden))
     judgement = {
         "tree": tree,
         "start_commit": account["start_commit"],  # what the reviewer reads the export against
@@ -1301,12 +1434,18 @@ def _capture(run_id: str, say) -> dict:
         # Scanned as the tree is, before any check writes its own artefacts into
         # the export: the result is what SAFE-4 is about, not a build's leavings.
         "credential_scan": scan,
-        "checks": [_run_check(command, export, say, fence) for command in chosen.checks],
-        "hidden_checks": run_hidden_checks(hidden, export, say, fence),
+        "checks": [_run_check(command, export, say, fence) for command in seen.each(chosen.checks)],
+        "hidden_checks": run_hidden_checks(seen.each(hidden), export, say, fence),
         # What the checks could READ outside the export, as the project's list stood when they ran:
         # a fact, kept only when there was something. Nothing reads it.
         **({"readable": readable} if readable else {}),
     }
+    # JUDGE-1 (the founder's 2 B and 7 A of 2026-12-02): a check that changed a file the judged tree holds
+    # was said as the checks ran; the folder is written out again from the tree, so the review reads what
+    # merges, and the paths are kept, only when there are some. No status, no stop.
+    rewritten = seen.put_back()
+    if rewritten:
+        judgement["rewritten_by_checks"] = rewritten
     # Nothing of this is written or handed back until every string in it has
     # been through the scanner's own remover: the record is read, printed and
     # shown, and a credential in it is a credential in a log.

@@ -28,8 +28,11 @@ def test_the_page_says_what_the_readme_says():
     assert ("A delegate paid by a subscription login runs on open projects only, except on an OpenCode 1.x, which is "
             "given its saved logins; on a sandboxed project the way is an API key you export yourself, and for "
             "OpenRouter, Anthropic and OpenAI on Pi or Prime, Routemark keeps that key outside the sandbox, unless "
-            "you also export a subscription's token the harness takes first, such as "
-            "<code>ANTHROPIC_OAUTH_TOKEN</code>: then both are inside.") in text
+            "your environment also holds another credential the harness takes before that key: then both are "
+            "inside, and Routemark says so when the run starts.") in text
+    # The pre-pilot round (his decision 3 "A", 2026-12-02; the words his "Yes, all parts", 2026-12-03): the
+    # warning is kept and names no subscription's token.
+    assert "ANTHROPIC_OAUTH_TOKEN" not in text and "subscription's token" not in text
     assert "Routemark does not sit in between." not in text
 
 
@@ -41,16 +44,18 @@ def test_the_docs_page_says_what_the_sandbox_words_and_the_readme_say():
     assert ("<strong>The harness's own files (its settings, its code), and for some harnesses its login, can be "
             "read</strong>, because the harness needs them to start and to call a provider.") in text
     assert ("On Pi or Prime, an OpenRouter, Anthropic or OpenAI key you exported for the run's provider stays "
-            "outside the sandbox: the delegate is given a stand-in, unless you also export a subscription's token "
-            "the harness takes first, such as <code>ANTHROPIC_OAUTH_TOKEN</code>: then both are inside.") in text
+            "outside the sandbox: the delegate is given a stand-in, unless your environment also holds another "
+            "credential the harness takes before that key: then both are inside, and Routemark says so when the "
+            "run starts.") in text
     assert "<strong>Delegates:</strong> OpenCode on open and sandboxed projects; Prime on open" not in text
     # The setup round's track C (2026-11-02): OpenCode 2 runs on image projects since 0.1.0b52.
     assert ("<strong>Delegates:</strong> Pi and Prime on open and sandboxed projects; OpenCode on open projects "
             "and, in a container, on image projects, and on sandboxed ones only up to 1.x: 2.0 does not run "
             "sandboxed until OpenCode offers a way to run without listening on a port. A delegate paid by a "
             "subscription login runs on open projects only, "
-            "except on OpenCode 1.x, which is given its saved logins; a subscription's token you export, such as "
-            "<code>ANTHROPIC_OAUTH_TOKEN</code>, reaches a sandboxed Pi or Prime, inside the sandbox.") in text
+            "except on OpenCode 1.x, which is given its saved logins.</li>") in text
+    # The pre-pilot round: the exported token is no longer said to be a way in, here or anywhere on the page.
+    assert "ANTHROPIC_OAUTH_TOKEN" not in text and "subscription's token" not in text
 
 
 def test_the_terms_page_says_the_proxy_in_the_founders_words():

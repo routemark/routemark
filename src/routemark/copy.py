@@ -189,6 +189,56 @@ def tree_entries(treeish: str, *, cwd: Path, **settings: str) -> dict[bytes, tup
     return entries
 
 
+def submodules_in(commit: str | None, project_root: Path) -> list[str]:
+    """The path of every submodule entry in `commit` (HEAD when None) of the real repository, sorted.
+
+    The commit's own tree is what is read, never `.gitmodules`: what a merged result would take
+    out of the branch is the entry (DELEG-12). Where git cannot list it (no repository at this
+    folder, no commit yet) the answer is none: `make` says each of those in its own words.
+    """
+    project_root = Path(project_root)
+    if not (project_root / GIT_DIRECTORY).exists():
+        return []
+    # The commit's own tree, never a `refs/replace` stand-in for it: a private copy is cloned from the commit itself.
+    listed = _run(["ls-tree", "-r", "-z", "--full-tree", commit or "HEAD"], cwd=project_root, ok=(0, 128),
+                  **NO_REPLACEMENTS)
+    if listed.returncode != 0:
+        return []
+    found = []
+    for record in listed.stdout.split(b"\0"):
+        head, _, path = record.partition(b"\t")
+        if head.split(b" ")[1:2] == [b"commit"]:
+            found.append(os.fsdecode(path))
+    return sorted(found)
+
+
+def submodules_said(paths: list[str]) -> str:
+    """"a submodule at vendor/library", or "3 submodules (vendor/a, vendor/b, vendor/c)": every one named."""
+    if len(paths) == 1:
+        return f"a submodule at {paths[0]}"
+    return f"{len(paths)} submodules ({', '.join(paths)})"
+
+
+def no_submodule_to_lose(project_root: Path, commit: str | None = None) -> None:
+    """DELEG-12: a project whose commit holds a submodule entry is refused before a delegate starts.
+
+    A private copy records files (`tree_entries` keeps blobs alone), so a result merged from it
+    would take the entry out of the branch, and no line would name the path. `commit` is the one
+    the attempt's change will be read against; HEAD when None. Called before anything is kept,
+    so "Nothing was started" is the whole of it: no record, no copy.
+    """
+    held = submodules_in(commit, project_root)
+    if held:
+        it = "the submodule" if len(held) == 1 else "them"
+        raise Refusal(
+            "DELEG-12",
+            f"this project's commit holds {submodules_said(held)}, and a delegate's private copy records files "
+            f"only, so merging its result would take {it} out of your branch. Nothing was started.",
+            "Routemark does not delegate in a project with a submodule yet. This task is the Controller's to do "
+            "directly.",
+        )
+
+
 def blobs(wanted: list[str], *, cwd: Path, **settings: str) -> dict[str, bytes]:
     """The bytes of each blob id, exactly as stored. No filter, no attribute, no conversion."""
     unique = list(dict.fromkeys(wanted))

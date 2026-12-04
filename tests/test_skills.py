@@ -620,6 +620,34 @@ def test_remove_looks_again_at_each_link_as_it_takes_it_away(in_process, tmp_pat
     assert any("mine" in line for line in said), said
 
 
+# --- 7c, again: what is not Routemark's is said to be left, and nothing more -----
+
+
+@pytest.mark.parametrize("theirs", ["directory", "file"])
+def test_remove_says_of_what_is_not_routemarks_only_that_it_was_left(in_process, theirs):
+    """On the founder's by-hand walk (2026-12-04 UTC) `skills remove` said of the Controller's own `synced`
+    folder that "nothing was linked in its place" and to "rename it if you want Routemark's skill of that
+    name": the install's sentence, at a removal, about a name Routemark has no skill for."""
+    from routemark import skills
+
+    machine = in_process
+    routemark.a_skill_of_this_machines_own(machine, "mine")
+    skills.install(agree=True, shipped=nothing_ships(machine), say=lambda line: None)
+    there = routemark.where_skills_are(machine)["claude"] / "synced"
+    if theirs == "directory":
+        there.mkdir()
+    else:
+        there.write_text("theirs\n")
+
+    said = []
+    done = skills.remove(agree=True, say=said.append)
+    about_it = [line for line in said if "synced" in line]
+    assert len(about_it) == 1 and about_it[0].startswith("  left alone: ") and about_it[0].endswith(
+        f"/synced is a {theirs} that Routemark did not make, so it was left exactly as it is."), said
+    assert not any("linked in its place" in line or "Rename it" in line for line in said), said
+    assert there.exists() and [entry["name"] for entry in done["removed"]] == ["mine"]
+
+
 # --- 7d. where the Controller's directory really lands -----------------------
 
 
