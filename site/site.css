@@ -469,3 +469,31 @@ footer .words { flex: 1; min-width: 16em; }
   .prose td:first-child { white-space: normal; }
   .page-head { padding-top: 48px; padding-bottom: 40px; }
 }
+
+/* the measured tasks: tables of figures */
+.scroll { overflow-x: auto; margin: 0.4rem 0 1.1rem; }
+.scroll table { margin: 0; }
+.figures { width: 100%; min-width: 33rem; font-variant-numeric: tabular-nums; }
+.prose .figures td:first-child { white-space: normal; }
+.figures th { font-size: 0.82rem; font-weight: 800; line-height: 1.25; vertical-align: bottom; border-bottom: 2px solid var(--edge); }
+.figures .n { text-align: right; white-space: nowrap; }
+.figures th.n { white-space: normal; }
+.figures td:last-child, .figures th:last-child { padding-right: 0; }
+.figures.told td:first-child { min-width: 15rem; }
+.figures .sub { display: block; color: var(--muted); font-size: 0.86rem; margin-top: 2px; }
+.figures .more { color: var(--stop); font-weight: 600; }
+.figures .less { color: var(--green); font-weight: 600; }
+.figures .past td { background: var(--paper-2); }
+.figures .past td:last-child { color: var(--muted); font-size: 0.86rem; white-space: normal; }
+.page-head .label { color: var(--dark-muted); }
+@media (max-width: 679px) {
+  .figures { min-width: 0; font-size: 0.9rem; }
+  .figures th, .figures td { padding-right: 12px; }
+  /* a table that leads with a sentence: the sentence on a line of its own, its figures in a row beneath */
+  .figures.told, .figures.told tbody { display: block; }
+  .figures.told tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; padding: 9px 0; border-bottom: 1px solid var(--hair); }
+  .figures.told th, .figures.told td { border: 0; padding: 2px 0; }
+  .figures.told th:first-child, .figures.told td:first-child { grid-column: 1 / -1; min-width: 0; }
+  .figures.told .n { text-align: left; white-space: normal; }
+  .figures.told tr:first-child { border-bottom: 2px solid var(--edge); }
+}

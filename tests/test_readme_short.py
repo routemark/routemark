@@ -55,6 +55,14 @@ def test_the_walkthrough_link_and_its_picture_are_the_sites_own():
         assert (REPO / "site" / name).is_file(), name
 
 
+def test_the_link_to_the_measured_tasks_lands_on_a_page_the_site_has():
+    """His "Yes, add the link" (2026-12-08): a link and no figure; the figures stay on the page."""
+    readme = README.read_text()
+    assert "[What we measured on our own tasks](https://routemark.ai/measured)" in readme
+    assert (REPO / "site" / "measured.html").is_file()
+    assert "Routemark promises no saving: it measures." in _flat(readme)
+
+
 def test_every_file_the_readme_links_to_in_the_repository_is_in_the_tree():
     named = re.findall(r"https://github\.com/routemark/routemark/blob/main/([^)\s#]+)", README.read_text())
     assert named

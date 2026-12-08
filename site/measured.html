@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Does delegating pay? Eight measured tasks | Routemark</title>
+<meta name="description" content="Eight real tasks, each done twice: once delegated through Routemark, once by Claude Code alone. Every figure, the losses included, and what to expect at your task's size.">
+<link rel="icon" href="favicon.png">
+<link rel="preload" href="fonts/chivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="name" href="index.html"><img src="logo.png" alt="" width="32" height="32"><span class="label">Routemark</span></a>
+    <nav aria-label="The site">
+      <a class="label far" href="index.html#how">How it works</a>
+      <a class="label far" href="index.html#guarantees">Guarantees</a>
+      <a class="label mid" href="index.html#limits">Limits</a>
+      <a class="label mid" href="https://github.com/routemark/routemark">GitHub</a>
+      <a class="label go" href="index.html#install">Install</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="dark page-head">
+    <div class="wrap">
+      <span class="label">Measured 4 to 7 December 2026, on Routemark 0.1.2</span>
+      <h1>Does delegating pay?</h1>
+      <p>Eight real tasks, each done twice: once delegated through Routemark, once by Claude Code
+        on its own. On sizable tasks, yes. On small ones, no.</p>
+    </div>
+  </section>
+
+  <div class="wrap doc">
+    <nav class="toc" aria-label="On this page">
+      <ol>
+        <li><a href="#answer">The short answer</a></li>
+        <li><a href="#expect">What to expect at your task's size</a></li>
+        <li><a href="#kinds">How big is a 150,000-token task?</a></li>
+        <li><a href="#advice">What we would do with this</a></li>
+        <li><a href="#eight">The eight tasks</a></li>
+        <li><a href="#left-out">What the figure leaves out</a></li>
+        <li><a href="#went-wrong">What went wrong along the way</a></li>
+        <li><a href="#how">How we measured</a></li>
+        <li><a href="#changed">What we changed after seeing results</a></li>
+        <li><a href="#not-told">What this does not tell you</a></li>
+      </ol>
+    </nav>
+
+    <div class="prose">
+
+      <section id="answer">
+        <h2>The short answer</h2>
+        <p><strong>On sizable tasks, yes. On small ones, no.</strong> The line sat at a task your
+          Controller would spend about 150,000 tokens on alone.</p>
+        <p>We took some real tasks from an app we are building, a maths-practice app for children
+          with a Python backend and a React web app. We did each one twice from the same commit:
+          once delegated through Routemark, once by Claude Code on its own. Then we counted what
+          each cost the Claude plan.</p>
+        <p><strong>A large task, about 350,000 tokens, saves about 36%.</strong> A small one, about
+          125,000 tokens, costs about 16% more.</p>
+        <p><strong>The bigger the task, the bigger the saving.</strong> In our table, every extra
+          100,000 tokens of task adds about 64,000 to what delegating saves. See
+          <a href="#expect">what to expect at your task's size</a>.</p>
+        <div class="note">
+          <p>This is eight tasks from one app, with one Controller and one delegate. It is a
+            reading, not a law.</p>
+        </div>
+      </section>
+
+      <section id="expect">
+        <h2>What to expect at your task's size</h2>
+        <p>Read this table as an educated guess. It is a straight line drawn through our eight
+          results, not eight more measurements.</p>
+        <div class="scroll">
+        <table id="sizes" class="figures">
+          <tr><th class="n">If your Controller alone would spend</th><th class="n">Delegated, we would expect</th><th class="n">Delegating would cost</th><th></th></tr>
+          <tr class="past"><td class="n">100,000 tokens</td><td class="n">136,000</td><td class="n more">36,000 more (36%)</td><td>smaller than anything we ran</td></tr>
+          <tr><td class="n">125,000</td><td class="n">144,000</td><td class="n more">19,000 more (16%)</td><td></td></tr>
+          <tr><td class="n">150,000</td><td class="n">153,000</td><td class="n">about even</td><td></td></tr>
+          <tr><td class="n">175,000</td><td class="n">162,000</td><td class="n less">13,000 less (7%)</td><td></td></tr>
+          <tr><td class="n">200,000</td><td class="n">171,000</td><td class="n less">29,000 less (14%)</td><td></td></tr>
+          <tr><td class="n">250,000</td><td class="n">189,000</td><td class="n less">61,000 less (24%)</td><td></td></tr>
+          <tr><td class="n">300,000</td><td class="n">207,000</td><td class="n less">93,000 less (31%)</td><td></td></tr>
+          <tr><td class="n">350,000</td><td class="n">224,000</td><td class="n less">126,000 less (36%)</td><td></td></tr>
+          <tr class="past"><td class="n">400,000</td><td class="n">242,000</td><td class="n less">158,000 less (39%)</td><td>larger than anything we ran</td></tr>
+          <tr class="past"><td class="n">500,000</td><td class="n">278,000</td><td class="n less">222,000 less (44%)</td><td>larger than anything we ran</td></tr>
+        </table>
+        </div>
+        <p>What stands behind it, and what does not:</p>
+        <ul>
+          <li>Our tasks ran from 123,000 to 358,000 tokens. The first row and the last two carry
+            the line past what we measured. We have not run a task there.</li>
+          <li>Each of our eight results sat within 18,000 tokens of the line.</li>
+          <li>Every delegated task here was done in one attempt. A task that is sent back costs
+            more.</li>
+          <li>The line says a delegated task cost the Controller about 100,000 tokens whatever its
+            size, plus about 36 for every 100 the task would have cost it alone. No delegated task
+            came in under 145,000.</li>
+          <li>A different app, Controller or delegate will move the line. We do not know by how
+            much.</li>
+        </ul>
+      </section>
+
+      <section id="kinds">
+        <h2>How big is a 150,000-token task?</h2>
+        <p>You will not know a task's size in tokens before you start. This is what ours looked
+          like:</p>
+        <div class="scroll">
+        <table id="kinds-of-task" class="figures told">
+          <tr><th>What the task was like</th><th class="n">Alone</th><th class="n">Delegating</th></tr>
+          <tr><td>One self-contained module with its tests; nothing else in the app touched
+            <span class="sub">three tasks, 900 to 1,300 changed lines</span></td><td class="n">123,000 to 140,000</td><td class="n more">cost 4% to 23% more</td></tr>
+          <tr><td>One new route with its tests, in code that was half built already
+            <span class="sub">one task, 1,900 changed lines</span></td><td class="n">167,000</td><td class="n">close to even, 6% less</td></tr>
+          <tr><td>A feature that crosses layers: backend and web, or a service with a database change
+            <span class="sub">three tasks, 900 to 1,900 changed lines</span></td><td class="n">196,000 to 264,000</td><td class="n less">saved 20% to 23%</td></tr>
+          <tr><td>A large feature across the engine, a database change and a service
+            <span class="sub">one task, 2,200 changed lines</span></td><td class="n">358,000</td><td class="n less">saved 38%</td></tr>
+        </table>
+        </div>
+        <p>Lines of code were a poor guide. What made a task expensive for the Controller on its
+          own was how much of the existing app it had to read and keep in mind to do the work.</p>
+        <p>Before it delegates, your Controller estimates what the task would cost it alone, and
+          tells you the number. In these eight, that estimate ran from 43% under to 88% over what
+          the work then measured. Even so, it sorted the tasks correctly at both ends: its two
+          lowest estimates were the two biggest losses, and its three highest were all savings. In
+          the middle it told us nothing.</p>
+      </section>
+
+      <section id="advice">
+        <h2>What we would do with this</h2>
+        <p>Routemark does not decide this for you, and it has no setting for it. This is advice
+          your Controller weighs.</p>
+        <ul>
+          <li><strong>The Controller's estimate is under about 125,000:</strong> let it do the task
+            itself. Two of our tasks were estimated here, and both cost more delegated (10% and
+            23%).</li>
+          <li><strong>Between about 125,000 and 200,000:</strong> a toss-up on tokens. Three were
+            estimated here: one cost 4% more, two saved 6% and 23%. Decide on something else:
+            delegating takes longer on the clock, and it matters more when you are near your
+            limit.</li>
+          <li><strong>Above about 200,000:</strong> delegate. Three were estimated here, and all
+            three saved, by 20% to 38%.</li>
+        </ul>
+        <p>We give counts, not a confidence figure: eight tasks cannot carry a percentage. The two
+          edges sit where we have no estimates at all (none fell between 110,000 and 150,000, or
+          between 160,000 and 250,000), so treat them as soft.</p>
+        <p>Why not play safe and set the line higher? Because the two mistakes are not the same
+          size. Delegating a task that was too small cost us at most 28,000 tokens. Keeping one
+          that was large enough would have given up 44,000 to 137,000.</p>
+      </section>
+
+      <section id="eight">
+        <h2>The eight tasks</h2>
+        <p>Tokens are fresh tokens: input newly sent, output, and what is newly written to cache.
+          Cache reads are not in the figure. Each figure is a whole Claude Code session, from the
+          first message to the end, counted by Routemark.</p>
+        <div class="scroll">
+        <table id="tasks" class="figures told">
+          <tr><th>Task, in one sentence</th><th class="n">Alone</th><th class="n">Delegated</th><th class="n">Delegating cost</th></tr>
+          <tr><td>The rules for when a child's attention drifts, as a state machine
+            <span class="sub">engine only, 874 changed lines. One attempt each way. 21 minutes delegated, 6 alone.</span></td><td class="n">122,704</td><td class="n">150,502</td><td class="n more">27,798 more (23%)</td></tr>
+          <tr><td>Practice problems for multiplying decimals
+            <span class="sub">engine only, 1,272 changed lines. One attempt each way. 15 minutes delegated, 7 alone.</span></td><td class="n">136,960</td><td class="n">150,603</td><td class="n more">13,643 more (10%)</td></tr>
+          <tr><td>Practice problems for dividing, adding and subtracting decimals
+            <span class="sub">engine only, 1,303 changed lines. One attempt each way. 16 minutes delegated, 6 alone.</span></td><td class="n">140,323</td><td class="n">145,775</td><td class="n more">5,452 more (4%)</td></tr>
+          <tr><td>The parent downloads everything recorded about one child; deleting an account
+            deletes every record of its children
+            <span class="sub">one route and tests, 1,872 changed lines. One attempt each way. 64 minutes delegated, 10 alone.</span></td><td class="n">167,427</td><td class="n">157,454</td><td class="n less">9,973 less (6%)</td></tr>
+          <tr><td>A second sign-in before the parent's pages
+            <span class="sub">backend and web, 936 changed lines. One attempt each way. 83 minutes delegated, 17 alone.</span></td><td class="n">196,192</td><td class="n">151,805</td><td class="n less">44,387 less (23%)</td></tr>
+          <tr><td>A word's card and its check questions before a problem that uses it
+            <span class="sub">service and two screens, 1,931 changed lines. One attempt each way. 69 minutes delegated, 8 alone.</span></td><td class="n">239,170</td><td class="n">190,093</td><td class="n less">49,077 less (21%)</td></tr>
+          <tr><td>What the app does when a child drifts or gets frustrated
+            <span class="sub">service, database change and loader, 1,645 changed lines. One attempt each way. 110 minutes delegated, 39 alone.</span></td><td class="n">263,853</td><td class="n">209,817</td><td class="n less">54,036 less (20%)</td></tr>
+          <tr><td>What the app asks next after a child fails a target, and how a gap is recorded
+            <span class="sub">engine, database change and service, 2,229 changed lines. One attempt each way. 50 minutes delegated, 25 alone.</span></td><td class="n">357,992</td><td class="n">221,210</td><td class="n less">136,782 less (38%)</td></tr>
+        </table>
+        </div>
+        <p>Changed lines are the delegated result's. Minutes are what Routemark's record covers,
+          from the start of the task to the merge or the end. Two delegated figures include
+          waiting on a person: 42 of the 83 minutes, and 16 of the 64. An API error stopped one
+          delegated run for 11 minutes (inside the 64) and one run alone for 20 (inside the
+          39).</p>
+      </section>
+
+      <section id="left-out">
+        <h2>What the figure leaves out</h2>
+        <ul>
+          <li><strong>Time.</strong> Delegating was slower every time: 15 to 110 minutes against 6
+            to 39. Most of it is waiting for the delegate while the Controller sits idle.</li>
+          <li><strong>The delegate's own plan.</strong> Each task moved 95,000 to 301,000 tokens to
+            the delegate's plan. That plan is not free. It is a cheaper one.</li>
+          <li><strong>Cache reads.</strong> They are not in the figure. They went the same way as
+            it: more when delegating on the four smaller tasks, fewer on the four larger, and under
+            half as many on the two with the most.</li>
+          <li><strong>Whether the two builds were the same.</strong> They were not. Both passed the
+            app's own checks and a set of tests we wrote first and showed to neither, and they
+            still made different choices. In one task the delegated build left open something the
+            plan said to close, where the Controller alone closed it. In another, both builds
+            changed an earlier rule that nobody had asked them to change, each in its own way.
+            Passing the same tests is not being the same build, so read what comes back.</li>
+        </ul>
+      </section>
+
+      <section id="went-wrong">
+        <h2>What went wrong along the way</h2>
+        <ul>
+          <li>In three tasks, the hidden check the Controller wrote for the delegate was itself
+            wrong. Routemark does not let a judged check be corrected, so each was accepted by hand
+            at the merge, with the reason recorded.</li>
+          <li>Two merges stopped on a credential finding that was a made-up test string. Clearing
+            one is a person's job, and one merge waited 42 minutes for it.</li>
+          <li>One delegate run ended on a dropped connection with its work finished. The Controller
+            judged the result instead of sending it back.</li>
+        </ul>
+      </section>
+
+      <section id="how">
+        <h2>How we measured</h2>
+        <ul>
+          <li><strong>The same start.</strong> Both runs of a task began from the same commit, in a
+            fresh copy of the repository and a fresh Claude Code session with nothing else in
+            it.</li>
+          <li><strong>The same request.</strong> The words a user would type, and one line that
+            fixed the way: "delegate it through Routemark" or "do it yourself".</li>
+          <li><strong>The same judge.</strong> The app's own checks, its browser tests, and tests
+            written before either run and shown to neither.</li>
+          <li><strong>The same setup throughout.</strong> Controller: Claude Code on Opus 5.5 at
+            its default settings. Delegate: OpenCode 2.2.5 running <code>k3.1-pro</code> on the
+            Kimi coding plan, inside a container image. Routemark 0.1.2, on one Mac.</li>
+          <li><strong>Which went first</strong> alternated from task to task.</li>
+          <li><strong>The delegated result was kept</strong> and is in the app today. The other was
+            read and thrown away.</li>
+        </ul>
+      </section>
+
+      <section id="changed">
+        <h2>What we changed after seeing results</h2>
+        <p>We wrote the list of tasks and the rules down, and committed them, before the first
+          run. We then changed both. You should weigh the figures knowing that.</p>
+        <h3>The counting rule changed twice</h3>
+        <p>We began by counting the whole session. After the first run we switched to the part of
+          the session Routemark's own record covers. After six tasks we found that the two kinds of
+          record do not start at the same moment: a delegated record starts when the Controller
+          begins on the task, and a direct one only when the Controller says so, which was after it
+          had read the code. So we went back to the whole session, the one count in which both runs
+          cover the same work. That change moved two rows: the decimal-multiplying task from even
+          to a loss of 13,643, and the word-card task from a loss of 29,745 to a saving of
+          49,077.</p>
+        <p>Both counts, for every task. Each cell is what delegating cost against doing it
+          alone:</p>
+        <div class="scroll">
+        <table id="counts" class="figures">
+          <tr><th>Task</th><th class="n">By the whole session (the figure above)</th><th class="n">By Routemark's record of the task</th></tr>
+          <tr><td>Attention state machine</td><td class="n more">27,798 more</td><td class="n more">28,364 more</td></tr>
+          <tr><td>Multiplying decimals</td><td class="n more">13,643 more</td><td class="n">43 more (even)</td></tr>
+          <tr><td>Dividing, adding and subtracting decimals</td><td class="n more">5,452 more</td><td class="n more">7,247 more</td></tr>
+          <tr><td>Export and deletion check</td><td class="n less">9,973 less</td><td class="n more">11,552 more</td></tr>
+          <tr><td>Parent sign-in</td><td class="n less">44,387 less</td><td class="n less">49,900 less</td></tr>
+          <tr><td>Word cards</td><td class="n less">49,077 less</td><td class="n more">29,745 more</td></tr>
+          <tr><td>Drift and frustration</td><td class="n less">54,036 less</td><td class="n">1,124 less (even)</td></tr>
+          <tr><td>What the app asks next</td><td class="n less">136,782 less</td><td class="n less">105,644 less</td></tr>
+        </table>
+        </div>
+        <h3>The list changed too</h3>
+        <p>After three tasks we widened the fourth, to land nearer the line. After four we took out
+          two small tasks that we expected to lose, because the first four had already shown where
+          small tasks fall. We replaced them with two aimed at the stretch near the line that was
+          still unmeasured. So the list holds two fewer expected losses than it was written with.
+          The first row of the size table is our guess at what they would have shown.</p>
+      </section>
+
+      <section id="not-told">
+        <h2>What this does not tell you</h2>
+        <ul>
+          <li><strong>Your app.</strong> Ours is one codebase: a Python backend and a React web
+            app.</li>
+          <li><strong>Another Controller.</strong> Codex as the Controller is not measured
+            here.</li>
+          <li><strong>Another delegate.</strong> A weaker one that needs a second attempt will cost
+            more. We ran one.</li>
+          <li><strong>Tasks that fail.</strong> All eight merged at the first attempt.</li>
+          <li><strong>Your money.</strong> These are tokens, not a bill.</li>
+        </ul>
+        <p>Routemark shows you your own figures on your own work. If yours come out differently
+          from these, <a href="https://github.com/routemark/routemark/issues">we would like to hear
+          it</a>.</p>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="name" href="index.html"><img src="logo.png" alt="" width="32" height="32"><span class="label">Routemark</span></a>
+    <div class="words">
+      <p>Free under the Apache License 2.0, copyright Saar Inc. The name Routemark is Saar Inc.'s
+        mark, and the licence grants no right to it, except to say where the software comes from. Claude and Codex are the names of other
+        companies' products; Routemark is not affiliated with either.</p>
+      <nav aria-label="The site's other pages">
+        <a class="label" href="index.html">Home</a>
+        <a class="label" href="docs.html">Developer docs</a>
+        <a class="label" href="terms.html">Terms and privacy</a>
+        <a class="label" href="https://saarinc.tech">Saar Inc.</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
