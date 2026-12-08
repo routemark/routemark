@@ -44,7 +44,7 @@
         <a class="label arrow" href="#how">See how it works</a>
       </div>
       <p class="terms">Free under the Apache License 2.0. Open projects run on macOS, Linux, and Windows through WSL2;
-        sandboxed and image projects on macOS. This is an early release, 0.1.</p>
+        sandboxed and image projects on macOS. Version 0.1.</p>
     </div>
   </section>
 
@@ -298,7 +298,7 @@
           <source src="routemark-walkthrough.mp4" type="video/mp4">
           <p><a href="routemark-walkthrough.mp4">Download the walkthrough</a>.</p>
         </video>
-        <p class="walkthrough-note" id="walkthrough-note">Sample project, real delegation and merge. Caption-led, with no audio. Edited with time cuts; this example is not a savings benchmark.</p>
+        <p class="walkthrough-note" id="walkthrough-note">Sample project, real delegation and merge. Caption-led, with no audio. Edited with time cuts.</p>
         <details class="expand walkthrough-transcript">
           <summary>Read the walkthrough</summary>
           <div>
@@ -321,6 +321,10 @@
       <p>Make delegation part of your everyday workflow. Give delegates substantial implementation
         work. The aim is to leave more of your premium usage for planning, review, and the hard
         problems that need your best model.</p>
+      <p><strong>Built for substantial work.</strong> On <a href="measured.html">eight tasks
+        of our own</a>, the larger ones saved 20% to 38% of the Controller's usage; a small task
+        is quicker done by your Controller directly. Figures vary with your project, your
+        technology and the kind of task, and Routemark shows you your own.</p>
       <p>Small task? Claude Code or Codex can handle it directly.</p>
     </div>
   </section>
@@ -667,8 +671,8 @@
 
   <section class="band limits" id="limits">
     <div class="wrap">
-      <h2>Here is where it stops.</h2>
-      <p class="big muted">The limits, said plainly, before you install.</p>
+      <h2>Before you install.</h2>
+      <p class="big muted">Where it runs today, and how a project is fenced.</p>
       <ul class="stops-here">
         <li><strong>Windows only through WSL2.</strong> <span>Everything lives on the Linux side.
           No sandbox and no launcher there.</span></li>
@@ -676,17 +680,10 @@
           <span>On an open project the delegate can see what you can see.</span></li>
         <li><strong>Two Controllers, three delegates.</strong> <span>Claude Code and Codex drive.
           OpenCode, Prime and Pi do the work.</span></li>
-        <li><strong>It is early.</strong> <span>Version <code>0.1</code>, with no
-          warranty.</span></li>
-        <li><strong>No promise that it pays.</strong> <span>On <a href="measured.html">eight tasks
-          of our own</a> it paid on the larger ones and not on the small ones. It shows you your
-          own numbers.</span></li>
-        <li><strong>We have never seen your machine.</strong> <span>It has been run on two Macs,
-          on Linux and on Windows through WSL2, on real providers.</span></li>
       </ul>
 
       <details class="more">
-        <summary class="label">Learn more: every limit, disclaimer and unknown</summary>
+        <summary class="label">Learn more: platforms and limits in full</summary>
         <div class="inner three">
           <div>
             <h3>What it does not do today</h3>
@@ -717,34 +714,29 @@
             </ul>
           </div>
           <div>
-            <h3>Know this before you rely on it</h3>
+            <h3>Good to know</h3>
             <ul>
-              <li><strong>This is an early release.</strong> <span>It is numbered
-                <code>0.1</code>. A person walked it through three times. It can still
-                have defects.</span></li>
               <li><strong>An open project is not sandboxed.</strong> <span>It is the default. The
                 delegate can see what you can see, your files and your network alike.</span></li>
               <li><strong>Your delegate's provider sees what the delegate reads.</strong> <span>The
                 harness talks to its own provider under your login. On a sandboxed or image
                 project, an API key you exported can be put on its calls by Routemark's proxy on
                 your machine.</span></li>
-              <li><strong>It comes with no warranty.</strong> <span>The Apache License 2.0 says so
-                in full.</span></li>
             </ul>
           </div>
           <div>
-            <h3>What nobody knows yet</h3>
+            <h3>What varies</h3>
             <ul>
-              <li><strong>Whether it pays for your work.</strong> <span>Delegating has a cost of
-                its own: choosing, writing the task, watching, reviewing. A task too small to beat
-                that is better done by your Controller directly. We
-                <a href="measured.html">measured eight tasks of our own</a>; yours we have not
-                seen. Routemark shows you your own figures.</span></li>
-              <li><strong>How it behaves on your machine.</strong> <span>It has been run on two
-                Macs, on Linux and on Windows through WSL2, on real providers. We have never seen
+              <li><strong>What it saves you.</strong> <span>Delegating has a cost of
+                its own: choosing, writing the task, watching, reviewing. Large tasks clear it
+                easily and small ones are better done by your Controller directly. We
+                <a href="measured.html">measured eight tasks of our own</a>; figures vary with
+                your project, your technology and the kind of task, and Routemark shows you
                 yours.</span></li>
-              <li><strong>Other harnesses.</strong> <span>Only OpenCode, Prime and Pi have skills.
-                Another harness is untried.</span></li>
+              <li><strong>Where it has run.</strong> <span>On macOS, on Linux and on Windows
+                through WSL2, on real providers.</span></li>
+              <li><strong>Delegates.</strong> <span>OpenCode, Prime and Pi come with
+                skills.</span></li>
             </ul>
           </div>
         </div>
@@ -758,19 +750,19 @@
       <div class="who">
         <h2>Tell us what happened on your machine.</h2>
         <div>
-          <p>Routemark sends us nothing unless you connect an organisation's key. So if it goes
-            wrong for you, we do not know until you say so.</p>
+          <p>Routemark sends us nothing unless you connect an organisation's key, so we hear how
+            it went only when you tell us.</p>
           <p>Open an issue and say what you ran, which harness and model did the work, and what
-            Routemark printed. A run that went wrong is the most useful thing you can send. A run
-            that went right on a setup we have not tried is the next most useful.</p>
+            Routemark printed. A run on a setup we have not tried is the most useful thing you can
+            send, whether it went well or not.</p>
           <p>Read what you paste before you send it: a terminal can hold more than Routemark
             printed.</p>
           <nav class="links" aria-label="Where a report goes">
             <a href="https://github.com/routemark/routemark/issues">Report what happened</a>
             <a href="https://github.com/routemark/routemark/blob/main/SECURITY.md">Report a way round a guarantee, privately</a>
           </nav>
-          <p class="muted">We do not take pull requests yet.
-            <a href="https://github.com/routemark/routemark/blob/main/CONTRIBUTING.md">The repository says why.</a></p>
+          <p class="muted">Ideas and fixes are welcome as issues;
+            <a href="https://github.com/routemark/routemark/blob/main/CONTRIBUTING.md">the repository says how we work.</a></p>
         </div>
       </div>
     </div>
@@ -786,7 +778,7 @@
             and Codex all day.</p>
           <p>We kept running out of plan usage before we ran out of work. Routemark began as the
             internal framework we built to fix that on one machine. We then rebuilt it from scratch
-            as a product for machines we have never seen.</p>
+            as a product for any developer's machine.</p>
           <p><a href="https://saarinc.tech">More about Saar Inc. at saarinc.tech</a></p>
         </div>
       </div>

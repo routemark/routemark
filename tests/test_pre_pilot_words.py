@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from routemark import skills
 
 REPO = Path(__file__).resolve().parents[1]
@@ -29,7 +31,9 @@ QUICKSTART = REPO / "docs" / "quickstart.md"
 REQUIREMENTS = REPO / "docs" / "requirements.md"
 REFERENCE = skills.packaged_dir() / "routemark" / "REFERENCE.md"
 
-EVERY_PUBLIC_PAGE = (README, SITE, DOCS_PAGE, ANNOUNCEMENT, QUICKSTART)
+# A draft is not served and is not in every copy of this tree (`site/drafts`). Where it is absent, the test that
+# reads only the draft is skipped and the other pages are still read.
+EVERY_PUBLIC_PAGE = (README, SITE, DOCS_PAGE, *((ANNOUNCEMENT,) if ANNOUNCEMENT.exists() else ()), QUICKSTART)
 
 WHAT_THE_SCAN_CAN_MISS = ("Routemark takes a credential's value out of what it prints wherever its rules know it. "
                           "The rules know a credential by its shape or its name and can miss one, so the fence for "
@@ -69,6 +73,8 @@ def test_the_docs_page_says_the_same_of_credentials():
 
 
 def test_the_announcement_draft_says_the_same():
+    if not ANNOUNCEMENT.exists():
+        pytest.skip("the announcement draft is not in this tree")
     assert ("a credential the scan finds, brought in by the delegate, stops the merge until you, in person, clear "
             "that finding with a reason") in _flat(ANNOUNCEMENT)
 

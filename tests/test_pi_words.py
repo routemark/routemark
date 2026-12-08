@@ -192,4 +192,4 @@ def test_the_page_says_pi_is_a_harness_now_not_after_0_1_0():
     assert "<tr><td>Pi</td><td>Open and sandboxed projects</td></tr>" in text
     assert "<tr><td>Prime</td><td>Open and sandboxed projects</td></tr>" in text
     assert "Prime and Pi run on open" not in text
-    assert "Only OpenCode, Prime and Pi have skills." in text
+    assert "OpenCode, Prime and Pi come with skills." in text

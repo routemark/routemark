@@ -20,18 +20,21 @@ def _flat(text: str) -> str:
     return " ".join(text.split())
 
 
-def test_the_readme_says_an_early_release_0_1():
-    assert "- **It is an early release, `0.1`.** Run on macOS, Linux and Windows through WSL2," in README.read_text()
+def test_the_readme_says_version_0_1():
+    """His "Yes, both groups" (2026-12-08): the version, and no "early release" beside it."""
+    assert "- **Version `0.1`.** Run on macOS, Linux and Windows through WSL2," in README.read_text()
 
 
-def test_the_landing_pages_first_screen_ends_on_an_early_release_0_1():
+def test_the_landing_pages_first_screen_ends_on_version_0_1():
     page = _flat(SITE.read_text())
-    assert "sandboxed and image projects on macOS. This is an early release, 0.1.</p>" in page
+    assert "sandboxed and image projects on macOS. Version 0.1.</p>" in page
 
 
-def test_the_landing_pages_limits_strip_says_version_0_1():
+def test_the_landing_pages_limits_strip_no_longer_carries_the_version():
+    """Taken out on his "Yes, both groups" (2026-12-08): the first screen says the version, once."""
     page = _flat(SITE.read_text())
-    assert "<li><strong>It is early.</strong> <span>Version <code>0.1</code>, with no warranty.</span></li>" in page
+    assert "<strong>It is early.</strong>" not in page
+    assert page.count("Version 0.1.") == 1
 
 
 def test_the_docs_page_says_an_early_release_numbered_0_1():

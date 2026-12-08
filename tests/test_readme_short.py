@@ -60,7 +60,7 @@ def test_the_link_to_the_measured_tasks_lands_on_a_page_the_site_has():
     readme = README.read_text()
     assert "[What we measured on our own tasks](https://routemark.ai/measured)" in readme
     assert (REPO / "site" / "measured.html").is_file()
-    assert "Routemark promises no saving: it measures." in _flat(readme)
+    assert "Routemark measures yours." in _flat(readme)
 
 
 def test_every_file_the_readme_links_to_in_the_repository_is_in_the_tree():

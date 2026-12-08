@@ -33,9 +33,11 @@ def _li(text: str, opening: str) -> str:
 # --- J3 (A), reworded for 0.1.0 on his yes of 2026-11-16; the number is said as 0.1 from 0.1.1 on (his A, 2026-12-02) ---
 
 
-def test_the_landing_pages_early_release_item_says_a_person_walked_it_through_and_that_it_can_have_defects():
-    early = _li(_flat(SITE.read_text()), "<li><strong>This is an early release.</strong>")
-    assert "It is numbered <code>0.1</code>. A person walked it through three times. It can still have defects." in early
+def test_the_landing_page_no_longer_has_an_early_release_item():
+    """Taken out on his "Yes, both groups" (2026-12-08; `docs/reviews/public-words-2026-12-08/WORDS.md`, item 10)."""
+    page = _flat(SITE.read_text())
+    assert "<li><strong>This is an early release.</strong>" not in page
+    assert "It can still have defects." not in page
 
 
 # --- J4 (A): the image on the landing page's front ---------------------------------------------------------------
@@ -45,7 +47,7 @@ def test_the_landing_pages_hero_names_image_projects():
     hero = _between(_flat(SITE.read_text()), '<p class="terms">', "</p>")
     # To its last character: "0.1." is also how "0.1.0." begins.
     assert hero.endswith("Open projects run on macOS, Linux, and Windows through WSL2; sandboxed and image projects "
-                         "on macOS. This is an early release, 0.1.")
+                         "on macOS. Version 0.1.")
 
 
 def test_the_landing_pages_limits_strip_says_the_sandbox_and_the_image_are_measured_on_macos():

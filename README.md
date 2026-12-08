@@ -39,7 +39,8 @@ everything.
   until you clear it, in person.
 - **Your numbers, not our claims.** `routemark report` shows what each merged task
   cost your Controller, read from its own records, and `routemark console` shows it
-  in your browser. Routemark promises no saving: it measures. [What it measures](https://routemark.ai/docs.html#cost) ·
+  in your browser. Savings vary with your project, your technology and the kind of
+  task: Routemark measures yours. [What it measures](https://routemark.ai/docs.html#cost) ·
   [What we measured on our own tasks](https://routemark.ai/measured)
 - **Your models, your logins, your machine.** Free, Apache 2.0, no account.
   Routemark picks no model, never sees a login, and calls no service of its own
@@ -75,10 +76,10 @@ login to it is yours to do; Routemark never handles it.
 [Every command](https://routemark.ai/docs.html#commands) ·
 [What a run looks like](https://routemark.ai/docs.html#run)
 
-## Know this before you rely on it
+## Before you install
 
-- **It is an early release, `0.1`.** Run on macOS, Linux and Windows through WSL2,
-  on real providers. It can still have defects.
+- **Version `0.1`.** Run on macOS, Linux and Windows through WSL2,
+  on real providers.
 - **A project is open by default:** the delegate runs as you and can see what you
   can see. Choose sandboxed or image when you want it fenced.
 - **The sandbox is macOS only, and OpenCode 2.x does not run in it.** Use Pi or
