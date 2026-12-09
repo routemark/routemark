@@ -1612,7 +1612,9 @@ def _report(args: argparse.Namespace) -> int:
     """MEAS-4, MEAS-6, MEAS-7, DECIDE-3: what is already recorded on runs, said as facts. Read-only."""
     from . import report
 
-    told = report.report(Path(args.project) if args.project else None)
+    # MEAS-10: the window's days are read first, and a day that is not one reads nothing.
+    first, last = report.window_of(args.first, args.last)
+    told = report.report(Path(args.project) if args.project else None, first=first, last=last)
     if args.json:
         print(json.dumps(told))
         return 0
@@ -2202,6 +2204,12 @@ def _parser() -> argparse.ArgumentParser:
                                               "sessions they name; read-only")
     told.add_argument("--project", help="one project's own record; left out, the whole machine's")
     told.add_argument("--json", action="store_true")
+    told.add_argument("--from", dest="first", metavar="DAY",
+                      help="the first day to count, written YYYY-MM-DD: only the tasks that closed on or "
+                           "after it are counted")
+    told.add_argument("--to", dest="last", metavar="DAY",
+                      help="the last day to count, written YYYY-MM-DD: only the tasks that closed on or "
+                           "before it are counted")
     told.set_defaults(run=_report)
 
     what_the_summary_is = ("one read-only document of this machine's facts: run ids, "

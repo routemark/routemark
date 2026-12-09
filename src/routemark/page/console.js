@@ -157,6 +157,9 @@ var CLAUDE_WHOLE_WINDOW = "Read from a Codex session over whole windows: its tur
 var HOW_COUNTED = "How the figure is counted";
 var AND_HOW_COUNTED = ", and how the figure is counted";
 var NO_BASELINE = "No direct work has been measured on this machine yet, so nothing measured stands beside it.";
+// Under a window the baseline is the direct work that ended in its days (MEAS-10): none there is not none
+// measured on the machine (the founder's yes to the words sheet, 2026-12-08).
+var NO_BASELINE_IN_DAYS = "No direct work ended in these days, so nothing measured stands beside it.";
 // How a task's window opened, as `measure.by_task` names it.
 var WINDOW_OPENED = {contract: "at the turn that wrote its contract", began: "at --began",
                      started: "at its first attempt's start"};
@@ -357,7 +360,7 @@ function projectPaths(ctx) {
     }
   }
   take(ctx.projects.list.map(function (ref) { return {project: ref.path}; }));
-  take(ctx.tasks);
+  take(ctx.wholeTasks);
   var a = ctx.attention || {};
   take(list(a.asking));
   take(list(a.credential_findings));
@@ -650,15 +653,250 @@ function parseRoute(hash) {
   return {name: "missing", key: token};
 }
 
+// ================================================================ the window of days (MEAS-10, CON-1)
+
+// The figures over finished tasks can be narrowed to a window of days. The page turns the reader's choice into
+// two days and asks the console for the report over them (`/api/report?from=DAY&to=DAY`, either or both): it
+// never places a task in time itself, and every count in that document already rests on the window. The choice
+// is kept in the page's address and nowhere else, after the view's own token: `#overview&window=this-month`, or
+// `#projects&from=2026-11-01&to=2026-11-30`. The view's token is read exactly as `parseRoute` reads it, so an
+// address with no window means what it always meant, and is the whole record. A preset is kept by its name, so
+// it still means itself when the day changes; "today" is the local day of the machine the page runs on.
+var PRESETS = ["this-month", "this-quarter", "year-to-date", "last-30-days", "last-60-days", "last-90-days"];
+var LAST_DAYS = {"last-30-days": 30, "last-60-days": 60, "last-90-days": 90};
+var WINDOW_OPTIONS = [
+  {value: "whole", label: "The whole record"}, {value: "this-month", label: "This month"},
+  {value: "this-quarter", label: "This quarter"}, {value: "year-to-date", label: "The year to date"},
+  {value: "last-30-days", label: "The last 30 days"}, {value: "last-60-days", label: "The last 60 days"},
+  {value: "last-90-days", label: "The last 90 days"}, {value: "days", label: "Days you choose"}
+];
+var WINDOW_LABEL = "Figures over";
+var FIRST_DAY = "First day";
+var LAST_DAY = "Last day";
+var WINDOW_UNREADABLE = "The days in this address could not be read, so the figures are over the whole record.";
+var WINDOW_BACKWARDS = "The first day is after the last day. Choose a first day on or before the last.";
+var WINDOW_FAILED = "The figures for these days could not be read.";
+var WINDOW_EMPTY = "No task closed in these days.";
+// Said beside a figure over the whole record where figures over the window stand beside it.
+var WHOLE_RECORD = "Whole record";
+var A_DAY = /^(\d{4})-(\d\d)-(\d\d)$/;
+
+// A calendar day written YYYY-MM-DD that is a real day: no 30 February, no thirteenth month.
+function isDay(value) {
+  var found = typeof value === "string" ? A_DAY.exec(value) : null;
+  if (!found || Number(found[1]) < 1000) {
+    return false;
+  }
+  var at = new Date(Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3])));
+  return at.toISOString().slice(0, 10) === value;
+}
+
+// The machine's own local day of a moment.
+function localDay(now) {
+  return now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+}
+
+// A choice as its two days, {from, to}, either of which may be null; null for the whole record. A preset ends
+// today, today included: this month from its first day, this quarter from the first day of January, April, July
+// or October, the year to date from 1 January, the last N days the N local days ending today.
+function daysOf(choice, now) {
+  if (!isObject(choice)) {
+    return null;
+  }
+  if (has(choice, "preset")) {
+    if (PRESETS.indexOf(choice.preset) < 0 || !(now instanceof Date) || isNaN(now.getTime())) {
+      return null;
+    }
+    var today = localDay(now);
+    var year = today.slice(0, 4);
+    var month = Number(today.slice(5, 7));
+    var from = choice.preset === "this-month" ? today.slice(0, 8) + "01"
+             : choice.preset === "this-quarter" ? year + "-" + pad(month - (month - 1) % 3) + "-01"
+             : choice.preset === "year-to-date" ? year + "-01-01"
+             : dayShift(today, -(LAST_DAYS[choice.preset] - 1));
+    return {from: from, to: today};
+  }
+  var first = isDay(choice.from) ? choice.from : null;
+  var last = isDay(choice.to) ? choice.to : null;
+  return first === null && last === null ? null : {from: first, to: last};
+}
+
+// What follows the view's token in an address: one window, or nothing that can be read (null).
+function choiceOf(tail) {
+  var pairs = tail.split("&");
+  var given = Object.create(null);
+  for (var i = 0; i < pairs.length; i++) {
+    var eq = pairs[i].indexOf("=");
+    var key = eq < 1 ? "" : pairs[i].slice(0, eq);
+    if ((key !== "window" && key !== "from" && key !== "to") || key in given) {
+      return null;
+    }
+    given[key] = pairs[i].slice(eq + 1);
+  }
+  if ("window" in given) {
+    return !("from" in given) && !("to" in given) && PRESETS.indexOf(given.window) >= 0
+        ? {preset: given.window} : null;
+  }
+  var from = "from" in given ? given.from : null;
+  var to = "to" in given ? given.to : null;
+  if ((from !== null && !isDay(from)) || (to !== null && !isDay(to)) || (from !== null && to !== null && from > to)) {
+    return null;
+  }
+  return {from: from, to: to};
+}
+
+// The address: the view, as `parseRoute` reads it; the view's token as written; the window chosen, or null for
+// the whole record; and whether a window was written that cannot be read, which is then the whole record.
+function parseAddress(hash) {
+  var written = typeof hash === "string" ? hash.replace(/^#/, "") : "";
+  var at = written.indexOf("&");
+  if (at < 0) {
+    return {route: parseRoute(hash), routeToken: written, choice: null, unreadable: false};
+  }
+  var token = written.slice(0, at);
+  var choice = choiceOf(written.slice(at + 1));
+  return {route: parseRoute("#" + token), routeToken: token, choice: choice, unreadable: choice === null};
+}
+
+function windowTail(choice) {
+  if (!isObject(choice)) {
+    return "";
+  }
+  if (has(choice, "preset")) {
+    return "&window=" + choice.preset;
+  }
+  return (choice.from ? "&from=" + choice.from : "") + (choice.to ? "&to=" + choice.to : "");
+}
+
+function addressFor(routeToken, choice) {
+  return "#" + routeToken + windowTail(choice);
+}
+
+// The window, in days: the one place it is worded.
+function windowWords(days) {
+  if (!isObject(days)) {
+    return null;
+  }
+  var from = isDay(days.from) ? days.from : null;
+  var to = isDay(days.to) ? days.to : null;
+  function one(day, withYear) {
+    var w = dayWords(day);
+    return w.date + " " + w.month + (withYear ? " " + w.year : "");
+  }
+  if (from !== null && to !== null) {
+    return from === to ? one(to, true) : one(from, from.slice(0, 4) !== to.slice(0, 4)) + " to " + one(to, true);
+  }
+  return from !== null ? "Since " + one(from, true) : to !== null ? "Up to " + one(to, true) : null;
+}
+
+// Whether a report document was read for exactly these days: one that says no window, or another, is not.
+function windowMatches(doc, days) {
+  if (!isObject(doc) || !isObject(doc.window) || !isObject(days)) {
+    return false;
+  }
+  return doc.window.from === (days.from || null) && doc.window.to === (days.to || null);
+}
+
+// The views that give a figure from the report document. The others (what is waiting, a run's own page, the
+// skills) are fed by other documents and say nothing of a window's counts.
+var REPORT_VIEWS = ["overview", "runs", "projects", "project", "delegates", "delegate", "machine", "controllers"];
+
+// The control's state: what is chosen, the two days of a choice of days, and the lines said beside it: an
+// address whose window could not be read, a first day after the last, a window whose figures could not be read,
+// and, on a view that gives figures from the report document, the two counts the window's document gives beside
+// its figures, each only when it is not zero.
+function windowBar(address, windowed, days, ui) {
+  address = obj(address);
+  ui = obj(ui);
+  var choice = isObject(address.choice) ? address.choice : null;
+  var preset = choice !== null && has(choice, "preset");
+  var value = preset ? choice.preset : choice !== null || ui.days === true ? "days" : "whole";
+  var lines = [];
+  if (address.unreadable === true) {
+    lines.push(WINDOW_UNREADABLE);
+  }
+  if (ui.backwards === true) {
+    lines.push(WINDOW_BACKWARDS);
+  }
+  if (choice !== null && isObject(days)) {
+    if (windowed === false) {
+      lines.push(WINDOW_FAILED);
+    } else if (windowMatches(windowed, days) && REPORT_VIEWS.indexOf(obj(address.route).name) >= 0) {
+      var over = windowed.window;
+      var open = over["open"];
+      var none = over.no_closing_time;
+      if (isNumber(open) && open > 0) {
+        lines.push(plural(open, "task still open is", "tasks still open are") + " not counted in these days.");
+      }
+      if (isNumber(none) && none > 0) {
+        lines.push(plural(none, "closed task has", "closed tasks have") + " no closing time on record and " +
+                   (none === 1 ? "is" : "are") + " not counted in these days.");
+      }
+    }
+  }
+  return {options: WINDOW_OPTIONS, value: value, showDays: value === "days",
+          from: choice !== null && !preset ? choice.from : null, to: choice !== null && !preset ? choice.to : null,
+          lines: lines};
+}
+
+// Beside a figure from the report document, where a window is chosen: the window, in days. With none, nothing
+// is added, and the view is what it was before there was a window.
+function windowOn(model, ctx) {
+  if (ctx.windowSaid !== null && isObject(model)) {
+    model.window = ctx.windowSaid;
+  }
+  return model;
+}
+
+// Beside a figure over the whole record that stands beside figures over the window.
+function wholeOn(model, ctx) {
+  if (ctx.windowSaid !== null && isObject(model)) {
+    model.window = WHOLE_RECORD;
+  }
+  return model;
+}
+
+// The window at the head of a sentence that gives a figure from the report document.
+function windowLead(ctx) {
+  return ctx.windowSaid === null ? "" : ctx.windowSaid + ": ";
+}
+
+// A sentence that gives a figure from the report document: as it is with no window; under one, with the window
+// beside it, drawn at its head.
+function factIn(ctx, words) {
+  return ctx.windowSaid === null ? words : {window: ctx.windowSaid, text: words};
+}
+
+// A sentence that gives a figure over the whole record, such as the machine's own, which no window narrows: as it
+// is with no window; under one, with "Whole record" at its head.
+function wholeIn(ctx, words) {
+  return ctx.windowSaid === null ? words : {window: WHOLE_RECORD, text: words};
+}
+
+// Under a window, a figure's "nothing yet" is said of the window's days.
+function emptyIn(ctx, words) {
+  return ctx.windowSaid === null ? words : WINDOW_EMPTY;
+}
+
 // ================================================================ what the documents hold, indexed
 
 function context(documents, lastLooked, now, options) {
   var d = obj(documents);
   options = obj(options);
+  // The whole record is `/api/report` as the console serves it with no window: a document that says a window
+  // is not it. Under a window, the report the figures come from is the window's own document, and only when it
+  // was read for exactly the days asked: until then the figures are being read, never the whole record's under
+  // the window's name. Which project and which delegate an address names, and one run's own view, read the
+  // whole record, so an address means the same thing under any window.
+  var days = isObject(options.window) ? daysOf({from: options.window.from, to: options.window.to}) : null;
+  var whole = isObject(d.report) && !has(d.report, "window") ? d.report : null;
   var ctx = {
     attention: isObject(d.attention) ? d.attention : null,
     runs: isObject(d.runs) ? d.runs : null,
-    report: isObject(d.report) ? d.report : null,
+    report: days === null ? whole : windowMatches(d.windowed, days) ? d.windowed : null,
+    whole: whole,
+    window: days,
+    windowSaid: days === null ? null : windowWords(days),
     disk: Array.isArray(d.disk) ? d.disk : null,
     runDocuments: isObject(d.run) ? d.run : {},
     // What the harnesses and the Controllers' commands answered (`/api/machine`): the document; `false`
@@ -678,6 +916,7 @@ function context(documents, lastLooked, now, options) {
   ctx.today = moment(ctx.now, ctx.zone);
   var delegated = ctx.report ? obj(ctx.report.delegated) : {};
   ctx.tasks = list(delegated.tasks);
+  ctx.wholeTasks = ctx.whole ? list(obj(ctx.whole.delegated).tasks) : [];
   ctx.finished = ctx.attention ? list(ctx.attention.finished) : [];
   ctx.live = ctx.runs ? list(ctx.runs.runs) : [];
   ctx.finishedByRun = Object.create(null);
@@ -709,8 +948,8 @@ function context(documents, lastLooked, now, options) {
       ctx.backward[ctx.forward[from]] = from;
     }
   }
-  for (i = 0; i < ctx.tasks.length; i++) {
-    var task = obj(ctx.tasks[i]);
+  for (i = 0; i < ctx.wholeTasks.length; i++) {
+    var task = obj(ctx.wholeTasks[i]);
     if (typeof task.run === "string" && !ctx.taskByRun[task.run]) {
       ctx.taskByRun[task.run] = task;
     }
@@ -753,7 +992,7 @@ function projectIndex(ctx) {
     }
   }
   var i;
-  var reported = ctx.report ? list(ctx.report.projects) : [];
+  var reported = ctx.whole ? list(ctx.whole.projects) : [];
   for (i = 0; i < reported.length; i++) {
     take(obj(reported[i]).project);
   }
@@ -814,7 +1053,7 @@ function delegateIndex(ctx) {
     }
   }
   var i;
-  var track = ctx.report ? list(obj(ctx.report.track_record).by_delegate) : [];
+  var track = ctx.whole ? list(obj(ctx.whole.track_record).by_delegate) : [];
   for (i = 0; i < track.length; i++) {
     take(track[i]);
   }
@@ -822,8 +1061,8 @@ function delegateIndex(ctx) {
   for (i = 0; i < used.length; i++) {
     take(used[i]);
   }
-  for (i = 0; i < ctx.tasks.length; i++) {
-    take(ctx.tasks[i]);
+  for (i = 0; i < ctx.wholeTasks.length; i++) {
+    take(ctx.wholeTasks[i]);
   }
   var index = {list: [], byName: Object.create(null), byKey: Object.create(null)};
   for (i = 0; i < rows.length; i++) {
@@ -1881,7 +2120,7 @@ function mergedTile(ctx, scope) {
   if (!total) {
     return {loaded: true, total: 0, side: null,
             empty: scope.narrowed ? "No counted task" + (setAside ? SEP + setAsideWords(setAside) : "") + "."
-                                  : "No task has been delegated yet."};
+                                  : emptyIn(ctx, "No task has been delegated yet.")};
   }
   var parts = ["of " + plural(total, "task", "tasks")];
   if (abandoned) {
@@ -1977,7 +2216,7 @@ function attemptsTile(ctx, scope) {
   }
   if (tasks <= 0 || attempts === null || attempts < 0) {
     return {loaded: true, label: label, side: null, empty: inFlight
-        ? "No task has finished yet" + SEP + inFlightWords(inFlight) + "." : "No attempt has been recorded yet."};
+        ? "No task has finished yet" + SEP + inFlightWords(inFlight) + "." : emptyIn(ctx, "No attempt has been recorded yet.")};
   }
   // The split by one, two and three attempts is counted from task rows, which a delegate's track
   // record does not break down; narrowed, it is not shown, so the tile agrees with the record.
@@ -2067,7 +2306,7 @@ function baselineWords(baseline, ctx) {
   var absent = isNumber(baseline.absent) ? baseline.absent : 0;
   var said = list(baseline.notes);
   if (!isNumber(baseline.fresh_per_task)) {
-    return {line: NO_BASELINE, cache: null, subagents: null, notes: [],
+    return {line: obj(ctx).windowSaid ? NO_BASELINE_IN_DAYS : NO_BASELINE, cache: null, subagents: null, notes: [],
             absent: absent ? text(said[0]) || plural(absent, "ended direct run has", "ended direct runs have") +
                              " no figure." : null};
   }
@@ -2169,8 +2408,12 @@ function claudeTile(ctx, scope) {
   model.baseline = baselineWords(obj(usage.baseline), ctx);
   var ofTheBaseline = model.baseline.notes.length > 0;
   if (!isNumber(headline.fresh_per_task)) {
-    model.empty = text(list(usage.notes)[0]) ||
-        "No merged task has a figure for " + whose + " own cost of delegating yet.";
+    var note = text(list(usage.notes)[0]);
+    model.empty = note || "No merged task has a figure for " + whose + " own cost of delegating yet.";
+    // The reading's own notes are the machine's, which no window narrows.
+    if (note !== null && ctx.windowSaid !== null) {
+      model.emptyOver = WHOLE_RECORD;
+    }
     // No figure of the headline's, so no task's note and no caveat of its own: the baseline's notes alone.
     model.absentWhy = [];
     model.notesLabel = notesLabel(0, model.absentWhy, ofTheBaseline);
@@ -2232,6 +2475,10 @@ function claudeTile(ctx, scope) {
   model.approximate = headline.approximate === true ? CLAUDE_APPROXIMATE : null;
   model.reading = usage.reading === "whole window" ? CLAUDE_WHOLE_WINDOW
       : has(obj(headline.by_controller), "codex") ? CODEX_EACH : null;
+  // How the machine's sessions were read is the machine's, which no window narrows.
+  if (usage.reading === "whole window" && ctx.windowSaid !== null) {
+    model.readingOver = WHOLE_RECORD;
+  }
   model.notesLabel = notesLabel(absent, model.absentWhy,
                                 model.rebuilt !== null || model.kept !== null || model.approximate !== null ||
                                 model.reading !== null || ofTheBaseline);
@@ -2275,7 +2522,7 @@ function absentReasons(rows) {
 // `report.claude_usage.tasks`: the task whose first run, or one of whose runs, is in this run's chain. Null
 // when it has no figure: absent says nothing here.
 function claudeOnTask(ctx, chain) {
-  var rows = ctx.report ? list(obj(ctx.report.claude_usage).tasks) : [];
+  var rows = ctx.whole ? list(obj(ctx.whole.claude_usage).tasks) : [];
   var found = null;
   for (var i = 0; i < rows.length && !found; i++) {
     var row = obj(rows[i]);
@@ -2357,7 +2604,7 @@ function shareTile(ctx, scope) {
     // A share of nothing is not worked out (the report's own rule); a report that gives none is said to.
     return {loaded: true, side: side,
             empty: given.attempts !== 0 ? "The report gives no share."
-                 : scope.narrowed ? "No attempt of this delegate's is on record." : "No attempt has been delegated yet."};
+                 : emptyIn(ctx, scope.narrowed ? "No attempt of this delegate's is on record." : "No attempt has been delegated yet.")};
   }
   var over = "of " + attemptsOf(given);
   return {loaded: true, share: Math.max(0, Math.min(1, share)), percent: shareWords(share),
@@ -2378,6 +2625,10 @@ function byDay(ctx, scope) {
   var counts = Object.create(null);
   var first = null;
   var last = ctx.today ? ctx.today.day : null;
+  // Under a window that ends before today, the days drawn end on the window's last day: its tasks are in them.
+  if (ctx.window !== null && ctx.window.to !== null && last !== null && ctx.window.to < last) {
+    last = ctx.window.to;
+  }
   for (var i = 0; i < scope.tasks.length; i++) {
     var task = obj(scope.tasks[i]);
     if (task.outcome !== "merged" && task.outcome !== "abandoned") {
@@ -2398,9 +2649,9 @@ function byDay(ctx, scope) {
       last = at.day;
     }
   }
-  var running = ctx.runs ? scope.live.length : 0;
+  var running = ctx.runs && !(ctx.today && last !== ctx.today.day) ? scope.live.length : 0;
   if (last === null || (first === null && running === 0)) {
-    return {loaded: true, empty: "No task has finished yet.", days: []};
+    return {loaded: true, empty: emptyIn(ctx, "No task has finished yet."), days: []};
   }
   if (first === null || first > last) {
     first = last;
@@ -2598,7 +2849,7 @@ function delegateRow(row, ctx, href) {
 
 function delegateRows(ctx, scope, narrowing) {
   if (!ctx.report) {
-    return {loaded: false, rows: []};
+    return windowOn({loaded: false, rows: []}, ctx);
   }
   var track = list(obj(ctx.report.track_record).by_delegate);
   var rows = [];
@@ -2608,8 +2859,9 @@ function delegateRows(ctx, scope, narrowing) {
     row.selected = Boolean(narrowing && ref && scope && scope.ref && scope.ref.key === ref.key);
     rows.push(row);
   }
-  return {loaded: true, rows: rows, count: plural(rows.length, "delegate", "delegates"),
-          narrowing: Boolean(narrowing), empty: rows.length ? null : "No delegate has been used yet."};
+  return windowOn({loaded: true, rows: rows, count: plural(rows.length, "delegate", "delegates"),
+                   narrowing: Boolean(narrowing), empty: rows.length ? null : emptyIn(ctx, "No delegate has been used yet.")},
+                  ctx);
 }
 
 function findByProject(rows, path) {
@@ -2631,7 +2883,7 @@ function projectRow(ref, ctx) {
   var inFlight = isNumber(rep.in_flight) ? rep.in_flight : 0;
   return {href: "project-" + ref.key, name: ref.name, path: ref.path, total: total, merged: merged,
           abandoned: abandoned, inFlight: inFlight,
-          label: total ? merged + " of " + total + " merged" : "No task yet",
+          label: total ? merged + " of " + total + " merged" : emptyIn(ctx, "No task yet"),
           moved: tokensShort(rep.tokens_moved_to_delegate) || "\u2014",
           disk: held && isNumber(held.bytes) ? room(held.bytes) : "\u2014",
           diskRuns: held && isNumber(held.runs) ? held.runs : null,
@@ -2650,8 +2902,13 @@ function projectRows(ctx) {
     rows[j].scale = most ? rows[j].total / most : 0;
   }
   var loaded = ctx.report !== null;
-  return {loaded: loaded, rows: rows, count: loaded ? plural(rows.length, "project", "projects") : null,
-          empty: loaded && !rows.length ? "No project has a run yet." : null, sub: null};
+  var model = windowOn({loaded: loaded, rows: rows, count: loaded ? plural(rows.length, "project", "projects") : null,
+                        empty: loaded && !rows.length ? "No project has a run yet." : null, sub: null}, ctx);
+  // The failed attempts beside each project are the records' own count, over the whole record.
+  if (ctx.windowSaid !== null) {
+    model.failedLabel = "Failed attempts, " + WHOLE_RECORD.toLowerCase();
+  }
+  return model;
 }
 
 // ================================================================ the overview
@@ -2675,11 +2932,12 @@ function overviewPage(ctx, route) {
     kind: "overview",
     narrow: narrow,
     bar: waitingBar(items),
-    tiles: {claude: claudeTile(ctx, scope), waiting: waitingTile(items, ctx, scope), running: runningTile(ctx, scope),
-            merged: mergedTile(ctx, scope), attempts: attemptsTile(ctx, scope),
-            moved: movedTile(ctx, scope), share: shareTile(ctx, scope)},
-    days: byDay(ctx, scope),
-    whose: whoseCard(ctx, scope),
+    tiles: {claude: windowOn(claudeTile(ctx, scope), ctx), waiting: waitingTile(items, ctx, scope),
+            running: runningTile(ctx, scope), merged: windowOn(mergedTile(ctx, scope), ctx),
+            attempts: windowOn(attemptsTile(ctx, scope), ctx), moved: windowOn(movedTile(ctx, scope), ctx),
+            share: windowOn(shareTile(ctx, scope), ctx)},
+    days: windowOn(byDay(ctx, scope), ctx),
+    whose: windowOn(whoseCard(ctx, scope), ctx),
     running: runningCard(ctx, scope),
     waiting: {loaded: ctx.attention !== null, settled: waitingSettled(ctx), items: items.slice(0, WAITING_ON_OVERVIEW),
               more: Math.max(0, items.length - WAITING_ON_OVERVIEW), unsaid: unsaid,
@@ -2790,7 +3048,8 @@ function runsPage(ctx) {
           finished: {loaded: ctx.attention !== null, rows: rows, more: more,
                      empty: ctx.attention !== null && !rows.length ? "Nothing has finished yet." : null},
           direct: direct && isNumber(direct.total) && direct.total > 0
-              ? plural(direct.total, "piece of work", "pieces of work") + " your Controller did itself, not delegated." : null};
+              ? factIn(ctx, plural(direct.total, "piece of work", "pieces of work") +
+                           " your Controller did itself, not delegated.") : null};
 }
 
 // ================================================================ one run
@@ -2939,7 +3198,7 @@ function legFromAttempt(attempt, index, attempts, ctx) {
 }
 
 function askedOf(ctx, run) {
-  var asked = ctx.report ? list(ctx.report.asked) : [];
+  var asked = ctx.whole ? list(ctx.whole.asked) : [];
   for (var i = 0; i < asked.length; i++) {
     if (obj(asked[i]).run === run) {
       return list(obj(asked[i]).asked);
@@ -2949,7 +3208,7 @@ function askedOf(ctx, run) {
 }
 
 function questionsOf(ctx, run) {
-  var questions = ctx.report ? list(ctx.report.questions) : [];
+  var questions = ctx.whole ? list(ctx.whole.questions) : [];
   for (var i = 0; i < questions.length; i++) {
     if (obj(questions[i]).run === run) {
       return list(obj(questions[i]).questions);
@@ -3063,7 +3322,7 @@ function runPage(route, ctx) {
   var entry = ctx.finishedByRun[id] || null;
   var live = ctx.liveByRun[id] || null;
   var waiting = waitingFor(ctx, chain);
-  var loaded = ctx.attention !== null && ctx.runs !== null && ctx.report !== null;
+  var loaded = ctx.attention !== null && ctx.runs !== null && ctx.whole !== null;
   // A run no document knows, and no record names as the one it carried on or was carried on by.
   if (!doc && !entry && !live && !task && !waiting.length && chain.length < 2) {
     return loaded ? missingPage("run", id) : {kind: "reading"};
@@ -3358,13 +3617,15 @@ function projectsTiles(ctx, rows) {
   var toList = {card: "projects", label: "The projects"};
   var merged = mergedTile(ctx, scopeOf(ctx, null));
   var tiles = {};
-  tiles.projects = !rows.loaded ? {loaded: false, label: "Projects"}
+  // How many projects have a run is a count over the whole record, under any window.
+  tiles.projects = wholeOn(!rows.loaded ? {loaded: false, label: "Projects"}
       : {loaded: true, label: "Projects", figure: String(rows.rows.length), side: null,
-         line: rows.rows.length ? "Each is one that has a run." : "No project has a run yet.", notes: [], jump: toList};
-  tiles.merged = !merged.loaded ? {loaded: false, label: "Tasks merged"}
+         line: rows.rows.length ? "Each is one that has a run." : "No project has a run yet.", notes: [], jump: toList},
+      ctx);
+  tiles.merged = windowOn(!merged.loaded ? {loaded: false, label: "Tasks merged"}
       : merged.empty ? {loaded: true, label: "Tasks merged", side: null, notes: [], empty: merged.empty, jump: toList}
       : {loaded: true, label: "Tasks merged", figure: String(merged.merged), tone: "merged", side: null,
-         line: merged.line, notes: [], jump: toList};
+         line: merged.line, notes: [], jump: toList}, ctx);
   tiles.failed = failedTile(ctx, toList);
   if (ctx.disk === null) {
     tiles.disk = {loaded: false, label: "Disk kept"};
@@ -3429,7 +3690,11 @@ function taskRow(task, ctx, withProject) {
 function projectPage(route, ctx) {
   var ref = ctx.projects.byKey[route.key];
   if (!ref) {
-    return ctx.report !== null && ctx.attention !== null ? missingPage("project", route.key) : {kind: "reading"};
+    return ctx.whole !== null && ctx.attention !== null ? missingPage("project", route.key) : {kind: "reading"};
+  }
+  // Under a window, nothing is counted until the window's own document is held.
+  if (ctx.window !== null && ctx.report === null) {
+    return {kind: "reading"};
   }
   var row = projectRow(ref, ctx);
   var rep = findByProject(ctx.report ? list(ctx.report.projects) : [], ref.path) || {};
@@ -3476,7 +3741,8 @@ function projectPage(route, ctx) {
         : "between " + dayOf(first.iso, ctx) + " and " + dayOf(last.iso, ctx));
   }
   var total = row.total;
-  var outcomeWords = outcomesSaid(total, row.merged, row.abandoned, row.inFlight);
+  var outcomeWords = total ? outcomesSaid(total, row.merged, row.abandoned, row.inFlight)
+                           : emptyIn(ctx, outcomesSaid(0, 0, 0, 0));
   var split = failures ? attributionRows(failures.by_attribution) : [];
   var recent = failures ? list(failures.recent) : [];
   var failed = [];
@@ -3487,31 +3753,37 @@ function projectPage(route, ctx) {
                  ? "Not attributed" : has(ATTRIBUTION, one.whose) ? sentence(ATTRIBUTION[one.whose].short) : sentence(nn(one.whose)),
                  tone: failure.tone, at: stamp(one.at, ctx), why: failure.text || "No reason recorded."});
   }
-  return {
+  var page = {
     kind: "project", key: ref.key, name: ref.name, path: ref.path,
     span: [span, running.length ? plural(running.length, "run", "runs") + " going now" : "nothing running"]
           .filter(Boolean).join(" \u00b7 "),
     tiles: {
-      tasks: {figure: String(total), line: outcomeWords},
-      attempts: {figure: String(attempts),
-                 line: [tasks.length > inFlight ? oneDecimal(attempts / (tasks.length - inFlight)) + " per task \u00b7 " +
-                        (oneAttempt ? oneAttempt + " in one attempt" : "none in one attempt")
-                        : tasks.length ? "No task has finished yet" : "No task yet",
-                        inFlightWords(inFlight)].filter(Boolean).join(" \u00b7 ")},
-      failed: {figure: failures && isNumber(failures.counted) ? String(failures.counted) : "\u2014",
-               split: split, line: attributionWords(split) || "None"},
-      moved: {figure: row.moved,
-              line: movedOverLine(rep.tokens_moved_to_delegate, rep.tokens_moved_to_delegate_tasks,
-                                  "their harnesses counted them")},
+      tasks: windowOn({figure: String(total), line: outcomeWords}, ctx),
+      attempts: windowOn({figure: String(attempts),
+                          line: [tasks.length > inFlight ? oneDecimal(attempts / (tasks.length - inFlight)) + " per task \u00b7 " +
+                                 (oneAttempt ? oneAttempt + " in one attempt" : "none in one attempt")
+                                 : tasks.length ? "No task has finished yet" : emptyIn(ctx, "No task yet"),
+                                 inFlightWords(inFlight)].filter(Boolean).join(" \u00b7 ")}, ctx),
+      // The failed attempts are the records' own count (`/api/attention`), over the whole record.
+      failed: wholeOn({figure: failures && isNumber(failures.counted) ? String(failures.counted) : "\u2014",
+                       split: split, line: attributionWords(split) || "None"}, ctx),
+      moved: windowOn({figure: row.moved,
+                       line: movedOverLine(rep.tokens_moved_to_delegate, rep.tokens_moved_to_delegate_tasks,
+                                           "their harnesses counted them")}, ctx),
       disk: {figure: row.disk, line: row.diskRuns !== null ? "Kept for " + plural(row.diskRuns, "run", "runs") : "Nothing kept",
              note: row.diskRuns ? CLEAN_UP_NOTE : null}
     },
     running: running,
     waiting: waitingForProject(ctx, ref.path),
-    tasks: {rows: tasks, empty: tasks.length ? null : "No task on this project has finished yet."},
-    failures: {rows: failed, more: failures && isNumber(failures.recent_more) ? failures.recent_more : 0,
-               empty: failed.length ? null : "No attempt on this project has failed."}
+    tasks: windowOn({rows: tasks, empty: tasks.length ? null : emptyIn(ctx, "No task on this project has finished yet.")}, ctx),
+    failures: wholeOn({rows: failed, more: failures && isNumber(failures.recent_more) ? failures.recent_more : 0,
+                       empty: failed.length ? null : "No attempt on this project has failed."}, ctx)
   };
+  // Its first line counts the window's tasks: under a window, it says the window.
+  if (span !== null && ctx.windowSaid !== null) {
+    page.spanWindow = ctx.windowSaid;
+  }
+  return page;
 }
 
 function waitingForProject(ctx, path) {
@@ -3626,11 +3898,12 @@ function usedModel(ctx, entry) {
   var record = null;
   if (row) {
     var d = delegateRow(row, ctx);
-    record = [plural(d.tasks, "task", "tasks"), d.attempts === "—" ? null : d.attempts + " attempts per task",
+    record = windowLead(ctx) +
+             [plural(d.tasks, "task", "tasks"), d.attempts === "—" ? null : d.attempts + " attempts per task",
               plural(d.failed, "failed attempt", "failed attempts"), d.sentBack + " sent back by review",
               d.inFlight].filter(Boolean).join(MID);
   } else if (ctx.report) {
-    record = "No task of its is in the track record.";
+    record = emptyIn(ctx, "No task of its is in the track record.");
   }
   return {model: nn(entry.model) + (text(entry.effort) ? ", effort level " + entry.effort : ""),
           lastUsed: text(entry.last_used) ? stamp(entry.last_used, ctx) : null,
@@ -3784,6 +4057,7 @@ function harnessLine(ctx, name, given, used) {
     parts.push(unread ? "its list was not read"
              : names.length ? plural(providers.listed, "provider listed", "providers listed") : "it lists no model");
   }
+  var usedAt = parts.length;
   parts.push(used.length ? plural(used.length, "model used here", "models used here") : "none used here");
   if (tasks !== null) {
     parts.push(plural(tasks, "task", "tasks"));
@@ -3798,7 +4072,7 @@ function harnessLine(ctx, name, given, used) {
                 (used[i].listed === undefined && read && names.indexOf(providerModel(used[i])) >= 0);
     strayModels += named ? 0 : 1;
   }
-  return {card: {key: name, name: name, version: given ? text(given.version) : null,
+  var card = {key: name, name: name, version: given ? text(given.version) : null,
                  executable: given ? text(given.executable) : null, logins: logins,
                  // The document's own null: the harness was asked and gave no version.
                  noVersion: given !== null && given.version === null ? "It did not answer --version." : null,
@@ -3807,7 +4081,18 @@ function harnessLine(ctx, name, given, used) {
                  summary: parts.join(MID), providers: providers.lines,
                  // Only a list that was read can be said to name no model.
                  empty: providers.lines.length || !given || unread ? null
-                      : "It lists no model, and none was used here."},
+                      : "It lists no model, and none was used here."};
+  // Its tasks, failed attempts and work sent back are the report's track record: under a window, the window's.
+  // The models used here are `/api/attention`'s, over the whole record, and say so.
+  if (tasks !== null) {
+    windowOn(card, ctx);
+    if (ctx.windowSaid !== null) {
+      card.summaryParts = parts.map(function (part, at) {
+        return at === usedAt ? {window: WHOLE_RECORD, text: part} : part;
+      });
+    }
+  }
+  return {card: card,
           read: read, listedProviders: read ? providers.listed : 0, listedModels: read ? names.length : 0,
           usedProviders: providers.used, strayProviders: read ? providers.stray : providers.used,
           strayModels: strayModels};
@@ -3957,27 +4242,28 @@ function harnessTiles(ctx, found, jump) {
 
 function tasksTile(ctx, jump) {
   if (!ctx.report) {
-    return {loaded: false, label: "Tasks"};
+    return windowOn({loaded: false, label: "Tasks"}, ctx);
   }
   var delegated = obj(ctx.report.delegated);
   var total = isNumber(delegated.chains_total) ? delegated.chains_total : 0;
-  return {loaded: true, label: "Tasks", figure: String(total), side: null, notes: [], jump: jump,
-          line: outcomesSaid(total, isNumber(delegated.merged) ? delegated.merged : 0,
-                             isNumber(delegated.abandoned) ? delegated.abandoned : 0,
-                             isNumber(delegated.in_flight) ? delegated.in_flight : 0)};
+  return windowOn({loaded: true, label: "Tasks", figure: String(total), side: null, notes: [], jump: jump,
+                   line: total ? outcomesSaid(total, isNumber(delegated.merged) ? delegated.merged : 0,
+                                              isNumber(delegated.abandoned) ? delegated.abandoned : 0,
+                                              isNumber(delegated.in_flight) ? delegated.in_flight : 0)
+                               : emptyIn(ctx, outcomesSaid(0, 0, 0, 0))}, ctx);
 }
 
 // Failed attempts and whose they were, as the project's and the delegate's own pages draw them: the count,
 // the split by attribution in the report's order, and the same in words.
 function failedTile(ctx, jump) {
   if (!ctx.report) {
-    return {loaded: false, label: "Failed attempts"};
+    return windowOn({loaded: false, label: "Failed attempts"}, ctx);
   }
   var failures = obj(ctx.report.failures);
   var counted = isNumber(failures.counted) ? failures.counted : 0;
   var split = counted ? attributionRows(failures.by_attribution) : [];
-  return {loaded: true, label: "Failed attempts", figure: String(counted), side: null, split: split,
-          line: attributionWords(split) || "None", notes: [], jump: jump};
+  return windowOn({loaded: true, label: "Failed attempts", figure: String(counted), side: null, split: split,
+                   line: attributionWords(split) || "None", notes: [], jump: jump}, ctx);
 }
 
 // The work sent back by review, on a tile of its own beside the failed attempts (the founder's 1 A of
@@ -3985,14 +4271,14 @@ function failedTile(ctx, jump) {
 // what finished says an attempt sent back among everything else that finished, and is not a list of them.
 function sentBackTile(ctx, jump) {
   if (!ctx.report) {
-    return {loaded: false, label: SENT_BACK};
+    return windowOn({loaded: false, label: SENT_BACK}, ctx);
   }
   var sent = obj(ctx.report.sent_back);
   var counted = countOf(sent.counted);
   var split = counted ? attributionRows(sent.by_attribution) : [];
-  return {loaded: true, label: SENT_BACK, figure: String(counted), side: null, split: split,
-          line: attributionWords(split) || "None", notes: counted ? [sentence(sentBackTasks(sent)) + "."] : [],
-          jump: jump};
+  return windowOn({loaded: true, label: SENT_BACK, figure: String(counted), side: null, split: split,
+                   line: attributionWords(split) || "None", notes: counted ? [sentence(sentBackTasks(sent)) + "."] : [],
+                   jump: jump}, ctx);
 }
 
 // ================================================================ delegates
@@ -4044,7 +4330,11 @@ function pipsFor(attempts, failed, sentBack) {
 function delegatePage(route, ctx) {
   var ref = ctx.delegates.byKey[route.key];
   if (!ref) {
-    return ctx.report !== null && ctx.attention !== null ? missingPage("delegate", route.key) : {kind: "reading"};
+    return ctx.whole !== null && ctx.attention !== null ? missingPage("delegate", route.key) : {kind: "reading"};
+  }
+  // Under a window, nothing is counted until the window's own document is held.
+  if (ctx.window !== null && ctx.report === null) {
+    return {kind: "reading"};
   }
   var name = delegateName(ref);
   var track = ctx.report ? list(obj(ctx.report.track_record).by_delegate) : [];
@@ -4070,9 +4360,14 @@ function delegatePage(route, ctx) {
   }
   var page = {kind: "delegate", key: ref.key, model: nn(ref.model), provider: nn(ref.provider),
               harness: nn(ref.harness), lastUsed: lastUsed, recorded: row !== null, tiles: null, kinds: [],
-              tasks: {rows: tasks, empty: tasks.length ? null : "No task it did is in the report."},
+              tasks: {rows: tasks, empty: tasks.length ? null : emptyIn(ctx, "No task it did is in the report.")},
               note: "Counted under the model Routemark was asked to start. A harness that routed the work to " +
                     "another model would still be counted here: Routemark records no other name."};
+  // Its tiles, its kinds and its tasks are the report's: under a window, the window's.
+  windowOn(page, ctx);
+  if (ctx.windowSaid !== null) {
+    page.noRecord = WINDOW_EMPTY;
+  }
   if (row) {
     var d = delegateRow(row, ctx);
     var split = attributionRows(row.failed_by);
@@ -4172,16 +4467,19 @@ function machinePage(ctx) {
   var delegated = obj(report.delegated);
   var facts = [];
   if (isNumber(direct.total)) {
-    facts.push(plural(direct.total, "piece of work", "pieces of work") + " your Controller did itself, not delegated" +
-               (isNumber(direct.ended) ? "; " + direct.ended + " ended" : "") + ".");
+    facts.push(factIn(ctx, plural(direct.total, "piece of work", "pieces of work") +
+                           " your Controller did itself, not delegated" +
+                           (isNumber(direct.ended) ? "; " + direct.ended + " ended" : "") + "."));
   }
   if (isNumber(delegated.abandoned_set_aside) && delegated.abandoned_set_aside > 0) {
-    facts.push(plural(delegated.abandoned_set_aside, "abandoned task is", "abandoned tasks are") +
-               " set aside from the track record: stopped by a person, asked and not continued, or never did work.");
+    facts.push(factIn(ctx, plural(delegated.abandoned_set_aside, "abandoned task is", "abandoned tasks are") +
+                           " set aside from the track record: stopped by a person, asked and not continued, or never did work."));
   }
   var leftOut = obj(report.left_out);
   if (isNumber(leftOut.unreadable_records) && leftOut.unreadable_records > 0) {
-    facts.push(plural(leftOut.unreadable_records, "record", "records") + " could not be read and are left out of the report.");
+    // The machine's own count: no window narrows it.
+    facts.push(wholeIn(ctx, plural(leftOut.unreadable_records, "record", "records") +
+                            " could not be read and are left out of the report."));
   }
   var unreadable = ctx.runs ? list(ctx.runs.unreadable) : [];
   for (var u = 0; u < unreadable.length; u++) {
@@ -4209,11 +4507,12 @@ function machinePage(ctx) {
                                    command: command("clean-up", CLEAN_UP, null,
                                                     "takes back what merged or abandoned attempts left in their working areas")}
                                 : null},
-    reviewers: {loaded: ctx.report !== null, rows: reviewerRows,
-                total: isNumber(reviewers.reviews) ? plural(reviewers.reviews, "review", "reviews") : null,
-                leftOut: isNumber(reviewers.left_out) && reviewers.left_out > 0
-                    ? plural(reviewers.left_out, "review", "reviews") + " left out" : null,
-                empty: ctx.report !== null && !reviewerRows.length ? "No review has been recorded yet." : null},
+    reviewers: windowOn({loaded: ctx.report !== null, rows: reviewerRows,
+                         total: isNumber(reviewers.reviews) ? plural(reviewers.reviews, "review", "reviews") : null,
+                         leftOut: isNumber(reviewers.left_out) && reviewers.left_out > 0
+                             ? plural(reviewers.left_out, "review", "reviews") + " left out" : null,
+                         empty: ctx.report !== null && !reviewerRows.length
+                             ? emptyIn(ctx, "No review has been recorded yet.") : null}, ctx),
     skills: a === null ? null : a.skills && typeof a.skills.said === "string"
         ? {said: a.skills.said, command: command("skills", a.skills.command, whoseOf(a.skills.whose), null)}
         : {said: "The skills copy is this version's: there is nothing to say about it.", command: null},
@@ -4256,8 +4555,10 @@ function terminalSaid(given) {
 // row's count of merged tasks and the cards' counts do not add up, and nothing says why.
 var NO_NAME_RECORDED = "not recorded";
 
+// Which Controllers the records name is read over the whole record, so a Controller keeps its line under any
+// window.
 function recordedControllers(ctx) {
-  var usage = ctx.report ? obj(ctx.report.claude_usage) : {};
+  var usage = ctx.whole ? obj(ctx.whole.claude_usage) : {};
   var groups = [list(usage.tasks), list(usage.direct), ctx.live, ctx.finished];
   var names = [];
   var unnamed = [0, 0, 0, 0];
@@ -4373,14 +4674,18 @@ function controllerLine(ctx, recordedAs, given) {
     }
   }
   var i;
-  for (i = 0; i < merged.length; i++) {
-    consider(merged[i], merged[i].merged_at);
+  // The version it did its last task as is read over the whole record, under any window.
+  var everything = ctx.whole ? obj(ctx.whole.claude_usage) : {};
+  var everyMerged = list(everything.tasks).filter(mine);
+  var everyDirect = list(everything.direct).filter(mine);
+  for (i = 0; i < everyMerged.length; i++) {
+    consider(everyMerged[i], everyMerged[i].merged_at);
   }
-  for (i = 0; i < direct.length; i++) {
-    consider(direct[i], direct[i].ended_at);
+  for (i = 0; i < everyDirect.length; i++) {
+    consider(everyDirect[i], everyDirect[i].ended_at);
   }
   var last = null;
-  if (ctx.report) {
+  if (ctx.whole) {
     var ended = newest === null ? null : newest.versions[newest.versions.length - 1];
     last = newest === null ? "No task of its in the report names a version yet."
          : isNaN(newest.when) ? "Did its last task as " + ended + "; the report gives it no date."
@@ -4409,15 +4714,16 @@ function controllerLine(ctx, recordedAs, given) {
     }
   }
   var own = controllerUsage(ctx, recordedAs, merged);
-  return {key: recordedAs, name: given ? text(given.name) || recordedAs : recordedAs, recordedAs: recordedAs,
-          last: last,
-          terminal: given ? terminalSaid(given) : null, where: given ? text(given.executable) : null,
-          merged: ctx.report ? plural(merged.length, "task merged", "tasks merged") : null,
-          started: started.length ? started.join(MID) : null,
-          startedReading: !ctx.report || !ctx.runs,
-          usage: own.usage, usageNone: own.none, models: models,
-          modelsSaid: models.length ? "It ran on " + joinedWords(models) + "."
-                    : ctx.report ? "No task of its in the report names a model." : null};
+  // What it merged, did directly and ran on, and its own usage, are the report's: under a window, the window's.
+  return windowOn({key: recordedAs, name: given ? text(given.name) || recordedAs : recordedAs, recordedAs: recordedAs,
+                   last: last,
+                   terminal: given ? terminalSaid(given) : null, where: given ? text(given.executable) : null,
+                   merged: ctx.report ? plural(merged.length, "task merged", "tasks merged") : null,
+                   started: started.length ? started.join(MID) : null,
+                   startedReading: !ctx.report || !ctx.runs,
+                   usage: own.usage, usageNone: own.none, models: models,
+                   modelsSaid: models.length ? "It ran on " + joinedWords(models) + "."
+                             : ctx.report ? emptyIn(ctx, "No task of its in the report names a model.") : null}, ctx);
 }
 
 // Every Controller: those the console's answer names, each joined to the records by the name they carry
@@ -4481,7 +4787,7 @@ function controllersEmpty(ctx, found) {
   if (found.answered) {
     return "Routemark found no Controller on this machine.";
   }
-  return ctx.report !== null && ctx.attention !== null && ctx.runs !== null ? "The records name no Controller yet." : null;
+  return ctx.whole !== null && ctx.attention !== null && ctx.runs !== null ? "The records name no Controller yet." : null;
 }
 
 function controllersPage(ctx) {
@@ -4494,14 +4800,14 @@ function controllersPage(ctx) {
     kind: "controllers", asked: machineAsked(ctx), unsaid: machineUnsaid(ctx),
     tiles: {
       controllers: controllersTile(ctx, found, "Controllers on this machine", {card: "controllers", label: "The Controllers"}),
-      merged: !merged.loaded ? {loaded: false, label: "Tasks merged"}
+      merged: windowOn(!merged.loaded ? {loaded: false, label: "Tasks merged"}
             : merged.empty ? {loaded: true, label: "Tasks merged", side: null, notes: [], empty: merged.empty, jump: toRuns}
             : {loaded: true, label: "Tasks merged", figure: String(merged.merged), side: null, line: merged.line,
-               notes: [], jump: toRuns},
-      direct: !ctx.report ? {loaded: false, label: "Pieces of work done directly"}
+               notes: [], jump: toRuns}, ctx),
+      direct: windowOn(!ctx.report ? {loaded: false, label: "Pieces of work done directly"}
             : {loaded: true, label: "Pieces of work done directly", figure: String(total), side: null,
-               line: !total ? "None is recorded." : isNumber(direct.ended) ? direct.ended + " ended" : null,
-               notes: [], jump: toRuns}
+               line: !total ? emptyIn(ctx, "None is recorded.") : isNumber(direct.ended) ? direct.ended + " ended" : null,
+               notes: [], jump: toRuns}, ctx)
     },
     limit: DESKTOP_LIMIT, controllers: found.lines, others: found.others, empty: controllersEmpty(ctx, found)
   };
@@ -5363,7 +5669,7 @@ function view(documents, lastLooked, now, options) {
   return {route: {name: route.name, key: route.key}, nav: has(NAV_OF, route.name) ? NAV_OF[route.name] : null,
           sub: has(SUB_OF, route.name) ? SUB_OF[route.name] : null,
           title: VIEW_TITLES[route.name] || "Overview", waiting: waiting,
-          projects: ctx.report ? ctx.projects.list.length : null, page: page};
+          projects: ctx.whole ? ctx.projects.list.length : null, page: page};
 }
 
 // ================================================================ last looked
@@ -5458,14 +5764,44 @@ function attrs(node, values) {
   return node;
 }
 
+// The window the reader chose, as it follows a view's token in the address: every link to another view carries
+// it, so the window stays as the reader moves between views. Empty for the whole record.
+var addressTail = "";
+
 function link(href, className, children) {
   if (href === null || href === undefined) {
     return el("span", className, children);
   }
   var a = el("a", className, children);
-  a.setAttribute("href", "#" + href);
+  a.setAttribute("href", "#" + href + addressTail);
   a.setAttribute("data-focus", "link:" + href);
   return a;
+}
+
+// The window, beside a figure's heading.
+function windowNode(words) {
+  return words ? el("span", "window-said", words) : null;
+}
+
+// A summary's parts, joined as `summary` joins them, each labelled part with its label at its head; the summary
+// itself where it has no parts.
+function partsNode(parts, summary) {
+  if (!Array.isArray(parts)) {
+    return summary;
+  }
+  var out = [];
+  for (var i = 0; i < parts.length; i++) {
+    if (i) {
+      out.push(MID);
+    }
+    out.push.apply(out, isObject(parts[i]) ? [windowNode(parts[i].window), " ", parts[i].text] : [parts[i]]);
+  }
+  return out;
+}
+
+// A sentence that gives a figure (`factIn`): the window at its head, where there is one.
+function factNode(fact, className) {
+  return isObject(fact) ? el("p", className, [windowNode(fact.window), " ", fact.text]) : el("p", className, fact);
 }
 
 function svg(tag, values, children) {
@@ -5541,16 +5877,18 @@ function unsaidBlock(lines) {
 }
 
 // A panel's head: its title, and on the right a count that says what it counts ("2 running").
-function cardHead(title, count, sub, action) {
+// Under a window, a panel whose figures come from the report says the window beside its title.
+function cardHead(title, count, sub, action, window) {
   return {title: title, count: count === null || count === undefined ? null : String(count), sub: sub || null,
-          action: action || null};
+          action: action || null, window: window || null};
 }
 
 function card(className, head, body) {
   var section = el("section", "card" + (className ? " " + className : ""), null);
   if (head) {
     var h2 = el("h2", null, head.title);
-    section.appendChild(el("div", "card-head", [h2, el("span", "grow"), head.count ? el("span", "card-count num", head.count) : null]));
+    section.appendChild(el("div", "card-head", [h2, windowNode(head.window), el("span", "grow"),
+                                                head.count ? el("span", "card-count num", head.count) : null]));
     if (head.sub) {
       section.appendChild(el("p", "card-sub", head.sub));
     }
@@ -5933,17 +6271,23 @@ function line(words, className) {
   return words ? el("p", className || "tile-line", words) : null;
 }
 
+// A line with a label at its head, where it has one: "Whole record" on a tile whose figure is the window's.
+function lineOver(words, over, className) {
+  return words && over ? el("p", className || "tile-line", [windowNode(over), " ", words]) : line(words, className);
+}
+
 // A tile: its label with a small side figure on top, the number as the hero, a small picture beside it
 // where it has one, and the lines that say what the number is.
-function tile(label, side, className, hero, picture, below) {
+// Under a window, a tile whose figure comes from the report says the window beside its label.
+function tile(label, side, className, hero, picture, below, window) {
   return el("div", "tile" + (className ? " " + className : ""), [
-    el("div", "tile-head", [el("p", "label", label), side ? el("p", "tile-side num", side) : null]),
+    el("div", "tile-head", [el("p", "label", label), windowNode(window), side ? el("p", "tile-side num", side) : null]),
     el("div", "tile-body", [el("div", "tile-hero", hero), picture ? el("div", "tile-picture", picture) : null])
   ].concat(below || []));
 }
 
-function readingTile(label, className) {
-  return tile(label, null, className, [reading()], null, []);
+function readingTile(label, className, window) {
+  return tile(label, null, className, [reading()], null, [], window);
 }
 
 // A line that opens in place to its detail. Each has a key of its own, so the ones the reader opened are
@@ -6002,7 +6346,7 @@ function jumpTarget(node, name) {
 function summaryTile(t, className) {
   var classes = "tile-sm" + (className ? " " + className : "");
   if (!t.loaded) {
-    return readingTile(t.label, classes);
+    return readingTile(t.label, classes, t.window);
   }
   var below = [line(t.line)];
   var notes = t.notes || [];
@@ -6013,7 +6357,7 @@ function summaryTile(t, className) {
   var picture = t.split && t.split.length
       ? splitBar(t.split.map(function (r) { return {count: r.n, tone: r.tone}; }), 8, null) : null;
   return tile(t.label, t.side || null, classes, t.empty ? [line(t.empty)] : [figure(t.figure, t.tone || null)],
-              picture, below);
+              picture, below, t.window);
 }
 
 function summaryTiles(tiles, names, className) {
@@ -6184,7 +6528,7 @@ function liveDot() {
 // always had, then the baseline's own notes, a line each.
 function claudeTileNode(c) {
   if (!c.loaded) {
-    return readingTile(CLAUDE_USAGE, "tile-claude");
+    return readingTile(CLAUDE_USAGE, "tile-claude", c.window);
   }
   var below = [line(c.scope, "tile-small")];
   if (!c.empty) {
@@ -6200,7 +6544,7 @@ function claudeTileNode(c) {
       under.push(line(c.absentWhy[i], "tile-small"));
     }
     under.push(line(c.rebuilt, "tile-small"), line(c.kept, "tile-small"), line(c.approximate, "tile-small"),
-               line(c.reading, "tile-small"));
+               lineOver(c.reading, c.readingOver, "tile-small"));
     for (var j = 0; b && j < b.notes.length; j++) {
       under.push(line(b.notes[j], "tile-small"));
     }
@@ -6210,7 +6554,8 @@ function claudeTileNode(c) {
     below.push(el("div", "tile-baseline", [line(b.line, "tile-line"), line(b.cache, "tile-small"),
                                             line(b.subagents, "tile-small"), line(b.absent, "tile-small")]));
   }
-  return tile(c.label, c.side, "tile-claude", c.empty ? [line(c.empty)] : [figure(c.figure)], null, below);
+  return tile(c.label, c.side, "tile-claude", c.empty ? [lineOver(c.empty, c.emptyOver)] : [figure(c.figure)], null, below,
+              c.window);
 }
 
 function tilesNode(t, hasBar) {
@@ -6227,29 +6572,30 @@ function tilesNode(t, hasBar) {
     : tile("Running now", r.side, "tile-running", [figure(String(r.count), r.count ? "route" : "quiet")],
            r.live ? liveDot() : null, [line(r.where)]));
   var m = t.merged;
-  tiles.appendChild(!m.loaded ? readingTile("Merged", "tile-merged")
-    : m.empty ? tile("Merged", m.side, "tile-merged", [line(m.empty)], null, [])
+  tiles.appendChild(!m.loaded ? readingTile("Merged", "tile-merged", m.window)
+    : m.empty ? tile("Merged", m.side, "tile-merged", [line(m.empty)], null, [], m.window)
     : tile("Merged", m.side, "tile-merged", [figure(String(m.merged))], ringNode(m.share, 44, m.label),
-           [line(m.line), line(m.firsts, "tile-small num")]));
+           [line(m.line), line(m.firsts, "tile-small num")], m.window));
   var a = t.attempts;
-  tiles.appendChild(!a.loaded ? readingTile(a.label, "tile-attempts")
-    : a.empty ? tile(a.label, a.side, "tile-attempts", [line(a.empty)], null, [])
+  tiles.appendChild(!a.loaded ? readingTile(a.label, "tile-attempts", a.window)
+    : a.empty ? tile(a.label, a.side, "tile-attempts", [line(a.empty)], null, [], a.window)
     : tile(a.label, a.side, "tile-attempts", [figure(a.perTask)],
-           a.split.length ? splitBar(a.split, 8, "tile-split") : null, [line(a.line), line(a.splitLine, "tile-small num")]));
+           a.split.length ? splitBar(a.split, 8, "tile-split") : null, [line(a.line), line(a.splitLine, "tile-small num")],
+           a.window));
   var v = t.moved;
-  var moved = !v.loaded ? readingTile(DELEGATES_TOKENS, "tile-moved")
-    : v.empty ? tile(v.label, v.side, "tile-moved", [line(v.empty)], null, [])
+  var moved = !v.loaded ? readingTile(DELEGATES_TOKENS, "tile-moved", v.window)
+    : v.empty ? tile(v.label, v.side, "tile-moved", [line(v.empty)], null, [], v.window)
     : tile(v.label, v.side, "tile-moved", [figure(v.figure)], null,
-           [line(v.exact), line(v.cache, "tile-small")]);
+           [line(v.exact), line(v.cache, "tile-small")], v.window);
   if (v.approximate) {
     moved.setAttribute("title", v.approximate);
   }
   tiles.appendChild(moved);
   var s = t.share;
-  tiles.appendChild(!s.loaded ? readingTile("Routemark or contract", "tile-share")
-    : s.empty ? tile("Routemark or contract", s.side, "tile-share", [line(s.empty)], null, [])
+  tiles.appendChild(!s.loaded ? readingTile("Routemark or contract", "tile-share", s.window)
+    : s.empty ? tile("Routemark or contract", s.side, "tile-share", [line(s.empty)], null, [], s.window)
     : tile("Routemark or contract", s.side, "tile-share", [figure(s.percent, s.over ? "failed" : null)], dialSmall(s),
-           [line(s.line, "tile-small"), line(s.notYet, "tile-small")]));
+           [line(s.line, "tile-small"), line(s.notYet, "tile-small")], s.window));
   return tiles;
 }
 
@@ -6299,7 +6645,7 @@ function daysPanel(days) {
   return card("panel panel-days", cardHead("Tasks by the day they finished", days.loaded ? days.count : null,
                                            days.range ? days.range + (days.truncated ? ", the last " + days.days.length + " days" : "") +
                                                         (days.note ? ". " + days.note : "") : null,
-                                           null), body);
+                                           null, days.window), body);
 }
 
 function whosePanel(w) {
@@ -6324,7 +6670,7 @@ function whosePanel(w) {
                        [el("div", "tile-notes-body", [line(w.overridesNote, "tile-small")])]));
   }
   var node = card("panel panel-whose", cardHead("Failed or sent back", w.loaded && !w.empty ? w.count : null,
-                                                "As your Controller attributed them", null), body);
+                                                "As your Controller attributed them", null, w.window), body);
   if (w.definition) {
     node.setAttribute("title", w.definition);
   }
@@ -6394,7 +6740,7 @@ function delegatesCard(model, full) {
                                          model.loaded ? model.count : null,
                                          model.narrowing ? "Track record on this machine. Pick a row to narrow the figures above to it."
                                                          : "Track record on this machine",
-                                         full ? null : {href: "delegates", label: "All delegates"}), body);
+                                         full ? null : {href: "delegates", label: "All delegates"}, model.window), body);
 }
 
 function projectsCard(model, full) {
@@ -6427,11 +6773,12 @@ function projectsCard(model, full) {
     }
     var columns = [{label: "Project", lead: true}, {label: "Tasks"}, {label: "Delegate spent", cls: "right"}, {label: "Disk", cls: "right muted"}];
     if (full) {
-      columns.push({label: "Failed attempts", cls: "right"});
+      columns.push({label: model.failedLabel || "Failed attempts", cls: "right"});
     }
     body = [table(full ? "t-projects t-projects-full" : "t-projects", columns, rows)];
   }
-  return card("card-projects", cardHead("Projects", model.count || null, model.sub, full ? null : {href: "projects", label: "All projects"}), body);
+  return card("card-projects", cardHead("Projects", model.count || null, model.sub,
+                                        full ? null : {href: "projects", label: "All projects"}, model.window), body);
 }
 
 // ---------------------------------------------------------------- waiting on you
@@ -6560,7 +6907,7 @@ function drawRuns(page) {
     body.push(el("p", "card-foot", "And " + finished.more + " more, older, that the console does not list."));
   }
   if (page.direct) {
-    body.push(el("p", "card-foot", page.direct));
+    body.push(factNode(page.direct, "card-foot"));
   }
   out.push(jumpTarget(card("card-finished", cardHead("Finished", finished.loaded ? finished.rows.length + " finished" : null,
                                                      "Newest first, as the records give them", null), body), "finished"));
@@ -6816,20 +7163,23 @@ function dotsLegend() {
   ]);
 }
 
-function smallTile(label, fig, lineWords, picture, tone) {
-  return tile(label, null, "tile-sm", [figure(fig, tone || null)], picture || null, [line(lineWords)]);
+function smallTile(label, fig, lineWords, picture, tone, window) {
+  return tile(label, null, "tile-sm", [figure(fig, tone || null)], picture || null, [line(lineWords)], window);
 }
 
 function drawProject(page) {
   var head = pageHead([{label: "Projects", href: "projects"}, {label: page.name, href: null}],
-                      {words: page.name}, [el("span", "mono page-path", page.path), el("span", "page-lede", page.span)]);
+                      {words: page.name}, [el("span", "mono page-path", page.path),
+                                           el("span", "page-lede", page.spanWindow
+                                                  ? [windowNode(page.spanWindow), " ", page.span] : page.span)]);
   var t = page.tiles;
   var tiles = el("section", "tiles tiles-5", [
-    smallTile("Tasks", t.tasks.figure, t.tasks.line),
-    smallTile("Attempts", t.attempts.figure, t.attempts.line),
+    smallTile("Tasks", t.tasks.figure, t.tasks.line, null, null, t.tasks.window),
+    smallTile("Attempts", t.attempts.figure, t.attempts.line, null, null, t.attempts.window),
     smallTile("Failed attempts", t.failed.figure, t.failed.line,
-              t.failed.split.length ? splitBar(t.failed.split.map(function (r) { return {count: r.n, tone: r.tone}; }), 8, null) : null),
-    smallTile("The delegates spent", t.moved.figure, t.moved.line),
+              t.failed.split.length ? splitBar(t.failed.split.map(function (r) { return {count: r.n, tone: r.tone}; }), 8, null) : null,
+              null, t.failed.window),
+    smallTile("The delegates spent", t.moved.figure, t.moved.line, null, null, t.moved.window),
     tile("Disk", null, "tile-sm", [figure(t.disk.figure)], null, [line(t.disk.line), line(t.disk.note, "tile-small")])
   ]);
   var out = [head, tiles];
@@ -6847,7 +7197,8 @@ function drawProject(page) {
     }
     out.push(card("card-running", cardHead("Running now", page.running.length + " running", null, null), runs));
   }
-  out.push(card("card-tasks", cardHead("Tasks", plural(page.tasks.rows.length, "task", "tasks"), "Newest first, as the report gives them", null),
+  out.push(card("card-tasks", cardHead("Tasks", plural(page.tasks.rows.length, "task", "tasks"), "Newest first, as the report gives them", null,
+                                       page.tasks.window),
                 page.tasks.rows.length ? [tasksTable(page.tasks.rows, false), dotsLegend()] : [emptyLine(page.tasks.empty)]));
   var failed = [];
   for (var f = 0; f < page.failures.rows.length; f++) {
@@ -6861,7 +7212,8 @@ function drawProject(page) {
   }
   out.push(card("card-failures", cardHead("Failed attempts, in your Controller's words",
                                           page.failures.rows.length ? plural(page.failures.rows.length + page.failures.more, "failed attempt", "failed attempts") : null,
-                                          "Routemark states what happened; the Controller says why", null),
+                                          "Routemark states what happened; the Controller says why", null,
+                                          page.failures.window),
                 failed.length ? failed : [emptyLine(page.failures.empty)]));
   return out;
 }
@@ -6970,7 +7322,8 @@ function drawDelegates(page) {
   for (i = 0; i < page.harnesses.length; i++) {
     var harness = page.harnesses[i];
     cards.appendChild(card("card-harness", cardHead(harness.name, harness.version ? "version " + harness.version : null,
-                                                    harness.summary, null), harnessBody("delegates", harness)));
+                                                    partsNode(harness.summaryParts, harness.summary), null, harness.window),
+                           harnessBody("delegates", harness)));
   }
   for (i = 0; i < page.gone.length; i++) {
     cards.appendChild(card("card-harness card-gone", cardHead(page.gone[i].name, null, page.gone[i].summary, null),
@@ -6996,20 +7349,25 @@ function drawDelegate(page) {
                       [el("span", "page-lede", "from " + page.provider + ", through " + page.harness),
                        page.lastUsed ? el("span", "page-lede muted", page.lastUsed) : null]);
   var out = [head];
+  var w = page.window;
   if (page.tiles) {
     var t = page.tiles;
     out.push(el("section", "tiles tiles-6", [
-      smallTile("Tasks", t.tasks.figure, t.tasks.line),
-      smallTile("Merged", t.merged.figure, t.merged.line, null, "merged"),
-      smallTile(ATTEMPTS_PER_FINISHED_TASK, t.attempts.figure, t.attempts.line),
+      smallTile("Tasks", t.tasks.figure, t.tasks.line, null, null, w),
+      smallTile("Merged", t.merged.figure, t.merged.line, null, "merged", w),
+      smallTile(ATTEMPTS_PER_FINISHED_TASK, t.attempts.figure, t.attempts.line, null, null, w),
       smallTile("Failed attempts", t.failed.figure, t.failed.line,
-                t.failed.split.length ? splitBar(t.failed.split.map(function (r) { return {count: r.n, tone: r.tone}; }), 8, null) : null),
+                t.failed.split.length ? splitBar(t.failed.split.map(function (r) { return {count: r.n, tone: r.tone}; }), 8, null) : null,
+                null, w),
       smallTile(SENT_BACK, t.sentBack.figure, t.sentBack.line,
-                t.sentBack.split.length ? splitBar(t.sentBack.split.map(function (r) { return {count: r.n, tone: r.tone}; }), 8, null) : null),
-      smallTile("This delegate spent", t.moved.figure, t.moved.line)
+                t.sentBack.split.length ? splitBar(t.sentBack.split.map(function (r) { return {count: r.n, tone: r.tone}; }), 8, null) : null,
+                null, w),
+      smallTile("This delegate spent", t.moved.figure, t.moved.line, null, null, w)
     ]));
   } else {
-    out.push(el("section", "card", [emptyLine("The report has no track record for it: it has been used, and no task it did is counted.")]));
+    out.push(el("section", "card", [windowNode(w),
+                                    emptyLine(page.noRecord ||
+                                              "The report has no track record for it: it has been used, and no task it did is counted.")]));
   }
   if (page.kinds.length) {
     var rows = [];
@@ -7028,7 +7386,7 @@ function drawDelegate(page) {
         String(k.tasks), pips, String(k.failed), String(k.sentBack), k.whose, el("span", "strong", k.moved)
       ]});
     }
-    out.push(card("card-kinds", cardHead("By kind of task", plural(page.kinds.length, "kind", "kinds"), "Named by your Controller when it delegated", null), [
+    out.push(card("card-kinds", cardHead("By kind of task", plural(page.kinds.length, "kind", "kinds"), "Named by your Controller when it delegated", null, w), [
       table("t-kinds", [{label: "Kind", lead: true}, {label: "Tasks", cls: "right"}, {label: "Attempts"}, {label: "Failed", cls: "right"},
                         {label: "Sent back", cls: "right"}, {label: "Whose"}, {label: "Delegate spent", cls: "right"}], rows),
       el("div", "legend legend-foot", [el("span", "legend-item", [el("span", "pip tone-dot-failed"), "A failed attempt"]),
@@ -7037,7 +7395,7 @@ function drawDelegate(page) {
       el("p", "card-foot", page.note)
     ]));
   }
-  out.push(card("card-tasks", cardHead("Its tasks", plural(page.tasks.rows.length, "task", "tasks"), "Newest first, as the report gives them", null),
+  out.push(card("card-tasks", cardHead("Its tasks", plural(page.tasks.rows.length, "task", "tasks"), "Newest first, as the report gives them", null, w),
                 page.tasks.rows.length ? [tasksTable(page.tasks.rows, true), dotsLegend()] : [emptyLine(page.tasks.empty)]));
   return out;
 }
@@ -7092,7 +7450,7 @@ function drawControllers(page) {
   var cards = jumpTarget(el("div", "harness-cards", null), "controllers");
   for (var i = 0; i < page.controllers.length; i++) {
     var c = page.controllers[i];
-    cards.appendChild(card("card-controller", cardHead(c.name, c.merged, "On the records as " + c.recordedAs, null),
+    cards.appendChild(card("card-controller", cardHead(c.name, c.merged, "On the records as " + c.recordedAs, null, c.window),
                            controllerBody(c, true)));
   }
   if (page.empty) {
@@ -7126,8 +7484,9 @@ function drawMachine(page) {
     harnessLines.push(foldNode("machine/harness/" + h.key, "fold-line fold-top", [
       el("span", "fold-title strong", h.name),
       h.version ? el("span", "fold-version num", "version " + h.version) : null,
+      windowNode(h.window),
       el("span", "grow"),
-      el("span", "fold-counts num", h.summary)
+      el("span", "fold-counts num", partsNode(h.summaryParts, h.summary))
     ], [el("div", "fold-body", harnessBody("machine", h))]));
   }
   if (!harnessLines.length) {
@@ -7142,6 +7501,7 @@ function drawMachine(page) {
     var c = cs.lines[i];
     controllerLines.push(foldNode("machine/controller/" + c.key, "fold-line fold-top", [
       el("span", "fold-title strong", c.name),
+      windowNode(c.window),
       el("span", "grow"),
       c.merged ? el("span", "fold-counts num", c.merged) : null,
       el("span", "fold-sub", c.last || READING),
@@ -7179,7 +7539,8 @@ function drawMachine(page) {
     reviewerRows.push({href: null, cells: [el("span", "mono strong", rv.model), rv.harness, String(rv.reviews), String(rv.rejected), String(rv.adversarial)]});
   }
   var reviewersCard = card("card-reviewers", cardHead("Reviewers", reviewers.loaded ? plural(reviewers.rows.length, "reviewer", "reviewers") : null,
-                                                      [reviewers.total, reviewers.leftOut].filter(Boolean).join(SEP) || null, null),
+                                                      [reviewers.total, reviewers.leftOut].filter(Boolean).join(SEP) || null, null,
+                                                      reviewers.window),
     !reviewers.loaded ? [reading()] : reviewerRows.length ? [table("t-reviewers", [{label: "Model", lead: true}, {label: "Harness"}, {label: "Reviews", cls: "right"},
                                                                                   {label: "Said fail", cls: "right"}, {label: "Adversarial", cls: "right"}], reviewerRows)]
                                                            : [emptyLine(reviewers.empty)]);
@@ -7193,7 +7554,7 @@ function drawMachine(page) {
     }
   }
   for (var f = 0; f < page.facts.length; f++) {
-    about.push(el("p", "about-line", page.facts[f]));
+    about.push(factNode(page.facts[f], "about-line"));
   }
   if (!page.unsaid.length && skills) {
     about.push(el("p", "about-line muted", "Everything the console reads could be read."));
@@ -7537,7 +7898,7 @@ function draw(model) {
   if (!host) {
     return;
   }
-  var routeKey = model.route.name + ":" + nn(model.route.key);
+  var routeKey = model.route.name + ":" + nn(model.route.key) + addressTail;
   var shows = JSON.stringify(model.page);
   if (drawnFrom.page === shows && drawnFrom.route === routeKey) {
     return;
@@ -7588,7 +7949,15 @@ if (typeof document !== "undefined") {
     var failed = {runs: false, attention: false, report: false, disk: false};
     var loadedAt = null;
     var attentionAt = null;
-    var route = parseRoute(location.hash);
+    var address = parseAddress(location.hash);
+    var route = address.route;
+    // The window's own document (`/api/report?from=DAY&to=DAY`), asked only while a window is chosen: the
+    // document, `false` when the console did not give it for these days, null while it is being asked for.
+    // `heldFor` is the window it was read for. It never touches `failed`: the whole record's poll decides that.
+    documents.windowed = null;
+    var heldFor = null;
+    // What the control holds that the address does not: the days inputs opened, a first day after the last.
+    var windowUi = {days: false, backwards: false};
 
     var mark = document.getElementById("mark");
     if (mark) {
@@ -7706,8 +8075,120 @@ if (typeof document !== "undefined") {
       }
     }
 
+    function chosenDays() {
+      return daysOf(address.choice, new Date());
+    }
+
+    // The links to the views carry the window, in the header and the strip as in the page.
+    function carryWindow() {
+      var tail = windowTail(address.choice);
+      var named = [["data-view", document.querySelectorAll("[data-view]")],
+                   ["data-sub", document.querySelectorAll("[data-sub]")]];
+      for (var k = 0; k < named.length; k++) {
+        for (var j = 0; j < named[k][1].length; j++) {
+          named[k][1][j].setAttribute("href", "#" + named[k][1][j].getAttribute(named[k][0]) + tail);
+        }
+      }
+      var brands = document.querySelectorAll("a.brand");
+      for (var b = 0; b < brands.length; b++) {
+        brands[b].setAttribute("href", "#overview" + tail);
+      }
+    }
+
     function redraw() {
-      draw(view(documents, lastLooked, now(), {route: route}));
+      var days = chosenDays();
+      addressTail = windowTail(address.choice);
+      carryWindow();
+      drawWindowBar(days);
+      draw(view(documents, lastLooked, now(), {route: route, window: days}));
+    }
+
+    // The control: what the figures are over. Built once, from the page's own elements; what it says is
+    // drawn from `windowBar` at every redraw.
+    var bar = document.getElementById("window");
+    var picker = null;
+    var firstInput = null;
+    var lastInput = null;
+    var daysBox = null;
+    var barLines = null;
+    function dayInput(id, words) {
+      var input = document.createElement("input");
+      input.setAttribute("type", "date");
+      input.setAttribute("id", id);
+      var label = el("label", "window-day", [el("span", "label", words)]);
+      label.setAttribute("for", id);
+      label.appendChild(input);
+      return {label: label, input: input};
+    }
+    function chosen() {
+      var from = firstInput.value ? String(firstInput.value) : null;
+      var to = lastInput.value ? String(lastInput.value) : null;
+      if ((from !== null && !isDay(from)) || (to !== null && !isDay(to)) || (from === null && to === null)) {
+        return;
+      }
+      if (from !== null && to !== null && from > to) {
+        windowUi.backwards = true;
+        drawWindowBar(chosenDays());
+        return;
+      }
+      windowUi.backwards = false;
+      var hash = addressFor(address.routeToken, {from: from, to: to});
+      if (hash === "#" + String(location.hash).replace(/^#/, "")) {
+        drawWindowBar(chosenDays());
+        return;
+      }
+      location.hash = hash;
+    }
+    if (bar) {
+      picker = document.createElement("select");
+      picker.setAttribute("id", "window-choice");
+      for (var o = 0; o < WINDOW_OPTIONS.length; o++) {
+        var option = el("option", null, WINDOW_OPTIONS[o].label);
+        option.setAttribute("value", WINDOW_OPTIONS[o].value);
+        picker.appendChild(option);
+      }
+      var pickerLabel = el("label", "window-pick", [el("span", "label", WINDOW_LABEL)]);
+      pickerLabel.setAttribute("for", "window-choice");
+      pickerLabel.appendChild(picker);
+      var first = dayInput("window-from", FIRST_DAY);
+      var last = dayInput("window-to", LAST_DAY);
+      firstInput = first.input;
+      lastInput = last.input;
+      daysBox = el("span", "window-days", [first.label, last.label]);
+      barLines = el("div", "window-lines", null);
+      bar.replaceChildren(el("div", "window-controls", [pickerLabel, daysBox]), barLines);
+      picker.addEventListener("change", function () {
+        var value = String(picker.value);
+        windowUi.backwards = false;
+        if (value === "days") {
+          windowUi.days = true;
+          drawWindowBar(chosenDays());
+          firstInput.focus();
+          return;
+        }
+        windowUi.days = false;
+        location.hash = addressFor(address.routeToken, PRESETS.indexOf(value) >= 0 ? {preset: value} : null);
+      });
+      firstInput.addEventListener("change", chosen);
+      lastInput.addEventListener("change", chosen);
+    }
+    function drawWindowBar(days) {
+      if (!bar || !picker) {
+        return;
+      }
+      var said = windowBar(address, documents.windowed, days, windowUi);
+      picker.value = said.value;
+      daysBox.hidden = !said.showDays;
+      if (said.from !== null || said.to !== null) {
+        firstInput.value = said.from || "";
+        lastInput.value = said.to || "";
+      }
+      var lines = [];
+      for (var n = 0; n < said.lines.length; n++) {
+        lines.push(el("p", "window-line", said.lines[n]));
+      }
+      barLines.replaceChildren.apply(barLines, lines);
+      barLines.hidden = !lines.length;
     }
 
     // A run's own document: kept as it came, null for the console's plain 404 (no such run), false for
@@ -7902,6 +8383,43 @@ if (typeof document !== "undefined") {
       });
     }
 
+    // The window's own document, asked as the four are: one ask at a time, let go a minute on. Only the answer
+    // to the current ask is taken, and only when it was read for exactly the days asked: an answer for an older
+    // window, or one that says another window or none, is never shown under this one's name. A failed ask leaves
+    // a document already held for these days; with none held, the control says the figures could not be read.
+    var askingWindowed = null;
+    function loadWindowed() {
+      var days = chosenDays();
+      if (days === null) {
+        return;
+      }
+      var key = windowTail({from: days.from, to: days.to});
+      if (askingWindowed && askingWindowed.key === key && Date.now() - askingWindowed.at <= COUNT_EVERY_MS) {
+        return;
+      }
+      var ask = {at: Date.now(), key: key};
+      askingWindowed = ask;
+      var query = [days.from ? "from=" + days.from : null, days.to ? "to=" + days.to : null].filter(Boolean).join("&");
+      function answered(doc) {
+        if (askingWindowed !== ask) {
+          return;
+        }
+        askingWindowed = null;
+        if (windowMatches(doc, days)) {
+          documents.windowed = doc;
+          heldFor = key;
+        } else if (heldFor !== key) {
+          documents.windowed = false;
+        }
+        redraw();
+      }
+      fetch("/api/report?" + query, {cache: "no-store", credentials: "same-origin"}).then(function (response) {
+        return response.ok ? response.json() : false;
+      }).then(answered).catch(function () {
+        answered(false);
+      });
+    }
+
     function loadWatching() {
       load("runs");
       load("attention");
@@ -7910,6 +8428,7 @@ if (typeof document !== "undefined") {
     function loadCounts() {
       load("report");
       load("disk");
+      loadWindowed();
       if (route.name === "run" && route.key && has(documents.run, route.key) && documents.run[route.key] !== undefined) {
         loadRun(route.key, true);
       }
@@ -7921,7 +8440,22 @@ if (typeof document !== "undefined") {
     }
 
     window.addEventListener("hashchange", function () {
-      route = parseRoute(location.hash);
+      var was = address;
+      address = parseAddress(location.hash);
+      route = address.route;
+      if (windowTail(address.choice) !== windowTail(was.choice)) {
+        // Another window: nothing held is its figures until its own document comes.
+        documents.windowed = null;
+        heldFor = null;
+        windowUi.backwards = false;
+        windowUi.days = isObject(address.choice) && !has(address.choice, "preset");
+        loadWindowed();
+        if (address.routeToken === was.routeToken) {
+          // The window alone changed: the same view, redrawn where the reader is, and nothing else asked.
+          redraw();
+          return;
+        }
+      }
       if (route.name === "run" && route.key) {
         loadRun(route.key);
       }
@@ -7939,6 +8473,7 @@ if (typeof document !== "undefined") {
     if (route.name === "run" && route.key) {
       loadRun(route.key);
     }
+    windowUi.days = isObject(address.choice) && !has(address.choice, "preset");
     redraw();
     loadWatching();
     loadCounts();
@@ -7953,6 +8488,7 @@ if (typeof document !== "undefined") {
 
 if (typeof module !== "undefined") {
   module.exports = {
+    daysOf: daysOf, parseAddress: parseAddress, addressFor: addressFor, windowBar: windowBar, windowWords: windowWords,
     view: view, draw: draw, parseRoute: parseRoute, readLastLooked: readLastLooked,
     lastLookedCookie: lastLookedCookie, readTheme: readTheme, themeCookie: themeCookie, nextTheme: nextTheme,
     howLong: howLong, ENDED_LINE: ENDED_LINE, ENDED_COMMAND: ENDED_COMMAND, NOTHING_WAITING: NOTHING_WAITING,

@@ -4,6 +4,23 @@ What changed in each version of Routemark, newest first, in the words of someone
 using it. Dates are the day the version reached PyPI (UTC). Every version before
 `0.1.0` was a pre-release of it: an alpha (`a`) or a beta (`b`).
 
+## 0.1.3 (2026-12-09)
+
+- **`routemark report` and the console can count the tasks of chosen days.** `routemark report --from
+  2026-11-01 --to 2026-11-30` counts only the tasks that closed in those days, each placed whole, with every
+  attempt it had, by the day it closed on this machine's own clock; either day can be left out. The console
+  offers this month, this quarter, the year to date, the last 30, 60 or 90 days, or days you choose, says the
+  days beside every figure, and keeps the choice in the page's address. With no days given, both show the
+  whole record, as before. `routemark discover` and what a machine sends to an organisation are unchanged.
+- **Your Controller now tells you whether a task is worth delegating before it writes the task, on a measured
+  line.** The skill's old rule compared the Controller's estimate with its own cost of delegating, and sent out
+  small tasks that cost more delegated. It now says what eight paired tasks measured in December 2026: above
+  about 200,000 tokens, delegate; under about 125,000, the Controller's own subagent; between, a toss-up on
+  tokens, and it asks you. Figures vary with your project, your technology and the kind of task, and your word
+  still decides either way. Run `routemark skills install` after upgrading to get the new words.
+- **The effort level is asked with the model.** `--effort` has been on `delegate` and `try` since the Pi round;
+  the skill a Controller reads each session now names it.
+
 ## 0.1.2 (2026-12-04)
 
 Two things Routemark now catches, and pages put right after two installs on a machine with nothing on it.

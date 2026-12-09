@@ -14,8 +14,15 @@ counted, and every path is the state home plus that validated id, never a path
 taken out of a record, and never through a link: a record directory that is one,
 or whose `run.json` is one, is skipped and counted with the unreadable (a
 delegate on an open project can put one there). It adds no new kind of record,
-no file, no status field, no setting, no cap, and no `errors.Refusal` or
-`Problem` site at all.
+no file, no status field, no setting, no cap, and no `errors.Refusal` site.
+Its one `Problem` is a window's day that is not a day (`window_of`, MEAS-10),
+asked before anything is read.
+
+**A window changes only what is shown** (MEAS-10). With a first day, a last
+day or both, every section rests only on the tasks that closed in it, each
+placed whole by the machine's own local day it closed (`_closing_day`), and
+the structure gains one key, `window`; with neither it is the whole record,
+as before, and has no such key. `discover` and the summary ask for none.
 
 **Nothing here carries a credential out.** A report is built from records, and
 a record is a nest of text somebody else chose -- a provider's name, a task's
@@ -102,10 +109,11 @@ rather than saying a figure a second way.
 
 from __future__ import annotations
 
-from datetime import datetime
+import re
+from datetime import date, datetime
 from pathlib import Path
 
-from . import credentials, diagnose, judge, measure, progress, state
+from . import closed, credentials, diagnose, judge, measure, progress, state
 from .errors import Problem
 
 # Reasons a merged task is left out of the tokens-moved total, in words fit to print.
@@ -1023,7 +1031,87 @@ def _ratio_said(attempts: int, merged: int) -> str | None:
     return f"{hundredths // 100}.{hundredths % 100:02d}"
 
 
-def report(project_root=None) -> dict:
+# --- a window on the record (MEAS-10) ------------------------------------------------------------------
+
+# A day as `--from` and `--to` take it, and `/api/report` reads it: four digits, two and two.
+_A_DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+# The command a mistyped day is answered with, filled in with a correct example.
+WINDOW_EXAMPLE = "routemark report --from 2026-11-01 --to 2026-11-30"
+# What `_closing_day` says of a task that has no day to be placed by.
+_OPEN, _UNDATED = "open", "no_closing_time"
+
+
+def _a_day(text) -> date | None:
+    """The calendar day `text` names when it is written `YYYY-MM-DD` and is a real day, else None."""
+    if not isinstance(text, str) or not (text.isascii() and _A_DAY.fullmatch(text)):
+        return None
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        return None
+
+
+def window_of(first=None, last=None) -> tuple[date | None, date | None]:
+    """The window `--from` and `--to` name, as two days Routemark made from what it parsed, or a Problem.
+
+    Asked before anything is read: a day that is not a day, or a first day after the last, reads nothing.
+    The sentence never repeats what was typed (it can be anything, a key pasted into the wrong flag too).
+    """
+    days = (None if first is None else _a_day(first), None if last is None else _a_day(last))
+    unread = (first is not None and days[0] is None) or (last is not None and days[1] is None)
+    if unread or (days[0] is not None and days[1] is not None and days[0] > days[1]):
+        raise Problem(
+            "A day given to --from or --to is not written YYYY-MM-DD, or is not a real day." if unread else
+            "The day given to --from is after the day given to --to, so no day is between them.",
+            f"Write each day as year, month and day, YYYY-MM-DD, for example: {WINDOW_EXAMPLE}")
+    return days
+
+
+def window_said(window: dict) -> str:
+    """The window, in the words every line that gives a figure over it carries: said in this one place."""
+    first, last = window.get("from"), window.get("to")
+    if first is not None and last is not None:
+        return f"(closed {first} to {last})"
+    if first is not None:
+        return f"(closed on or after {first})"
+    return f"(closed on or before {last})"
+
+
+def _closing_day(account: dict):
+    """The machine's own local day a task's tip, or a direct run, closed on, `_OPEN` for one still open, or
+    `_UNDATED` for one closed whose record holds no readable closing time. When it closed is read in the
+    one place it is decided, `closed._status_of`, and turned into the zone the machine is in now."""
+    status = closed._status_of(account)
+    if status is None:
+        return _OPEN
+    if not isinstance(status[1], str):
+        return _UNDATED
+    try:
+        return datetime.fromisoformat(status[1].replace("Z", "+00:00")).astimezone().date()
+    except (ValueError, OverflowError):  # a time at the calendar's edge has no day in this machine's zone
+        return _UNDATED
+
+
+def _in_the_window(day, first: date | None, last: date | None) -> bool:
+    return isinstance(day, date) and (first is None or day >= first) and (last is None or day <= last)
+
+
+def _for_the_window(usage: dict, tips: set, direct: set) -> dict:
+    """MEAS-7's figure over a window: the machine's reading, worked out once over every readable record,
+    narrowed the way `_for_the_project` narrows it: `tasks` to the merged tasks whose tip is in `tips`, the
+    `headline` worked out from them, and `direct` with its `baseline` to the direct runs in `direct`.
+    `sessions`, `reading` and `notes` stay the machine's reading's. The keys are `claude_usage`'s."""
+    def tip_of(task: dict):
+        runs = task.get("runs")
+        return runs[-1] if isinstance(runs, list) and runs and isinstance(runs[-1], str) else task.get("run")
+
+    tasks = [task for task in usage.get("tasks") or [] if isinstance(task, dict) and tip_of(task) in tips]
+    rows = [row for row in usage.get("direct") or [] if isinstance(row, dict) and row.get("run") in direct]
+    return {**usage, "tasks": tasks, "headline": measure.headline_of(tasks), "direct": rows,
+            "baseline": measure.baseline_of(rows)}
+
+
+def report(project_root=None, first=None, last=None) -> dict:
     """Everything recorded on runs, said as facts: the Controller's own usage, the delegates', and
     whose the failures and the work sent back were.
 
@@ -1047,6 +1135,24 @@ def report(project_root=None) -> dict:
     direct_records = {rid: account for rid, account in records.items() if "direct" in account}
 
     chains = _chains(delegation)
+    windowed = first is not None or last is not None
+    if windowed:
+        # MEAS-10: every section below rests only on the tasks that closed in the window, each placed whole
+        # by the day it closed, with every attempt it had; direct work by the day it ended. A task still
+        # open, or closed with no readable closing time, is in no window and is counted beside it.
+        days = {chain["tip"]: _closing_day(chain["account"]) for chain in chains}
+        ended = {rid: _closing_day(account) for rid, account in direct_records.items()}
+        placed = [*days.values(), *ended.values()]
+        window = {"from": first.isoformat() if first is not None else None,
+                  "to": last.isoformat() if last is not None else None,
+                  "open": sum(1 for day in placed if day == _OPEN),
+                  "no_closing_time": sum(1 for day in placed if day == _UNDATED)}
+        chains = [chain for chain in chains if _in_the_window(days[chain["tip"]], first, last)]
+        attempts = {run_id for chain in chains for run_id in chain["chain"]}
+        delegation = {rid: account for rid, account in delegation.items() if rid in attempts}
+        direct_records = {rid: account for rid, account in direct_records.items()
+                          if _in_the_window(ended[rid], first, last)}
+        records = {**delegation, **direct_records}
     merged_totals = _totals_of(chains, "merged")
     abandoned_totals = _totals_of(chains, "abandoned")
     tasks = _tasks(chains, machine_wide=project_key is None)
@@ -1069,7 +1175,15 @@ def report(project_root=None) -> dict:
     finished_attempts = len({run_id for chain in chains if chain["status"] in ("merged", "abandoned")
                              for run_id in chain["chain"]})
 
-    return credentials.redact_all({
+    usage = _for_the_project(measure.claude_usage(everything), project_key)
+    if windowed:
+        # The baseline is this machine's direct runs, in a project's report too (`_for_the_project`): here,
+        # the machine's that ended in the window.
+        usage = _for_the_window(usage, {chain["tip"] for chain in chains}, {
+            rid for rid, account in everything.items()
+            if "direct" in account and _in_the_window(_closing_day(account), first, last)})
+
+    told = {
         "project": project_key,
         "delegated": {
             "chains_total": len(chains),
@@ -1120,11 +1234,16 @@ def report(project_root=None) -> dict:
         # readable record on the machine, so a turn shared with another project's task is divided with
         # it, then narrowed to this project's tasks for a project's report; the baseline stays this
         # machine's (`_for_the_project`).
-        "claude_usage": _for_the_project(measure.claude_usage(everything), project_key),
+        "claude_usage": usage,
         # Said wherever the delegate's figure is, and nowhere it is not.
         "approximate": (measure.MOVED_IS_APPROXIMATE
                         if merged_totals["tokens_moved_to_delegate"] is not None else None),
-    })
+    }
+    if windowed:
+        # MEAS-10: the window it was read for, as the two days Routemark made, and the two counts beside it.
+        # Only under a window: with none the report is the whole record, as before, with no such key.
+        told["window"] = window
+    return credentials.redact_all(told)
 
 
 # --- what the user is shown (MEAS-6) ------------------------------------------
@@ -1394,7 +1513,8 @@ def _split_by_controller(headline: dict) -> str:
     return "By Controller: " + "; ".join(parts) + "."
 
 
-def _said_claude_usage(usage: dict, merged_count: int, direct_ended: int) -> list[str]:
+def _said_claude_usage(usage: dict, merged_count: int, direct_ended: int, machines: set | None = None,
+                       days: bool = False) -> list[str]:
     """MEAS-7's headline: the Controller's own usage per merged task, then only the measured baseline beside it.
 
     Named by the Controller it was read from, as `claude_usage` gives it in
@@ -1413,7 +1533,11 @@ def _said_claude_usage(usage: dict, merged_count: int, direct_ended: int) -> lis
     the report counts a merged task or an ended direct run, the reading itself
     failed: both figures are said to be absent, with the reading's own notes,
     and never "no task has merged" or "no direct work has been measured".
+
+    `machines`, where given, is told where each line that states the machine's own reading stands among the
+    lines returned (`sessions`, `reading` and `notes`, which no window narrows: MEAS-10).
     """
+    machines = set() if machines is None else machines
     headline, baseline = usage.get("headline") or {}, usage.get("baseline") or {}
     merged = [task for task in usage.get("tasks") or [] if isinstance(task, dict)]
     counted = [task for task in merged if task.get("fresh") is not None]
@@ -1424,7 +1548,9 @@ def _said_claude_usage(usage: dict, merged_count: int, direct_ended: int) -> lis
             and (merged_count > 0 or direct_ended > 0)):
         lines.append(f"{named}: no figure." if merged_count > 0 else
                      f"{named}: no task has merged, so there is no figure.")
-        lines += [f"  {note}" for note in usage.get("notes") or []]
+        notes = [f"  {note}" for note in usage.get("notes") or []]
+        machines.update(range(len(lines), len(lines) + len(notes)))
+        lines += notes
         lines.append("Beside it, the Controller's own direct work on this machine: no figure.")
         return lines
     if not merged:
@@ -1500,8 +1626,11 @@ def _said_claude_usage(usage: dict, merged_count: int, direct_ended: int) -> lis
                          + measure.CODEX_EACH)
 
     if baseline.get("fresh_per_task") is None:
-        lines.append("No direct work has been measured on this machine, so there is nothing measured to set "
-                     "beside it.")
+        # Under a window the baseline is the direct work that ENDED in its days: none there is not none
+        # measured on the machine (his yes to the words sheet, 2026-12-08).
+        lines.append("No direct work ended in these days, so there is nothing measured to set beside it." if days
+                     else "No direct work has been measured on this machine, so there is nothing measured to set "
+                          "beside it.")
     elif baseline.get("loop_per_task") is not None:
         # The same figure over direct work (MEAS-7): the Controller's working turns placed by the same rule
         # table, where every counted run has that reading.
@@ -1539,6 +1668,7 @@ def _said_claude_usage(usage: dict, merged_count: int, direct_ended: int) -> lis
                for entry in usage.get("sessions") or []
                if isinstance(entry.get("session_total"), dict) and isinstance(entry.get("in_windows"), dict)]
     if outside:
+        machines.add(len(lines))
         lines.append(f"  The Controller's session(s) read on this machine spent {sum(outside)} fresh tokens "
                      "outside every window of a task or a direct run on this machine, which is in no figure.")
     # Over which sessions (MEAS-7, his 1 A of 2026-10-14): the ones opened for their own totals, and the ones
@@ -1547,6 +1677,7 @@ def _said_claude_usage(usage: dict, merged_count: int, direct_ended: int) -> lis
     kept = sum(1 for entry in entries if measure.EVERY_TASK_KEPT in (entry.get("notes") or []))
     if kept:
         opened = sum(1 for entry in entries if entry.get("reading"))
+        machines.add(len(lines))
         lines.append(f"  {opened} Controller session(s) on this machine were read for their own totals; {kept} "
                      "were not opened: every task of them has its figure kept on its record, and the kept "
                      "figure is what is shown.")
@@ -1608,6 +1739,25 @@ def said(report_data: dict) -> list[str]:
     lines: list[str] = []
     where = report_data["project"] or "the whole machine"
     lines.append(f"Routemark report for {where}.")
+    # MEAS-10: under a window, every line that gives a count or figure says the window in that same line
+    # (`window_said`, at the end). These lines give none: a heading, or a delegate's own words. Nor do the
+    # lines that state the whole machine's own figures, which no window narrows: they say "on this machine"
+    # already (the Controller's sessions' own reading, and the records that could not be read).
+    gives_none = {0}
+    window = report_data.get("window")
+    if isinstance(window, dict):
+        # The days once in full, then what is not counted, each only when it is not zero (his yes to the
+        # words sheet, 2026-12-08). These lines say the days themselves, so the note is not added to them.
+        first, last = window.get("from"), window.get("to")
+        days = (f"from {first} to {last}" if first is not None and last is not None
+                else f"on or after {first}" if first is not None else f"on or before {last}")
+        lines.append(f"Only tasks that closed {days} are counted.")
+        if window["open"]:
+            lines.append(f"Not counted, because still open: {window['open']} task(s).")
+        if window["no_closing_time"]:
+            lines.append("Not counted, because the record holds no closing time: "
+                         f"{window['no_closing_time']} closed task(s).")
+        gives_none.update(range(1, len(lines)))
     lines.append("")
 
     delegated = report_data["delegated"]
@@ -1628,6 +1778,7 @@ def said(report_data: dict) -> list[str]:
                  f"than one, {delegated['abandoned']} abandoned{aside_said}, {delegated['in_flight']} in flight; "
                  f"{ends}")
     if report_data["left_out"]["unreadable_records"]:
+        gives_none.add(len(lines))
         lines.append("  These counts may be incomplete: "
                     f"{report_data['left_out']['unreadable_records']} record(s) under this machine's "
                     "state home could not be read, and a task with an unreadable attempt in the "
@@ -1635,7 +1786,11 @@ def said(report_data: dict) -> list[str]:
     if delegated["attempts_total"]:
         lines += _said_attempts(report_data)
     usage = report_data.get("claude_usage") or {}
-    lines += _said_claude_usage(usage, delegated["merged"], report_data["direct"]["ended"])
+    machines: set = set()
+    at = len(lines)
+    lines += _said_claude_usage(usage, delegated["merged"], report_data["direct"]["ended"], machines,
+                                days=isinstance(window, dict))
+    gives_none.update(at + line for line in machines)
     if delegated["chains_total"]:
         lines += _said_merged_totals(delegated["merged_totals"])
         lines += _said_abandoned_totals(delegated["abandoned_totals"])
@@ -1646,6 +1801,7 @@ def said(report_data: dict) -> list[str]:
             names = _project_names({row.get("project")
                                     for row in delegated["tasks"] + (report_data["projects"] or [])
                                     if isinstance(row.get("project"), str)})
+            gives_none.add(len(lines))
             lines.append("Every delegated task, newest first:")
             for row in delegated["tasks"]:
                 lines.append("  " + _line_for(row, machine_wide, claude.get(row["run"]), names))
@@ -1670,19 +1826,28 @@ def said(report_data: dict) -> list[str]:
         lines.append("Work the Controller did itself: none recorded.")
     lines.append("")
 
-    lines += _said_reviewers(report_data["reviewers"])
+    reviewers = _said_reviewers(report_data["reviewers"])
+    if report_data["reviewers"]["by_reviewer"]:
+        gives_none.add(len(lines))  # the heading above the rows
+    lines += reviewers
     lines.append("")
 
-    lines += _said_asked(report_data["asked"])
-    lines += _said_questions(report_data["questions"])
+    asked = _said_asked(report_data["asked"]) + _said_questions(report_data["questions"])
+    gives_none.update(range(len(lines), len(lines) + len(asked)))
+    lines += asked
 
-    lines += _said_track_record(report_data["track_record"])
+    track_record = _said_track_record(report_data["track_record"])
+    if len(track_record) > 1:
+        gives_none.update((len(lines), len(lines) + 1))  # the two lines that say what the rows are
+    lines += track_record
     lines.append("")
 
     left_out = report_data["left_out"]
     parts = []
     if left_out["unreadable_records"]:
         parts.append(f"{left_out['unreadable_records']} record(s) could not be read")
+    if left_out["unreadable_records"] and not left_out["no_cost_recorded"]:
+        gives_none.add(len(lines))  # the machine's count alone: the window narrows no figure in it
     if left_out["no_cost_recorded"]:
         parts.append(f"{left_out['no_cost_recorded']} task(s) have no cost recorded (from before this "
                     "machine measured tasks)")
@@ -1691,6 +1856,7 @@ def said(report_data: dict) -> list[str]:
     if report_data["projects"] is not None:
         lines.append("")
         if report_data["projects"]:
+            gives_none.add(len(lines))
             lines.append("Projects (in the order first seen):")
             for row in report_data["projects"]:
                 lines.append(_line_for_project(row))
@@ -1699,5 +1865,10 @@ def said(report_data: dict) -> list[str]:
 
     if report_data["approximate"]:
         lines.append("")
+        gives_none.add(len(lines))
         lines.append(report_data["approximate"])
+    if isinstance(window, dict):
+        words = window_said(window)
+        lines = [f"{line} {words}" if line.strip() and at not in gives_none else line
+                 for at, line in enumerate(lines)]
     return lines

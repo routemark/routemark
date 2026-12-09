@@ -507,10 +507,12 @@ ESTIMATE_SECTION = (
     "yourself; tell the user delegating is not advised. Otherwise estimate the fresh tokens it would "
     "cost your plan through your own subagent, its work and yours (input, output and cache writes, not "
     "cache reads), tell the user the number and why, and pass it as `--estimate`, with `--began` set to "
-    "when you started. It is recorded and never shown; made afterwards, it is not an estimate. Delegate "
-    "when it beats your overhead times that delegate's attempts in `discover`; otherwise use your own "
-    "subagent. Work you keep starts with `routemark direct begin`. This is advice: when the user asks "
-    "you to delegate, or not to, do as they say."
+    "when you started. It is recorded and never shown; made afterwards, it is not an estimate. Above "
+    "about 200,000, delegate; under about 125,000, use your own subagent; between, it is a toss-up on "
+    "tokens: say so and ask. That line is eight tasks measured in December 2026, each merged at the "
+    "first attempt (routemark.ai/measured.html); figures vary with your project, your technology and "
+    "the kind of task. Work you keep starts with `routemark direct begin`. This is advice: when the "
+    "user asks you to delegate, or not to, do as they say."
 )
 
 
@@ -519,7 +521,10 @@ def test_the_core_estimate_section_matches_the_founders_original_wording_exactly
     "yes" of 2026-10-19 (decision 1 of the estimate sitting, ROU-189) it is the paragraph on ROU-189:
     the comparison is the Controller's own subagent, never the Controller alone; the user can override
     it; and "(MEAS-7)" is gone, an id that means nothing on a stranger's machine. It replaced the text
-    of 848e517 as his 6b A of 2026-10-07 had left it ("recorded (MEAS-7) and never shown")."""
+    of 848e517 as his 6b A of 2026-10-07 had left it ("recorded (MEAS-7) and never shown"). His yes of
+    2026-12-08 (the words sheet of his seven items, row 3) replaced its rule sentence, "Delegate when it
+    beats your overhead times that delegate's attempts in `discover`; otherwise use your own subagent.",
+    with the line his paired tasks of December measured."""
     text = CORE.read_text()
     start = text.index("## The estimate, before you delegate")
     heading, _, rest = text[start:].partition("\n")

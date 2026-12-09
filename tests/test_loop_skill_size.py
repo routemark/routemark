@@ -61,9 +61,11 @@ def test_the_core_is_at_most_a_hundred_and_four_lines():
     core to 118 lines, and his answer of 2026-10-19: "bump the limits to 120 lines and 11,000 characters -
     those are characters not even words so I am not too worried about them"; nothing in the core changes. His A of
     2026-10-23 (controller-pattern WORDS, row 4) raised it to 121 for a reworded F31 sentence; Codex then showed its last
-    clause false, and his yes the same night put the shorter sentence in and "cap back to 120"."""
+    clause false, and his yes the same night put the shorter sentence in and "cap back to 120". His yes of
+    2026-12-08 (the words sheet of his seven items, row 7): 123 lines and 11,200 characters, nothing cut, for
+    the effort level asked with the model and the measured line in the estimate section."""
     lines = CORE.read_text().splitlines()
-    assert len(lines) <= 120, f"the loop skill is {len(lines)} lines"
+    assert len(lines) <= 123, f"the loop skill is {len(lines)} lines"
 
 
 # His "11 (b)" and item 13 of 2026-10-13: the two sentences a Controller never met in REFERENCE.md.
@@ -118,9 +120,9 @@ def test_the_core_is_under_ten_thousand_characters():
     10,254 characters; his cap, the same evening: "10,300; nothing cut". The review round of 2026-10-19 took
     the core to 10,523 characters, and his answer of 2026-10-19: "bump the limits to 120 lines and 11,000
     characters - those are characters not even words so I am not too worried about them"; nothing in the
-    core changes."""
+    core changes. His yes of 2026-12-08 (the words sheet of his seven items, row 7): 11,200, with 123 lines."""
     size = len(CORE.read_text())
-    assert size < 11_000, f"the loop skill is {size} characters"
+    assert size < 11_200, f"the loop skill is {size} characters"
 
 
 

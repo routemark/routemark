@@ -29,15 +29,17 @@ def _flat(path) -> str:
     return " ".join(path.read_text().split())
 
 
-STEP_3 = ("3. Make your estimate (below), tell the user what goes where and why; wait for yes. A yes "
+# Step 2 since the founder's yes of 2026-12-08 to the words sheet of his seven items (rows 1 and 2): the
+# estimate and the user's yes come before the task is written, and the level is asked with the model.
+STEP_2 = ("2. Make your estimate (below), tell the user what goes where and why; wait for yes. A yes "
           "already given (they asked for the delegation, or to merge if clean) is the yes: never ask it "
-          "again, nor say you will ask and then not. Still asked: git's identity, the model, "
-          "containment, the checks.")
+          "again, nor say you will ask and then not. Still asked: git's identity, the model and its "
+          "effort level (`--effort`), containment, the checks.")
 
 STEP_6 = "6. On the user's yes, merge with your verdict (below), or `routemark abandon --run <run id>`."
 
 PASS = ("Pass, or pass with findings: tell the user what merges, where, what you accept and why; on "
-        "their yes (step 3), give your review on the merge itself, with your own harness and model, "
+        "their yes (step 2), give your review on the merge itself, with your own harness and model, "
         "not the delegate's:")
 
 AUTO_4 = ("Waiving a review (`--waive-review`) and clearing a credential finding (`--clear-credential`) "
@@ -54,7 +56,7 @@ SETUP_RULE = ("**A yes the user has already given is the yes.** When the user ha
 
 
 def test_the_loop_skill_step_3_says_a_yes_already_given_is_the_yes():
-    assert STEP_3 in _flat(LOOP)
+    assert STEP_2 in _flat(LOOP)
 
 
 def test_the_loop_skill_step_6_merges_on_the_users_yes_and_no_longer_asks_regardless():

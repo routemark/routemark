@@ -542,6 +542,86 @@ button {
   height: 16px;
 }
 
+/* The window of days the figures are over: under the header, on every view. */
+.window-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 22px;
+  padding: 8px 24px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.window-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.window-days {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.window-days[hidden],
+.window-lines[hidden] {
+  display: none;
+}
+
+.window-pick,
+.window-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.window-bar select,
+.window-bar input {
+  font: inherit;
+  font-size: 13px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  color-scheme: inherit;
+}
+
+.window-bar select:focus-visible,
+.window-bar input:focus-visible {
+  border-color: var(--route);
+  outline-offset: 1px;
+}
+
+.window-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.window-line {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* The window, beside a figure's heading. */
+.window-said {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+
 #ended {
   max-width: 1600px;
   margin: 14px auto 0;
@@ -1940,6 +2020,12 @@ a.tr.is-selected {
 
 .project-bar {
   flex: 0 0 auto;
+}
+
+/* The words beside a project's bar may shrink, and so wrap inside their own cell, never run into the next. */
+.t-projects .bar-figure.wide {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .t-finished .tr {

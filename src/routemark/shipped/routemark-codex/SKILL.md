@@ -349,7 +349,7 @@ mandatory. When you `attribute` an attempt that failed or that your review sent 
 `wrong-file-touched`, `did-not-run-the-check`, `did-not-follow-the-task`, or `other` when none fits,
 and never the reviewer's words; that one word leaves for the project's organisation, and the
 `--reason` stays here. Write a hidden check whenever the delegate's own test
-would be the only test of its work (the loop skill's step 2; what Codex did without this:
+would be the only test of its work (the loop skill's step 3; what Codex did without this:
 REFERENCE.md, "What was measured: routemark-codex"). A hidden Python script puts the directory it
 runs in on `sys.path` before it imports anything of the project's
 (`import os, sys; sys.path.insert(0, os.getcwd())`), or the check is a shell line in a `.toml`

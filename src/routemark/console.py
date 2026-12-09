@@ -29,7 +29,10 @@ Every other non-GET request is 405 with `Allow: GET`.
     /console.js             its `console.js`
     /logo.png, /favicon.png its two pictures, `image/png`, read as bytes like the rest
     /api/runs               exactly what `routemark runs --json` prints (`runs.document`)
-    /api/report             exactly what `routemark report --json` prints (`report.report`)
+    /api/report             exactly what `routemark report --json` prints (`report.report`); with
+                            `?from=YYYY-MM-DD&to=YYYY-MM-DD`, either or both, what `--from` and `--to`
+                            print (MEAS-10). The only address that reads a query; anything else in it
+                            is a 400 with one fixed sentence (`WINDOW_NOT_READ`)
     /api/summary            exactly what `routemark summary --json` prints (`summary.document`): the
                             facts that may leave this machine (TEAM-1), command output only (Q-21)
     /api/disk               exactly what `routemark disk --json` prints (`merge.disk`)
@@ -471,9 +474,32 @@ def _runs_document() -> dict:
     return runs.document()[0]
 
 
-def _report_document() -> dict:
-    """`/api/report`: `routemark report --json` for the whole machine, built by `report.report` itself."""
-    return report.report(None)
+def _report_document(first=None, last=None) -> dict:
+    """`/api/report`: `routemark report --json` for the whole machine, built by `report.report` itself, over
+    the window its address names (`--from` and `--to`, MEAS-10), or the whole record with none."""
+    return report.report(None, first=first, last=last)
+
+
+# MEAS-10, CON-1: the one sentence a query on `/api/report` that is not a window is answered with. Fixed: it
+# repeats nothing of what was sent.
+WINDOW_NOT_READ = (b"These days could not be read: give from and to, each at most once, as a day written "
+                   b"YYYY-MM-DD, the first not after the last.\n")
+
+
+def _the_window_asked(query: str):
+    """The two days `/api/report?from=YYYY-MM-DD&to=YYYY-MM-DD` names, either or both, as `report.window_of`
+    makes them; (None, None) for no query; None for a query that is anything else: another key, a key given
+    twice, a day that is not a day, or a first day after the last."""
+    given: dict[str, str] = {}
+    for part in query.split("&") if query else ():
+        key, has, value = part.partition("=")
+        if not has or key not in ("from", "to") or key in given:
+            return None
+        given[key] = value
+    try:
+        return report.window_of(given.get("from"), given.get("to"))
+    except Problem:
+        return None
 
 
 def _summary_document() -> dict:
@@ -1241,6 +1267,12 @@ class Console:
             body, kind = self.page[path]
             return asked.answer(200, kind, body)
         builder = DOCUMENTS.get(path)
+        if path == "/api/report":
+            # The one document that reads its query (MEAS-10, CON-1): a window, or a 400 that names nothing.
+            window = _the_window_asked(asked.path.partition("?")[2])
+            if window is None:
+                return asked.answer(400, PLAIN, WINDOW_NOT_READ)
+            builder = lambda: _report_document(*window)  # noqa: E731
         if path == "/api/organisations":
             builder = lambda: {"csrf": self._csrf, "create": organisations.CREATE_ORGANISATION,
                                "organisations": [organisations.delivery(org) for org in organisations.connected()]}

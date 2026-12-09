@@ -1327,14 +1327,14 @@ def test_the_loop_skill_hands_a_doubted_reviewer_a_change_with_a_known_flaw():
 
 
 def test_the_loop_skill_has_the_unattended_paragraph():
-    """Question 6, point 3. No --since, no session record, no code."""
+    """Question 6, point 3. No session record, no code; the report's days since his yes of 2026-12-08 (MEAS-10)."""
     section = _loop_section("### 3a. When the user has told you to work on without them",
                             "## 4. Write the task")
     assert "routemark never runs unattended" in section.lower()
     # AUTO-4 stays: the stop for a waiver or a clearing not run by a person prints it. "(AUTO-6)" is gone at
     # the founder's yes of 2026-10-19 (ROU-190): no line Routemark prints shows it.
     assert "AUTO-4" in section and "AUTO-6" not in section
-    assert "--since" in section
+    assert "--from" in section and "--since" not in section
     assert "moves on" in section.lower() or "move on" in section.lower()
 
 

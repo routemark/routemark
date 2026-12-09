@@ -630,7 +630,7 @@ TEAM_PARAGRAPH = (
 def test_the_loop_skill_tells_the_controller_to_read_the_organisations_skill_in_step_one():
     text = flat(PACKAGED / "routemark" / "SKILL.md")
     assert text.count(LOOP_SENTENCE) == 1
-    first = text[text.index("## The loop"):text.index("2. Write the task contract")]
+    first = text[text.index("## The loop"):text.index("2. Make your estimate")]
     assert LOOP_SENTENCE in first
     assert OLD_LOOP_SENTENCE not in text
 

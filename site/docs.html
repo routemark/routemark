@@ -278,6 +278,8 @@ commands = []    # how this project's checks run, for example ["pytest -q"]</cod
           own, and says whose they were. It gives the share of all delegated attempts put down to
           Routemark or the task contract, with the number not yet attributed beside it. The
           charter's target is under 10%.</p>
+        <p><code>routemark report --from 2026-11-01 --to 2026-11-30</code> counts only the tasks
+          that closed in those days. Either day can be left out.</p>
         <p>It also counts what a merge overrode: credential findings cleared, reviews waived and
           failed checks accepted. These are stated, none is called a defect, and they are
           outside the share.</p>
@@ -308,7 +310,9 @@ commands = []    # how this project's checks run, for example ["pytest -q"]</cod
         <h3>The console</h3>
         <pre data-copy><code>routemark console</code></pre>
         <p>A page in your browser: what is waiting on you, what is running, what finished, and
-          the track record. Without a key, it changes nothing of yours. It keeps Routemark's own
+          the track record. Its figures can be narrowed to this month, this quarter, the year
+          to date, the last 30, 60 or 90 days, or days you choose. Without a key, it changes
+          nothing of yours. It keeps Routemark's own
           index of closed tasks, in Routemark's home. Its Organisations page keeps the key you
           give it, and a note of what was sent. It ends when its terminal does.
           <code>routemark console --no-open</code> prints the address without opening a

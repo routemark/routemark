@@ -20,16 +20,17 @@ routemark-pi only to set up or after a failed run; routemark-skill-review before
    pass all three flags. Before you decide, read the skill of the organisation this project's file
    names, and no other organisation's; `discover` prints its lines after the machine's record. No
    flags: `delegate`'s first line names the combination; keep the `Run ` line's id.
-2. Write the task contract. The project's checks judge the work; hidden checks add only what they
+2. Make your estimate (below), tell the user what goes where and why; wait for yes. A yes already
+   given (they asked for the delegation, or to merge if clean) is the yes: never ask it again, nor
+   say you will ask and then not. Still asked: git's identity, the model and its effort level
+   (`--effort`), containment, the checks. Before you delegate, read `git status --short`: if the
+   task rests on anything uncommitted, tell the user the delegate will not see it and ask whether to
+   commit it first or go on without it.
+3. Write the task contract. The project's checks judge the work; hidden checks add only what they
    miss, never proven against your own code (shapes below). An instruction to the delegate is not a
    gate: every suite the result must pass goes in the checks, hidden where the delegate must not see
    it, and the judge runs them. If the only test of this task would be one the delegate writes, at
    least one hidden check asserts the result without that test.
-3. Make your estimate (below), tell the user what goes where and why; wait for yes. A yes already
-   given (they asked for the delegation, or to merge if clean) is the yes: never ask it again, nor
-   say you will ask and then not. Still asked: git's identity, the model, containment, the checks.
-   Before you delegate, read `git status --short`: if the task rests on anything uncommitted, tell
-   the user the delegate will not see it and ask whether to commit it first or go on without it.
 4. Delegate (waiting: below): `routemark delegate --project <dir> --task <contract> --began <time>
    --controller <you>`; add `--harness/--provider/--model`, all three, whenever you are not using
    the delegate the record gives -- nothing has worked yet, a launch was refused, or the user chose
@@ -60,8 +61,10 @@ Execution goes; strategy stays with you. A task too small to hand your own subag
 tell the user delegating is not advised. Otherwise estimate the fresh tokens it would cost your plan
 through your own subagent, its work and yours (input, output and cache writes, not cache reads),
 tell the user the number and why, and pass it as `--estimate`, with `--began` set to when you
-started. It is recorded and never shown; made afterwards, it is not an estimate. Delegate when it
-beats your overhead times that delegate's attempts in `discover`; otherwise use your own subagent.
+started. It is recorded and never shown; made afterwards, it is not an estimate. Above about
+200,000, delegate; under about 125,000, use your own subagent; between, it is a toss-up on tokens:
+say so and ask. That line is eight tasks measured in December 2026, each merged at the first attempt
+(routemark.ai/measured.html); figures vary with your project, your technology and the kind of task.
 Work you keep starts with `routemark direct begin`. This is advice: when the user asks you to
 delegate, or not to, do as they say.
 ## Waiting, asking, judging and the verdict
@@ -88,7 +91,7 @@ all); `judge` takes no corrected `--hidden`. Review the patch and check results,
 delegate's summary. Screens are looked at before the verdict. If you changed the result yourself, or
 fixed it after the merge, say so and offer the user a review by a model of another family (JUDGE-5),
 once; it is theirs to ask for. Unattended, say in your account that you changed it. Pass, or pass
-with findings: tell the user what merges, where, what you accept and why; on their yes (step 3),
+with findings: tell the user what merges, where, what you accept and why; on their yes (step 2),
 give your review on the merge itself, with your own harness and model, not the delegate's:
 `routemark merge --run <run id> --verdict pass --harness <yours> --model <yours> --tree <tree>`
 With findings, the same with `--verdict pass-with-findings`, one `--finding <text>` each, and one

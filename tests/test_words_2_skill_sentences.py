@@ -21,11 +21,11 @@ def _unwrapped(text: str) -> str:
 
 
 def test_the_core_skills_step_2_says_an_instruction_is_not_a_gate():
-    """Row 17: in step 2, after "never proven against your own code (shapes below)." and before the sentence
+    """Row 17: in the contract step (step 3 since 2026-12-08), after "never proven against your own code (shapes below)." and before the sentence
     about the delegate's own test, so a Controller reads where a gate lives as it writes the contract."""
     text = _unwrapped((SHIPPED / "SKILL.md").read_text())
     assert text.count(GATE) == 1
-    step = text[text.index("2. Write the task contract."):text.index("3. Make your estimate")]
+    step = text[text.index("3. Write the task contract."):text.index("4. Delegate")]
     assert step.index("(shapes below).") < step.index(GATE) < step.index("If the only test of this task")
 
 

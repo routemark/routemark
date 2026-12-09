@@ -288,8 +288,12 @@ Then decide whether it pays. The cost of delegating is everything you spend to
 do it: choosing, writing the task, watching, reviewing, and any fixing you end
 up doing yourself afterwards (principle 2): your overhead. A task too small to
 hand your own subagent you do yourself, and tell the user delegating is not
-advised. Otherwise delegate when your estimate (below) beats your overhead times
-that delegate's attempts in `discover`; otherwise use your own subagent.
+advised. Otherwise set your estimate (below) against the line Routemark measured
+in December 2026 (eight tasks from one app, each done twice, each merged at the
+first attempt; routemark.ai/measured.html): under about 125,000, use your own
+subagent; from about 125,000 to 200,000 it is a toss-up on tokens, so say so and
+ask; above about 200,000, delegate. Figures vary with your project, your
+technology and the kind of task, and a task that is sent back costs more.
 `routemark discover --project` states your own cost of delegating per merged task
 under each delegate on the project, once it rests on three
 of that delegate's merged tasks; on fewer it names that delegate under "Too few
@@ -315,13 +319,13 @@ run's record and appears nowhere: not in the merge line, "Tokens moved to the de
 N", not in `routemark report`, not in the console (the founder, 2026-10-07). It is never
 subtracted from anything, nor set against your own cost of delegating.
 
-From the MacBook pilot of 2026-09-21, as dated evidence and not as a rule: one
-two-attempt delegation of a two-file task cost the Controller about 53 thousand
-tokens on this basis - roughly 35 thousand of cache writes, from loading skills
-and reading command output, and 18 thousand of output. So a task your own
-subagent would do for much less than that does not pay (principle 2). One
-measurement on one machine, not a threshold: it is advice, and it never refuses
-a run.
+From the eight paired tasks of 4 to 7 December 2026, as dated evidence and not
+as a rule: delegating was about even where the Controller alone would have spent
+about 150,000 tokens. The three tasks of 123,000 to 140,000 cost 4% to 23% more
+delegated; the three of 196,000 to 264,000 saved 20% to 23%; the one of 358,000
+saved 38%. The Controller's estimate ran from 43% under to 88% over what the work
+then measured, and still sorted the tasks rightly at both ends. Eight tasks, one
+app, one Controller and one delegate: it is advice, and it never refuses a run.
 
 Both go on the delegation, in step 5. Every piece of work you do yourself,
 recorded in step 2a, is a real measurement of what you cost on work of that
@@ -596,9 +600,11 @@ routemark report --project <the project's directory>
 ```
 
 together with what you already read them at each merge or abandonment, and what
-you wrote down about anything that stopped. There is no `--since`, no session
-record and no "waiting" section to read off: the account is yours to write from
-what you did.
+you wrote down about anything that stopped. Where the stretch began on an
+earlier day, give the report its days, `routemark report --from <the day the
+stretch began>` (a day is written YYYY-MM-DD; `--to` gives a last day): it then
+counts only the tasks that closed in them. There is no session record and no
+"waiting" section to read off: the account is yours to write from what you did.
 
 ## 4. Write the task
 
@@ -2229,8 +2235,10 @@ them by hand:
   else a delegate goes: on a sandboxed or image project the internet is open.
 - **Routemark holds no session limits and keeps no session record.** How far
   work goes without the user is between them and you (section 3a), not
-  something Routemark counts, and there is no `--since` on the report.
-- `routemark report [--project <dir>]` gives the totals: chains, attempts,
+  something Routemark counts. The report can be given a first and a last day
+  and knows nothing of a session.
+- `routemark report [--project <dir>] [--from <day>] [--to <day>]` gives the
+  totals: chains, attempts,
   your own cost of delegating per merged task (named for the Controller it was read from)
   with your measured direct work beside it,
   the tokens merged tasks moved to delegates' plans, what the delegate used on
