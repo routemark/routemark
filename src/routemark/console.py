@@ -40,10 +40,12 @@ Every other non-GET request is 405 with `Allow: GET`.
                             nothing of it is ever written to a record (Q-21)
     /api/machine            the console's own document about this machine (`machine`), command
                             output only (Q-21): what `routemark discover --json` prints
-                            (`discover.report`), and each Controller here with the version
-                            installed for the terminal. The one document that ASKS: it starts each
-                            harness's own questions and each Controller's `--version`, every time
-                            it is asked for, and keeps no answer
+                            (`discover.report`), the version the last merged task on this machine
+                            ran with for each harness (`report.versions_ran`), and each Controller
+                            here with the version installed for the terminal. The one document
+                            that ASKS: it starts each harness's own questions and each
+                            Controller's `--version`, every time it is asked for, and keeps no
+                            answer
     /api/run/<run id>       one run's task, `run_document.build`'s answer (asked through
                             `_run_document`), command output only (Q-21). A name that is not a
                             run id (`judge.RUN_ID`) never reaches the builder, and that and a
@@ -260,6 +262,15 @@ holds (the page only shows them):
   it, and `used`, each thing that worked here with what the machine says of it
   today. Nothing is added, cut or renamed. Null, with a line in `could_not_say`,
   when it could not be worked out.
+- `versions_ran`: exactly what `report.versions_ran()` returns for the machine (DISC-4
+  and CON-1 as the founder reworded them on 2026-12-09), read from the records and
+  asking nothing: one entry for each harness a merged task names, in alphabetical
+  order, with `harness`, `last_merged`, the version the last merged task on this
+  machine ran with by the time it merged, as its number (`summary._a_version`), and
+  `in_image`, null for the machine, which has no one image. A harness whose last
+  merged task's version does not read as a number has no entry. Beside the installed
+  version in `discover`, never compared with it. Null, with a line in
+  `could_not_say`, when it could not be worked out.
 - `controllers`: one entry for each Controller `skills.controllers()` finds on
   this machine, in its order. A Controller is found by its own home, as linking
   finds it, never by its command: a command with no home beside it is not asked.
@@ -864,6 +875,8 @@ def machine() -> dict:
     return {
         "now": _now(),
         "discover": _part(said, "what `routemark discover` says of this machine", None, discover.report),
+        "versions_ran": _part(said, "which versions the merged tasks on this machine ran", None,
+                              report.versions_ran),
         "controllers": _part(said, "which Controllers are on this machine", [], _controllers, said),
         "could_not_say": said,
     }

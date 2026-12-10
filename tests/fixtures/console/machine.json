@@ -74,6 +74,13 @@
       }
     ]
   },
+  "versions_ran": [
+    {
+      "harness": "opencode",
+      "last_merged": "1.18.33",
+      "in_image": null
+    }
+  ],
   "controllers": [
     {
       "name": "Claude Code",

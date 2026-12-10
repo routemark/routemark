@@ -1,7 +1,8 @@
 #!/bin/sh
 # A fake Pi (`pi`) for tests. It calls no provider and installs nothing. A fixture, not a charter
 # test. Nothing copies it onto a pretend machine but Pi's own tests (tests/test_harness_pi.py,
-# tests/test_fake_pi_matches_the_real_one.py): every other test installs `opencode` alone, by name.
+# tests/test_fake_pi_matches_the_real_one.py) and the one test that needs two harnesses side by side
+# (tests/test_discover_versions.py): every other test installs `opencode` alone, by name.
 #
 # WHAT IT WAS WRITTEN FROM. Pi 1.3.0's `--help`, its docs and source (`~/Development/Pi-Harness/pi`,
 # packages/coding-agent), then the FIRST REAL RUNS of 1.3.0 through Routemark on 2026-10-18, on a

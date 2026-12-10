@@ -450,8 +450,10 @@ def test_the_section_is_after_the_used_before_lines_and_before_the_last_line(her
     start = lines.index(_section(lines)[0])
     used = [n for n, line in enumerate(lines) if line.startswith("  used before: ")]
     assert used and max(used) < start, lines
-    assert lines[-1].startswith("With no --harness/--provider/--model"), lines
-    assert start + len(_section(lines)) == len(lines) - 1, lines
+    # The pick's line, then its own record on the project (ROU-220, DECIDE-3 of 2026-12-09) closes the output.
+    assert lines[-2].startswith("With no --harness/--provider/--model"), lines
+    assert lines[-1] == "It has no record of its own on this project yet.", lines
+    assert start + len(_section(lines)) == len(lines) - 2, lines
 
 
 def _three_record_lines():

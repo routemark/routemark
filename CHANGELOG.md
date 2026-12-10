@@ -4,6 +4,27 @@ What changed in each version of Routemark, newest first, in the words of someone
 using it. Dates are the day the version reached PyPI (UTC). Every version before
 `0.1.0` was a pre-release of it: an alpha (`a`) or a beta (`b`).
 
+## 0.1.4 (2026-12-10)
+
+- **`routemark discover --project` says which version of each harness the last merged task on the project ran
+  with, beside the one installed now.** A harness's line reads, for example, "pi 1.7.0 (the last merged task on
+  this project ran 1.4.0) at ...". On a project that runs its delegates in an image, the second version is the
+  image's, as the last run there read it. The two are said side by side and never compared: whether a newer
+  version is out is yours to look up. Where there is no second version to say, the line is as before. Plain
+  `routemark discover` and `--json` are unchanged.
+- **The combination `delegate` takes on a project now comes with its own record there.** After the line naming
+  it, `routemark discover --project` says that combination's counts on the project (tasks, merged, abandoned, set
+  aside, attempts, failed, sent back), or that it has none there yet. Which combination is taken is unchanged.
+- **The console's Delegates cards show the version the last merged task on this machine ran with,** beside the
+  version installed now.
+- **The starting advice your Controller reads now rests on a real record, not on public score tables.**
+  `RECOMMENDATIONS.md` holds the record of real delegated work on the two Macs Routemark's maintainer uses, with
+  the counts each line rests on (tasks, merged), read again and dated at each release; it compares no
+  line with another and says what it cannot show. The tables that ranked named models on public benchmarks are
+  gone. What is known about a kind of work (Java, Swift, Flutter, long-horizon work) stays, each finding with its
+  source and the day it was last checked. Where a model stands today is your Controller's to look up when you
+  ask, and its skills now say so. Run `routemark skills install` after upgrading to get the new words.
+
 ## 0.1.3 (2026-12-09)
 
 - **`routemark report` and the console can count the tasks of chosen days.** `routemark report --from

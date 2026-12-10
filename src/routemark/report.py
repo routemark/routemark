@@ -855,6 +855,75 @@ def _day_of(at) -> str | None:
         return None
 
 
+# A harness's name as a record holds it, read as narrowly as an adapter's name is shaped.
+_A_HARNESS_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,39}")
+
+
+def _a_moment(at) -> datetime | None:
+    """A recorded time as one moment, where it is a time with its offset, else None: two times are put in
+    order as moments, never as text (`10:00+05:00` is before `06:00Z`)."""
+    if not isinstance(at, str):
+        return None
+    try:
+        when = datetime.fromisoformat(at.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return when if when.tzinfo is not None else None
+
+
+def versions_ran(project_root=None) -> list[dict]:
+    """What versions ran (DISC-4 and CON-1 as the founder reworded them on 2026-12-09), for one project or, with
+    none, for the machine: one entry for each harness, by its name in alphabetical order, holding `harness`,
+    `last_merged`, the version the last merged task ran with (its tip's
+    record), the task placed by the time it merged (`closed._status_of`) and one whose merge holds no readable
+    time passed over; and, for a project, `in_image`, the version on its newest run by the time it started that
+    ran inside an image, None where that newest image run holds none that reads: an older run's is never said in
+    its place (None for the machine, which has no one image). Each is read through
+    `summary._a_version`, the number alone, and is None where it does not read as one. A harness with neither
+    is left out, and so is a name that is not shaped like a harness's.
+
+    Reads the records and writes nothing. Nothing here compares one version with another: the newest task is
+    found by its time. A home that is not there, or a record that cannot be read, is an answer with less in it.
+    """
+    from .summary import _a_version  # summary reads through this module: asked where the cycle cannot close
+
+    project_key = _resolved_project(project_root) if project_root is not None else None
+    records, _ = _all_records()
+    if project_key is not None:
+        records = {rid: account for rid, account in records.items() if account.get("project") == project_key}
+    delegation = {rid: account for rid, account in records.items() if "direct" not in account}
+
+    def newest(found: dict, harness, when: datetime | None, run_id: str, number: str | None) -> None:
+        # The newest by its moment, the run id only parting two at the same moment; what it says is kept, unread.
+        if when is None or not isinstance(harness, str) or not _A_HARNESS_NAME.fullmatch(harness):
+            return
+        held = found.get(harness)
+        if held is None or (when, run_id) > held[0]:
+            found[harness] = ((when, run_id), number)
+
+    merged: dict[str, tuple] = {}
+    for chain in _chains(delegation):
+        tip = chain["account"]
+        status = closed._status_of(tip)
+        if status is not None and status[0] == "merged":
+            merged_ran = _a_version(tip.get("version"))
+            newest(merged, tip.get("harness"), _a_moment(status[1]), chain["tip"], merged_ran)
+    in_image: dict[str, tuple] = {}
+    if project_key is not None:
+        for run_id, account in delegation.items():
+            image_ran = _a_version(account.get("version"))
+            if account.get("containment") == "image":
+                newest(in_image, account.get("harness"), _a_moment(account.get("started")), run_id, image_ran)
+
+    told = []
+    for harness in sorted({*merged, *in_image}):
+        said = {"harness": harness, "last_merged": merged[harness][1] if harness in merged else None,
+                "in_image": in_image[harness][1] if harness in in_image else None}
+        if said["last_merged"] is not None or said["in_image"] is not None:
+            told.append(said)
+    return told
+
+
 def controller_by_delegate(project_root) -> list[dict]:
     """The Controller's own usage per merged task, for each delegate on one project, for `discover --project`
     to state under that delegate's row (DECIDE-1 as the founder reworded it on 2026-10-19; his "Okay for now"

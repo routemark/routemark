@@ -253,6 +253,53 @@ def _not_in_the_image(project_root: Path, harnesses: list[dict]) -> set[str]:
         return set()
 
 
+def _the_second_facts(project_root: Path) -> dict[str, str]:
+    """For each harness, the version that ran here, in the words said beside the installed one on its line
+    (DISC-4 as the founder reworded it on 2026-12-09): the one the last merged task on the project ran with, or,
+    on an image project, the one in the project's image as the last run there read it, and on an image project
+    only that (`report.versions_ran`). A harness with no second fact is not named, and its line is as before.
+    Each is a number read by `summary._a_version` and is said as it was read: never compared. An image project is
+    read the way `_not_in_the_image` reads one, and nothing here makes `discover` fail."""
+    from . import report
+
+    try:
+        ran = report.versions_ran(project_root)
+        try:
+            imaged = project.load(project_root).containment == "image"
+        except Exception:  # noqa: BLE001 -- a file that cannot be read is not an image project here
+            imaged = False
+        if imaged:
+            return {said["harness"]: f"in this project's image {said['in_image']}, as the last run here read it"
+                    for said in ran if said["in_image"] is not None}
+        return {said["harness"]: f"the last merged task on this project ran {said['last_merged']}"
+                for said in ran if said["last_merged"] is not None}
+    except Exception:  # noqa: BLE001 -- what ran here is never a reason for `discover` to fail
+        return {}
+
+
+def _the_picks_record(default: dict, record: dict) -> str:
+    """The pick's own row of the project's track record, said with the counts it rests on (the table's own
+    columns, `_COUNTED`, in its order), or that it has none
+    there (DECIDE-3 as the founder reworded it on 2026-12-09). Its row is the one with its harness, provider,
+    model and level (none where none was given), looked for whichever place the pick comes from: a pick that comes
+    from the machine can have a row here too (its only attempt on this project did no work, say). Only the
+    project's own record is read; the machine's record is never put in its place. It changes nothing about which
+    combination is taken. A count of one is said as "1 task" and "1 attempt" (the founder's B2 on the round's
+    words sheet, 2026-12-09); the table above keeps its column names."""
+    one = {"tasks": "task", "attempts": "attempt"}
+    level = default.get("effort")
+    level = level.strip() or None if isinstance(level, str) else None
+    rows = [row for row in record.get("by_delegate", [])
+            if (row.get("harness"), row.get("provider"), row.get("model"), row.get("effort"))
+            == (default.get("harness"), default.get("provider"), default.get("model"), level)]
+    if len(rows) != 1:
+        return "It has no record of its own on this project yet."
+    (row,) = rows
+    return ("Its own record on this project: "
+            + ", ".join(f"{row[name]} {one.get(name, said) if row[name] == 1 else said}"
+                        for name, said in _COUNTED) + ".")
+
+
 def _discover(args: argparse.Namespace) -> int:
     found = discover.report()
     if args.json:
@@ -309,10 +356,13 @@ def _discover(args: argparse.Namespace) -> int:
     open_only = {harness["name"] for harness in found["harnesses"]
                  if _open_only(harness["name"], harness["executable"])}
     outside = _not_in_the_image(Path(args.project), found["harnesses"]) if args.project else set()
+    # DISC-4: on a project, the version that ran there, beside the installed one; plain `discover` says none.
+    ran_here = _the_second_facts(Path(args.project)) if args.project else {}
     for harness in found["harnesses"]:
         # What a harness printed about itself is said as data, through the remover (SAFE-4).
         logins = ", ".join(_as_data(name, None) for name in harness["logins"]) or "none reported"
-        print(f"{harness['name']} {harness['version'] or '(no answer)'} at {harness['executable']}: "
+        beside = f" ({ran_here[harness['name']]})" if harness["name"] in ran_here else ""
+        print(f"{harness['name']} {harness['version'] or '(no answer)'}{beside} at {harness['executable']}: "
               f"logins: {logins}" + ("; open projects only" if harness["name"] in open_only else "")
               + ("; not in this project's image" if harness["name"] in outside else ""))
         if "problem" in harness:
@@ -360,7 +410,8 @@ def _discover(args: argparse.Namespace) -> int:
             print(line)
     if args.project:
         # ROU-94 (the founder, 2026-10-05: "One printed line; no stop, setting, default or `--json`
-        # key"). The track record above is alphabetical and the `used before:` times are the
+        # key"): the first of the two lines below is that one line; the second, the pick's own record, is
+        # DECIDE-3's (2026-12-09), and neither is a stop, setting, default or key. The track record above is alphabetical and the `used before:` times are the
         # machine's, so neither says which combination a `delegate` given none of the three flags
         # takes on this project. This does: read from the one function `delegate` asks, by the path
         # it asks with, in its first line's own words. Nothing remembered: `delegate` takes none,
@@ -371,6 +422,8 @@ def _discover(args: argparse.Namespace) -> int:
         if default is not None:
             print("With no --harness/--provider/--model, `routemark delegate` on this project takes "
                   f"{delegate.remembered_said(default)}.")
+            # DECIDE-3 (the founder, 2026-12-09): the pick's own record on this project, after the shared words.
+            print(_the_picks_record(default, sections[0][1]))
     return 0
 
 

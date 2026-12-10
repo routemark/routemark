@@ -58,6 +58,7 @@ import sys
 import tarfile
 import tempfile
 import zipfile
+from datetime import UTC, datetime
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -166,6 +167,37 @@ def check_there_is_something_to_compare(checks: Checks) -> bool:
         "the source tree has shipped skills for the rest of this to be about",
         bool(found), f"{SRC_SHIPPED} holds no files",
     )
+
+
+ADVICE = SRC_SHIPPED / "routemark" / "RECOMMENDATIONS.md"
+# The starting advice's record line (DECIDE-2): read again and dated at each release.
+# A release as `pyproject.toml` writes it, pre-releases included: `scripts/advice_record.py` takes the same shape.
+ADVICE_RECORD_LINE = re.compile(r"^Record read on (\d{4}-\d{2}-\d{2}) for release ([0-9A-Za-z][0-9A-Za-z.+!-]*)\.$",
+                                re.M)
+
+
+def advice_record_out_of_date(advice: str, version: str, today: str) -> str | None:
+    """None when the advice's record line names `version`; otherwise why not, with the command that refreshes it."""
+    found = ADVICE_RECORD_LINE.findall(advice)
+    if len(found) == 1 and found[0][1] == version:
+        return None
+    said = (f"its record was read for release {found[0][1]}, and the release being built is {version}" if len(found) == 1
+            else f"it holds {len(found)} record lines, where it should hold one")
+    return (f"RECOMMENDATIONS.md's record is not this release's: {said}. Refresh it. On each machine the "
+            'maintainer uses, run `routemark report --json > "$REPORT"`, where REPORT is a path outside this '
+            "repository for that machine's document (it holds project paths and is never committed). Then, here, "
+            f'run `.venv/bin/python scripts/advice_record.py --day {today} --release {version} "$FIRST_REPORT" '
+            '"$SECOND_REPORT"`, where FIRST_REPORT and SECOND_REPORT are the paths of those documents, and paste '
+            "what it prints over the record block of src/routemark/shipped/routemark/RECOMMENDATIONS.md, from its "
+            "\"Record read on\" line to its \"Not in the table\" line.")
+
+
+def check_the_advice_record_is_this_releases(checks: Checks) -> None:
+    """The record in the starting advice is read again and dated for each release (DECIDE-2)."""
+    version = re.search(r'^version = "([^"]+)"', (REPO / "pyproject.toml").read_text(), re.M).group(1)
+    today = datetime.now(UTC).date().isoformat()
+    why = advice_record_out_of_date(ADVICE.read_text(), version, today)
+    checks.check("RECOMMENDATIONS.md's record was read for the release being built", why is None, why or "")
 
 
 def _skill_folders(root: Path) -> list[str]:
@@ -829,6 +861,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\n-- what this run is about --")
         there_is = check_there_is_something_to_compare(checks)
         check_both_wheels_come_from_one_source(checks)
+        check_the_advice_record_is_this_releases(checks)
         if not there_is:
             # Everything below compares the package against those files. With
             # none, every comparison is true of nothing and prints PASS.

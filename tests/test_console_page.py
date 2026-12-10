@@ -2914,6 +2914,9 @@ const changes = {
   "used.harness_found": m => { m.discover.used[4].harness_found = true; },
   "used.listed": m => { m.discover.used[2].listed = true; },
   "used.said": m => { m.discover.used[2].said = "Another sentence."; },
+  "versions_ran": m => { m.versions_ran = []; },
+  "ran.harness": m => { m.versions_ran[0].harness = "prime"; },
+  "ran.last_merged": m => { m.versions_ran[0].last_merged = "1.18.30"; },
   "controllers": m => { m.controllers = [m.controllers[0]]; },
   "controller.name": m => { m.controllers[0].name = "Another Controller"; },
   "controller.recorded_as": m => { m.controllers[0].recorded_as = "another"; },
@@ -2939,12 +2942,17 @@ emit(moved);
 """)
     assert {name: changed for name, changed in out.items() if not changed} == {}, "a field that changes nothing"
     machine = _fixture("machine.json")
-    sent = {"now", "could_not_say", "controllers"} | {f"discover.{key}" for key in machine["discover"]} \
+    # `versions_ran`'s `in_image` is null for the machine, which has no one image (ROU-220): nothing for the page
+    # to show, so no change of it moves the section.
+    sent = {"now", "could_not_say", "controllers", "versions_ran"} \
+        | {f"discover.{key}" for key in machine["discover"]} \
         | {f"harness.{key}" for key in _keys_of(machine["discover"]["harnesses"])} \
         | {f"used.{key}" for key in _keys_of(machine["discover"]["used"])} \
+        | {f"ran.{key}" for key in _keys_of(machine["versions_ran"]) if key != "in_image"} \
         | {f"controller.{key}" for key in _keys_of(machine["controllers"])}
     assert sent == set(out) | {"discover.harnesses", "discover.used"} and set(machine) == {
-        "now", "discover", "controllers", "could_not_say"}, "a field of the agreed shape this test does not change"
+        "now", "discover", "versions_ran", "controllers", "could_not_say"}, \
+        "a field of the agreed shape this test does not change"
 
 
 def test_every_field_of_the_machine_document_is_named_on_the_page():

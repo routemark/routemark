@@ -380,9 +380,9 @@ beside them.
 **Say which of the two you used and why**, in a sentence, with the numbers
 you are relying on and their `n`, and how old `RECOMMENDATIONS.md`'s advice
 is. For example: "On this project opencode / p / m merged 4 of 5 finished
-test-writing tasks (n=5), so I would use it again", or "there is one CSS task
+test-writing tasks (n=5), so I would use it again", or "there is one Swift task
 on record, which is an anecdote, so this rests on RECOMMENDATIONS.md, dated
-2026-09-19".
+<the date at its top>".
 
 The record ADVISES; the user decides, and a stated preference is honoured
 over both. Routemark never permits or refuses a run on its track record, and
@@ -400,7 +400,7 @@ carries it, which is `routemark-setup`.
 **When there is nothing on this kind of work.** `RECOMMENDATIONS.md` covers a
 few stacks. If it has nothing on the language or stack in front of you, and
 this machine's own record has nothing either, say so plainly. Do not stretch
-the nearest table to fit, and do not name a model as if there were evidence.
+the nearest finding to fit, and do not name a model as if there were evidence.
 Then, in this order:
 
 1. Ask the user whether they have a model they prefer for this stack, from
@@ -787,10 +787,12 @@ takes the last combination that worked, and says so in its first line (DISC-2, t
 decision 5). By then it has launched, so the first time a remembered delegate would be used on a
 project, say which it is and where it comes from (this project, or another on this machine), ask
 once, and take a standing yes without asking again. `routemark discover --project` shows what did
-work on this project and on this machine, and its last line says which one `delegate` will take,
-where that choice comes from (this project, or this machine) and the run, in the words of
-`delegate`'s own first line: read it there before anything is launched. It prints no such line
-when nothing is remembered: then ask the user which, and pass all three flags for it.
+work on this project and on this machine, and its next-to-last line says which one `delegate` will
+take, where that choice comes from (this project, or this machine) and the run, in the words of
+`delegate`'s own first line; its last line says that combination's own record on this project,
+with its counts, or that it has none there: read them there before anything is launched. It
+prints neither line when nothing is remembered: then ask the user which, and pass all three flags
+for it.
 "Worked" is the last run that did work and was not stopped, which is not the same as one whose
 result passed review. Giving only some of the three is a Problem naming both complete forms.
 

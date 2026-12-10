@@ -47,7 +47,12 @@ needs, "found" or "not found", with the command that showed it. What to read:
   gate: `routemark try` settles a model's name. On an image project both
   describe the harness on this machine, not the one inside the image, which
   has its own list of models: say so, and let the first delegation settle the
-  name inside.
+  name inside. Which model is the user's to choose: the project's own record is
+  what `routemark discover --project` shows, and `RECOMMENDATIONS.md` beside
+  the `routemark` skill holds the record Routemark ships and what is known by
+  kind of work. Where current models stand is yours to look up only at the
+  user's word, the way section 2b of the `routemark` skill's `REFERENCE.md`
+  says: offer it, never start it unasked, and never decide for them.
 - **The project's checks**: `routemark checks --project <the project's
   directory>`, which runs them where a judgement will: in the open on an open
   project, inside the fence on a sandboxed or image one.

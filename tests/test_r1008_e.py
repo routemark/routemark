@@ -64,10 +64,16 @@ def _said(capsys, *args) -> str:
 # --- the line, in full, and where it is ---------------------------------------------------------------
 
 
-def test_the_line_is_the_last_one_and_names_this_projects_own_last_and_its_run(here, capsys):
+# MOVED 2026-12-09 (ROU-220, DECIDE-3 as the founder reworded it): the pick's own record on the project is said on
+# one line after this one, so this line is the next-to-last.
+NO_RECORD_HERE = "It has no record of its own on this project yet."
+
+
+def test_the_line_is_the_next_to_last_and_names_this_projects_own_last_and_its_run(here, capsys):
     discover.remember("opencode", "fakeprovider", "fake-model", project=str(here), run=RUN)
     out = _said(capsys, "--project", str(here))
-    assert out.splitlines()[-1] == (
+    assert out.splitlines()[-1] == NO_RECORD_HERE, out
+    assert out.splitlines()[-2] == (
         TAKES + f"opencode / fakeprovider / fake-model, the last combination that worked on this project (run {RUN})."), out
     assert len(_the_line(out)) == 1, out
 
@@ -75,7 +81,8 @@ def test_the_line_is_the_last_one_and_names_this_projects_own_last_and_its_run(h
 def test_the_machines_last_is_said_as_that_when_nothing_is_remembered_for_this_project(here, capsys):
     discover.remember("opencode", "fakeprovider", "fake-model", project=str(here.parent / "another"), run=RUN)
     out = _said(capsys, "--project", str(here))
-    assert out.splitlines()[-1] == (
+    assert out.splitlines()[-1] == NO_RECORD_HERE, out
+    assert out.splitlines()[-2] == (
         TAKES + f"opencode / fakeprovider / fake-model, the last combination that worked on this machine (run {RUN})."), out
 
 

@@ -12,14 +12,16 @@ routemark-fix after a failed run or no work; routemark-claude-code or routemark-
 delegating; routemark-skill-building before writing one; routemark-opencode, routemark-prime or
 routemark-pi only to set up or after a failed run; routemark-skill-review before showing one.
 ## The loop
-1. Not added, or checks empty? Do routemark-setup's "Add the project" yourself; the containment
-   and the checks are the user's: ask and wait, even if told to merge. Empty checks the user was
-   told of and accepted are not asked again. `routemark discover --project <dir>` shows what did
-   work here; its last line names `delegate`'s pick, from where and the run: the first time, say
-   which and from where, ask once; a yes stands. No such line or a refused launch: ask which, wait,
-   pass all three flags. Before you decide, read the skill of the organisation this project's file
-   names, and no other organisation's; `discover` prints its lines after the machine's record. No
-   flags: `delegate`'s first line names the combination; keep the `Run ` line's id.
+1. Not added, or checks empty? Do routemark-setup's "Add the project" yourself; the containment and
+   the checks are the user's: ask and wait, even if told to merge. Empty checks the user was told of
+   and accepted are not asked again. `routemark discover --project <dir>` shows what did work here;
+   its last lines name `delegate`'s pick, from where and the run: the first time, say which and from
+   where, ask once; a yes stands. No such line or a refused launch: ask which, wait, pass all three
+   flags. Asked which model, or what is new: say the record, what `RECOMMENDATIONS.md` holds and its
+   date, and offer the look-up (routemark-setup's "Before a delegation"); name none without
+   evidence. Before you decide, read the skill of the organisation this project's file names, and no
+   other organisation's; `discover` prints its lines after the machine's record. No flags:
+   `delegate`'s first line names the combination; keep the `Run ` line's id.
 2. Make your estimate (below), tell the user what goes where and why; wait for yes. A yes already
    given (they asked for the delegation, or to merge if clean) is the yes: never ask it again, nor
    say you will ask and then not. Still asked: git's identity, the model and its effort level

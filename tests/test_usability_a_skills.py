@@ -41,7 +41,9 @@ def _flat(path) -> str:
 # sentence that sends a Controller to the organisation's skill needed the room, so these sentences are
 # condensed (`docs/reviews/intelligence-round-2026-10-17/WORDS-P2.md`, for the founder's yes). "(did work, not
 # passed review)" is no longer repeated in the core: the reference says what "worked" means (REFERENCE_WORKED).
-LOOP_DISCOVER = ("`routemark discover --project <dir>` shows what did work here; its last line names "
+# MOVED with the text again, 2026-12-09 (ROU-220): the pick's own record on the project is now said on a line
+# after the pick's, so the pick is among the last lines, not on the last one.
+LOOP_DISCOVER = ("`routemark discover --project <dir>` shows what did work here; its last lines name "
                  "`delegate`'s pick, from where and the run")
 REMEMBERED = "the first time, say which and from where, ask once; a yes stands."
 # "wait" restored, 2026-10-17 (Codex's package review of the intelligence round, row 8): the condensing had
@@ -76,10 +78,12 @@ REFERENCE_ASK_ONCE = ("By then it has launched, so the first time a remembered d
                       "project, say which it is and where it comes from (this project, or another on this "
                       "machine), ask once, and take a standing yes without asking again.")
 REFERENCE_DISCOVER = ("`routemark discover --project` shows what did work on this project and on this machine, "
-                      "and its last line says which one `delegate` will take, where that choice comes from "
-                      "(this project, or this machine) and the run, in the words of `delegate`'s own first "
-                      "line: read it there before anything is launched. It prints no such line when nothing "
-                      "is remembered: then ask the user which, and pass all three flags for it.")
+                      "and its next-to-last line says which one `delegate` will take, where that choice comes "
+                      "from (this project, or this machine) and the run, in the words of `delegate`'s own "
+                      "first line; its last line says that combination's own record on this project, with its "
+                      "counts, or that it has none there: read them there before anything is launched. It "
+                      "prints neither line when nothing is remembered: then ask the user which, and pass all "
+                      "three flags for it.")
 # DISC-2: `delegate._finish` remembers a combination only when the run did work AND was not interrupted.
 REFERENCE_WORKED = ("\"Worked\" is the last run that did work and was not stopped, which is not the same as "
                     "one whose result passed review.")

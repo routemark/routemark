@@ -4982,6 +4982,28 @@ MUTATIONS += [
         [(COPY_PY, _READ_WITH_NO_REPLACEMENT, "cwd=project_root, ok=(0, 128))\n")]),
 ]
 
+# --- DISC-4, the versions said side by side (ROU-220, 2026-12-09) ------------------------------------------------
+#
+# `report.versions_ran` reads a version off a record through `summary._a_version` in two places, the last merged
+# task's and the image's, and `discover --project` prints what it hands back with no remover of its own: each
+# reading is the one mechanism for its path, so each has its row, and the test's records carry the credential BARE.
+DISC_4_VERSIONS = _where("test_disc_4_versions_said_guarantees.py")
+GUARANTEE_FILES += (DISC_4_VERSIONS,)
+REPORT_PY = "src/routemark/report.py"
+_V = f"{DISC_4_VERSIONS}::test_disc_4_a_version_off_a_record_is_said_as_its_number_and_a_credential_in_it_never"
+_A_RECORD_VERSION_PRINTED = "a credential in a run's recorded version was printed"
+
+MUTATIONS += [
+    Mutation(_V, "the last merged task's version is said as its record holds it, not read as a number",
+             _A_RECORD_VERSION_PRINTED,
+             [(REPORT_PY, '            merged_ran = _a_version(tip.get("version"))\n',
+               '            merged_ran = tip.get("version")\n')]),
+    Mutation(_V, "the image's version is said as the image run's record holds it, not read as a number",
+             _A_RECORD_VERSION_PRINTED,
+             [(REPORT_PY, '            image_ran = _a_version(account.get("version"))\n',
+               '            image_ran = account.get("version")\n')]),
+]
+
 NO_MECHANISM: dict[str, str] = {}
 
 

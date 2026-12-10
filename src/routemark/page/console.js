@@ -4072,7 +4072,16 @@ function harnessLine(ctx, name, given, used) {
                 (used[i].listed === undefined && read && names.indexOf(providerModel(used[i])) >= 0);
     strayModels += named ? 0 : 1;
   }
-  var card = {key: name, name: name, version: given ? text(given.version) : null,
+  // DISC-4, CON-1 (2026-12-09): the version the last merged task on this machine ran with, as the server read it
+  // (`versions_ran`), shown beside the installed one and never compared with it. None where the server gives none.
+  var lastMerged = null;
+  var ran = ctx.machine ? list(ctx.machine.versions_ran) : [];
+  for (i = 0; i < ran.length; i++) {
+    if (word(obj(ran[i]).harness) === name) {
+      lastMerged = text(obj(ran[i]).last_merged);
+    }
+  }
+  var card = {key: name, name: name, version: given ? text(given.version) : null, lastMerged: lastMerged,
                  executable: given ? text(given.executable) : null, logins: logins,
                  // The document's own null: the harness was asked and gave no version.
                  noVersion: given !== null && given.version === null ? "It did not answer --version." : null,
@@ -7286,6 +7295,23 @@ function loginsNode(logins) {
   return box;
 }
 
+// The installed version and, beside it, the version the last merged task on this machine ran with: two facts as
+// they were read, side by side, never compared (DISC-4). Null where there is neither.
+function lastMergedSaid(number) {
+  return "the last merged task on this machine ran " + number;
+}
+
+function versionsSaid(harness) {
+  var said = [];
+  if (harness.version) {
+    said.push("version " + harness.version);
+  }
+  if (harness.lastMerged) {
+    said.push(lastMergedSaid(harness.lastMerged));
+  }
+  return said.length ? said.join(MID) : null;
+}
+
 // What one harness answered, beneath its name: where it is, the logins it reports as it words them, the
 // page's own line for each question that went unanswered, and its providers.
 function harnessBody(page, harness) {
@@ -7321,7 +7347,7 @@ function drawDelegates(page) {
   var i;
   for (i = 0; i < page.harnesses.length; i++) {
     var harness = page.harnesses[i];
-    cards.appendChild(card("card-harness", cardHead(harness.name, harness.version ? "version " + harness.version : null,
+    cards.appendChild(card("card-harness", cardHead(harness.name, versionsSaid(harness),
                                                     partsNode(harness.summaryParts, harness.summary), null, harness.window),
                            harnessBody("delegates", harness)));
   }
@@ -7484,6 +7510,7 @@ function drawMachine(page) {
     harnessLines.push(foldNode("machine/harness/" + h.key, "fold-line fold-top", [
       el("span", "fold-title strong", h.name),
       h.version ? el("span", "fold-version num", "version " + h.version) : null,
+      h.lastMerged ? el("span", "fold-version num", lastMergedSaid(h.lastMerged)) : null,
       windowNode(h.window),
       el("span", "grow"),
       el("span", "fold-counts num", partsNode(h.summaryParts, h.summary))

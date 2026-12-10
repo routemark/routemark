@@ -151,6 +151,13 @@ def shape(values: list, path: str = "") -> set[tuple[str, str]]:
 
 def test_the_served_document_has_exactly_the_keys_and_types_of_the_agreed_fixture(here, page):
     everything_on_it(here)
+    # A merged task, so `versions_ran` has an entry to compare (ROU-220).
+    merged = state.open_home() / "runs" / "20261101T100000-aaaaaa"
+    merged.mkdir(parents=True)
+    (merged / "run.json").write_text(json.dumps({
+        "run": merged.name, "project": str(here / "app"), "harness": "opencode", "provider": "fakeprovider",
+        "model": "fake-model", "version": "1.18.33", "started": "2026-11-01T09:00:00+00:00",
+        "merge": {"at": "2026-11-01T10:00:00+00:00"}}))
     with console.start() as running:
         status, _, body = ask(running, ADDRESS, cookie=let_in(running))
     assert status == 200

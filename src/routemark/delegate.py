@@ -2597,7 +2597,8 @@ def _read_the_project_first(account: dict, record_dir: Path, stopped: list[str],
 def remembered_said(default: dict) -> str:
     """The combination `discover.default_combination` chose and where the choice came from, in the one
     wording both places that say it carry: the first line of a `delegate` given none of
-    --harness/--provider/--model, and the last line of `routemark discover --project` (ROU-94), which
+    --harness/--provider/--model, and the next-to-last line of `routemark discover --project` (ROU-94), the
+    line before the pick's own record, which
     says it before anything is launched. One wording, so the two never name it differently.
 
     What is read off a used-combination file is somebody's own typing (a name, and a run id off a

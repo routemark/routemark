@@ -1,6 +1,6 @@
 # Starting recommendations for delegates
 
-Date: 2026-09-19. Advice, not a rule: every number below is
+Date: 2026-12-10. Advice, not a rule: every number below is
 sourced and dated, ages within weeks, and this machine's own track record
 (`routemark report`) comes to outweigh it as that record grows. Nothing here
 permits or forbids a harness, model or vendor. This document takes no
@@ -46,11 +46,10 @@ ways to get access, listed by kind, not ranked and not endorsed (written
 
 - **Models run on the user's own machine**, for example Ollama. No per-token
   bill and nothing leaves the machine; what can be run, and how fast, depends
-  on its memory and processor, and the larger models in the tables below
-  usually will not fit.
+  on its memory and processor, and larger models usually will not fit.
 - **One account that reaches many models from many makers**, for example
   OpenRouter. One key, pay for what is used; a simple way to try several
-  models from the tables below without an account with each maker.
+  models without an account with each maker.
 - **A model maker's or lab's own service**, for example Nous Portal for Nous
   Research's models, or the API of whichever maker's model the user wants.
 - **A subscription the user already pays for**, where the harness can log in
@@ -108,121 +107,131 @@ inside.
 
 ## Fitness by kind of work
 
-The evidence below is public benchmark and leaderboard data, dated to when it
-was published, not to when it was read. Naming a model identifies which
-model was measured; it is not a recommendation to prefer its maker.
+The findings below are public, each about a kind of work: a language or a
+stack, well-specified or long-horizon. None names a model. Each says its
+source, the day the source was published or last updated, and the day it was
+last checked.
 
-### Front end — React, TypeScript, CSS
+### Java and other languages that are not Python
 
-Source: a human side-by-side preference vote on generated web apps (not a
-correctness test against a spec), 2026-09-11.
-
-| Model | Result |
-|---|---|
-| Kimi K3 | #3 of 127 models |
-| Qwen3.8-Flash-Next | #11 of 127 |
-| GLM-5.3 | top 15 of 127 |
-| GLM-5.3-Flash | top 16 of 127 |
-| DeepSeek V4.1 Flash | #17 of 127 |
-
-This shows these models produce plausible, working-looking React apps from a
-prompt, in a preference vote. It does not show they will correctly implement
-an arbitrary front-end ticket in an existing large codebase.
-
-### Python — well-specified, single- or few-file work
-
-SWE-bench Verified is drawn entirely from 12 Python repositories, nearly half
-of them Django — read the row below as "well-specified, few-file Python
-bug-fixing," not general Python capability. Figures are vendor-reported, not
-independently reproduced, 2026-07-24 to 2026-09-14.
-
-| Model | Result |
-|---|---|
-| DeepSeek-V4-Pro-Max | 80.6% SWE-bench Verified |
-| MiniMax M3 | 80.5% SWE-bench Verified |
-| Kimi K2.6 | 80.2% SWE-bench Verified |
-| Qwen3.8-Flash-Next | 62.5% SWE-bench Pro (the harder variant) |
-
-This says nothing about open-ended feature work with no test to check
-against, or about data-science/ML Python specifically.
-
-### Java
-
-Three independent benchmarks found the same gap, and no lower-cost model was
-an exception:
-
-- Amazon's SWE-PolyBench (2110 tasks, Java/JS/TS/Python): current models
-  resolve under 10% of non-Python tasks including Java, versus 30-40% of
-  Python tasks, same models (2026-04-10).
-- IBM's ScarfBench (enterprise Java framework migration): under 10%
-  behavioral success across every agent tested (2026-06-30).
-- No lower-cost model was found with a credible, dated Java-specific score
-  above roughly 60% on any real-issue benchmark; most real-issue Java
-  benchmarks put every model, premium included, under 40%.
+- Multi-SWE-Bench (seven languages, 1,632 tasks), as reported in an article
+  on Amazon's SWE-PolyBench (2,110 tasks in Java, JavaScript, TypeScript and
+  Python): an average resolve rate below 10% on the languages that are not
+  Python, where the same models score above 30 to 40% on Python tasks. That is
+  an average over the languages that are not Python, not a figure for Java.
+  Source: agentmarketcap.ai/blog/2026/04/10/swe-polybench-amazon-multi-language-coding-agent-benchmark
+  (2026-04-10), last checked 2026-12-10.
+- IBM Research's ScarfBench (migrating enterprise Java applications from one
+  framework to another): even the strongest agents tested achieved under 10%
+  behavioral success. Source: huggingface.co/blog/ibm-research/scarfbench
+  (2026-06-30), last checked 2026-12-10.
 
 ### Swift (iOS) and Flutter/Dart
 
-The one benchmark built from a real production Swift/Objective-C codebase
-found a hard ceiling for every model and harness tested, premium models
-included: the best of 22 agent-model combinations reached 12% task success,
-and the same model's score swung by up to 6x depending on which of four
-harnesses ran it (2026-02-10). No dedicated, statistically robust Flutter/Dart
-benchmark was found; the one available check is a single project scored once
-per model, which is not strong enough evidence to report as a fitness result
-here.
+- The one benchmark built from a real production Swift/Objective-C codebase
+  found a hard ceiling for every model and harness tested, premium models
+  included: the best of 22 agent-model combinations reached 12% task success,
+  and the same model's score swung by up to 6x depending on which of four
+  harnesses ran it. Source: SWE-Bench Mobile,
+  arxiv.org/html/2602.09540v1 (2026-02-10), last checked 2026-12-10.
+- The Flutter team has announced a benchmark of its own for Flutter and Dart.
+  Its page says evaluation tooling and benchmarks are coming, and holds no
+  result yet. Source: docs.flutter.dev/ai/flutter-bench (page last updated
+  2026-12-10), last checked 2026-12-10.
 
 ## Well-specified versus long-horizon
 
-- **A benchmark's version matters more than the model, for terminal/agentic
-  work.** Terminal-Bench 2.1 is close to saturated (most models score in the
-  80s-90s); versions 3.0 and 4.0 are much harder and unsaturated (best scores
-  in the 30s-40s as of 2026-09). Always check which version a score is from.
+- **A score from one version of a benchmark is not comparable with another
+  version's.** Terminal-Bench 4.0 removed 8 tasks and fixed 19 more, and its
+  scores are not comparable with those of 3.0 or 2.x. Always check which
+  version a score is from. Source:
+  codingfleet.com/blog/terminal-bench-4-leaderboard-2026 (updated 2026-11-13),
+  last checked 2026-12-10.
 - **The harness swings a model's score as much as the model does, on
   long-horizon work.** The Swift finding above is the clearest evidence: the
-  same model swung up to 6x by harness choice alone (2026-02-10). This is why
+  same model swung up to 6x by harness choice alone. This is why
   the choice of harness and the choice of model are separate questions.
-- **No dated, harness-comparable long-horizon trial isolating lower-cost
-  models was found, for any language.** Everything above is a short or
-  single-attempt measurement; a many-hour, many-commit trial is a gap in the
-  public evidence, not a negative finding.
+  Source: SWE-Bench Mobile, arxiv.org/html/2602.09540v1 (2026-02-10), last
+  checked 2026-12-10.
+- **No many-hour, many-commit repository trial that sets lower-cost models
+  apart was found.** The nearest is Long-Horizon Terminal-Bench: its 2.0
+  results (October 2026) are 15 models on 77 terminal tasks, one trial each,
+  with a 3-hour budget. The most any model solved was 36 of 77, and runs that
+  never pass still keep improving for hours. It is terminal tasks, not a
+  repository trial over many commits. Source: github.com/zli12321/lhtb (2.0
+  results, October 2026), last checked 2026-12-10.
 
-## What Routemark has measured itself
+## Where a model stands today
 
-On 2026-09-19, five real delegations ran against OpenCode 1.18.30 and real
-providers, on scratch projects with scratch state homes — one machine, a
-handful of runs, not a benchmark. Full detail is in
-`routemark-opencode/REPORT.md`. What they showed: usage is reported per step
-and has to be summed for the whole run, not read off the last step alone;
-continuing a session roughly halved the opening step's input tokens on the
-same task; and by the harness's own reported cost, the same small,
-well-specified edit cost roughly ninety times more on a large reasoning model
-than on a small fast one. That, with Prime's ten calls of 2026-09-21
-(`routemark-prime/REPORT.md`), is the entire real-run record this document can
-currently draw on — everything in the tables above is public evidence
-Routemark has not itself observed.
+Where a named model stands today on public benchmarks is not in this file:
+public scores of named models age within weeks. That is the Controller's to
+look up at the user's word, never unasked, the way section 2b of
+`REFERENCE.md` beside this file says.
+
+## Routemark's own record
+
+This is the record of real delegated work on the machines Routemark's
+maintainer uses, two Macs today, as `routemark report` reads it. It holds the
+projects the maintainer works on and the models the maintainer chose, and
+nothing else. The tasks differ from row to row, so no row is compared with
+another, and the rows are in alphabetical order, never best first. When you
+show it to a user, show every row in this order or none: do not pick rows by
+their counts. A model that is not in the table was tried on fewer than three
+tasks or not at all: its absence says nothing about it. The counts are tasks
+and merged as `routemark report` counts them: a task is one piece of delegated
+work that was merged or abandoned and stayed on one harness, provider and
+model throughout; merged is how many of those merged. Work still in flight is
+not counted, and neither is abandoned work the report sets aside: stopped by a
+person, a question asked and not continued, or a run that never did work. A
+row is shown where it holds at least three tasks. The record cannot show how a
+model will do on your project, your stack or your kind of task: your own
+`routemark report` is that, and it comes to outweigh this one as it grows.
+
+Record read on 2026-12-10 for release 0.1.4.
+
+| Harness | Provider | Model | Tasks | Merged |
+|---|---|---|---|---|
+| opencode | kimi-code-plan-global | k3 | 26 | 26 |
+| opencode | kimi-code-plan-global | k3.1-pro | 29 | 29 |
+| opencode | ollama-cloud | deepseek-v4-pro | 3 | 2 |
+| opencode | ollama-cloud | deepseek-v4.1-flash | 17 | 14 |
+| opencode | ollama-cloud | glm-5.3 | 11 | 11 |
+| opencode | ollama-cloud | glm-5.3-flash | 11 | 10 |
+| opencode | ollama-cloud | kimi-k3 | 34 | 26 |
+| opencode | opencode | glm-5.3-flash-free | 3 | 3 |
+| pi | kimi-coding | k3 | 5 | 4 |
+| pi | kimi-coding | k3.1-pro | 4 | 3 |
+| pi | ollama-cloud | glm-5.3 | 12 | 12 |
+
+Not in the table: 10 more combinations with fewer than 3 tasks each, 8 tasks between them, and 14 tasks that changed harness, provider, model or effort level partway and are in no row.
+
+What Routemark's first real runs showed about the harnesses themselves (how
+usage is reported, what continuing a session saves) is in
+`routemark-opencode/REPORT.md` and `routemark-prime/REPORT.md`, not repeated
+here.
 
 ## What is not known
 
-- The SWE-bench Verified and SWE-bench Pro figures above are vendor-reported;
-  no independent reproduction was found.
-- No dated, harness-comparable long-horizon (many-hour, many-commit) agentic
-  trial isolating lower-cost models was found, for any language.
-- No statistically robust Flutter/Dart benchmark was found.
+- No many-hour, many-commit repository trial that sets lower-cost models apart
+  was found, for any language.
+- For Flutter and Dart this file holds no result: the Flutter team's own
+  benchmark is announced and has none yet.
 - Prices move often enough that a number quoted today can be stale within
   weeks; this document does not carry them. Look them up when they matter, as
   the providers section says, and date what you find.
-- OpenCode (five delegations on 2026-09-19, and runs since) and Prime (ten
-  calls, 2026-09-21) have been run for real by Routemark, each on one machine
-  and one version; every model in the tables above is public evidence, not our
-  own observation.
+- Where a named model stands today on public benchmarks: this file does not
+  carry it, as the section above on that says.
+- Routemark's own record is one maintainer's work on two machines. It cannot
+  show how a model does on another project, stack or kind of task, and a
+  model's absence from it says nothing about that model.
 
 ## Sources
 
-- LMArena WebDev/Code Arena — arena.ai/leaderboard/code/webdev (2026-09-11)
-- SWE-bench Verified, vendor-aggregated — morphllm.com/best-ai-model-for-coding (2026-07-24)
-- SWE-bench Pro — morphllm.com/swe-bench-pro (2026-09-14)
-- SWE-PolyBench (Amazon) — agentmarketcap.ai/blog/2026/04/10/swe-polybench-amazon-multi-language-coding-agent-benchmark (2026-04-10)
-- ScarfBench (IBM Research) — huggingface.co/blog/ibm-research/scarfbench (2026-06-30)
-- SWE-Bench Mobile — arxiv.org/html/2602.09540v1 (2026-02-10)
-- Terminal-Bench 3.0 / 4.0 — benlm.ai/benchmarks/terminal-bench-3 (2026-09-18), codingfleet.com/blog/terminal-bench-4-leaderboard-2026 (2026-09-08)
+- Multi-SWE-Bench, as reported in an article on SWE-PolyBench (Amazon) — agentmarketcap.ai/blog/2026/04/10/swe-polybench-amazon-multi-language-coding-agent-benchmark (2026-04-10), last checked 2026-12-10
+- ScarfBench (IBM Research) — huggingface.co/blog/ibm-research/scarfbench (2026-06-30), last checked 2026-12-10
+- SWE-Bench Mobile — arxiv.org/html/2602.09540v1 (2026-02-10), last checked 2026-12-10
+- The Flutter team's benchmark page — docs.flutter.dev/ai/flutter-bench (page last updated 2026-12-10), last checked 2026-12-10
+- Terminal-Bench 4.0 — codingfleet.com/blog/terminal-bench-4-leaderboard-2026 (updated 2026-11-13), last checked 2026-12-10
+- Long-Horizon Terminal-Bench — github.com/zli12321/lhtb (2.0 results, October 2026), last checked 2026-12-10
+- Routemark's own record — `routemark report --json` on the two Macs Routemark's maintainer uses, read 2026-12-10 for release 0.1.4
 - Routemark's own real runs, 2026-09-19 — `routemark-opencode/REPORT.md`, from five real delegations through OpenCode 1.18.30 that day, on scratch projects
