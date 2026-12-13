@@ -9,13 +9,16 @@
 <meta property="og:description" content="Routemark gives Claude Code or Codex coding delegates, on a lower-cost model you choose. Your trusted harness keeps strategy, planning, review, and acceptance.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://routemark.ai/">
-<meta property="og:image" content="https://routemark.ai/routemark-card.jpg">
+<meta property="og:image" content="https://routemark.ai/routemark-card.jpg?v=3">
+<meta property="og:image:alt" content="Routemark. Keep your best model in charge. Delegate coding tasks from Claude Code or Codex. The Controller plans the task, a delegate writes code, and the Controller reviews it.">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.png">
 <link rel="preload" href="fonts/chivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="hero.css">
+<script src="hero.js" defer></script>
 </head>
 <body>
 
@@ -37,63 +40,158 @@
 
 <main id="top">
 
-  <section class="dark hero">
-    <div class="wrap">
-      <h1>Keep your best model <span class="hero-emphasis">in charge.</span></h1>
-      <p class="pitch">Routemark gives Claude Code or Codex coding delegates, on a lower-cost model you choose.
-        You stay in Claude Code or Codex, and your trusted harness keeps strategy, planning,
-        review, and acceptance. Delegates handle the bulk of coding and unit testing.</p>
-      <div class="start">
-        <a class="label primary-action" href="#install">Get started</a>
-        <a class="label arrow" href="#how">See how it works</a>
-      </div>
-      <p class="terms">Free under the Apache License 2.0. Open projects run on macOS, Linux, and Windows through WSL2;
-        sandboxed and image projects on macOS. Version 0.1.</p>
-    </div>
-  </section>
+  <div class="dark tour">
+    <div class="story">
+      <section class="hero">
+        <div>
+          <h1>Keep your best <br>model in charge.</h1>
+          <p class="pitch">Routemark gives Claude Code or Codex coding delegates, on a lower-cost model you choose.
+            You stay in Claude Code or Codex, and your trusted harness keeps strategy, planning,
+            review, and acceptance. Delegates handle the bulk of coding and unit testing.</p>
+          <div class="start">
+            <a class="label primary-action" href="#install">Get started</a>
+            <a class="label arrow" href="#how">See how it works</a>
+          </div>
+          <p class="terms">Free under the Apache License 2.0. Open projects run on macOS, Linux, and Windows through WSL2;
+            sandboxed and image projects on macOS. Version 0.1.</p>
+        </div>
+      </section>
 
-  <section class="band" id="why">
-    <div class="wrap">
-      <h2>Make your plan go further.</h2>
-      <p class="big muted">Make delegation part of your everyday workflow. Keep Claude Code or
-        Codex focused on strategy, planning, and review, while delegates on a lower-cost model handle
-        the bulk of coding and unit testing. The aim is to leave more of your premium usage for the work
-        that needs it.</p>
-      <details class="more">
-        <summary class="label">Why we built Routemark</summary>
-        <div class="gets">
-          <div>
-            <span class="label">01</span>
-            <h3>The ones you trust.</h3>
-            <p>Claude Code with Anthropic's models. Codex with OpenAI's. To us these are the best
-              pairings of harness and model there are right now, and the ones developers have come
-              to trust with real work.</p>
-          </div>
-          <div>
-            <span class="label">02</span>
-            <h3>They run out.</h3>
-            <p>Their usage is limited. Towards the end of the week the plan runs low, and the work
-              does not.</p>
-          </div>
-          <div>
-            <span class="label">03</span>
-            <h3>The wrong model gets promoted.</h3>
-            <p>So the high-stakes work gets finished on whatever is left. Or Claude Code or Codex
-              gets pointed at a cheaper model through another endpoint, and that model is now the
-              one writing your memories, creating your skills and setting your project's direction.
-              We think that is the risky part.</p>
-          </div>
-          <div>
-            <span class="label">04</span>
-            <h3>Promote the right one.</h3>
-            <p>You never needed your best model for everything. You needed it in charge of
-              everything. Keep it there, and give it a delegate for the bulk of the coding.</p>
+      <div class="route">
+        <div class="editor" aria-hidden="true"><code><b>const</b> task = <i>controller</i>.plan(request)
+  <b>const</b> copy = project.copy()
+  <b>async function</b> implement(task) {
+      <b>const</b> result = <i>await</i> delegate.run({
+          workspace: copy,
+          instructions: task.description,
+          checks: task.tests
+      })
+      <b>return</b> result.diff()
+  }
+
+  <b>const</b> change = <i>await</i> implement(task)
+  <b>const</b> report = <i>await</i> check(change)
+  <b>const</b> review = controller.review({
+      task, change, report
+  })
+
+  <b>function</b> summarize(review) {
+      <b>return</b> {
+          changes: review.files,
+          tests: report.results,
+          decision: review.verdict
+      }
+  }
+
+  <b>const</b> summary = summarize(review)
+  <i>display</i>(summary)
+  </code></div>
+        <div class="route-stage" role="img" aria-label="The Controller plans the task. A delegate writes and tests code in a private copy. The Controller reviews the result.">
+          <div class="model" aria-hidden="true">
+            <svg class="rails" viewBox="0 0 600 640" fill="none" stroke-linecap="round">
+              <defs>
+                <linearGradient id="ivory" x1="0" y1="1" x2="1" y2="0">
+                  <stop stop-color="#9a8b64"/><stop offset=".2" stop-color="#fffce3"/>
+                  <stop offset=".6" stop-color="#e2d6ad"/><stop offset=".88" stop-color="#fffdea"/><stop offset="1" stop-color="#b2a482"/>
+                </linearGradient>
+                <linearGradient id="brass" x1="0" x2="1" y1="1" y2="0">
+                  <stop stop-color="#9e5200"/><stop offset=".25" stop-color="#ffcd30"/><stop offset=".45" stop-color="#ffe07c"/>
+                  <stop offset=".68" stop-color="#f4a208"/><stop offset="1" stop-color="#ffdf57"/>
+                </linearGradient>
+                <linearGradient id="ends" x2="0" y2="1">
+                  <stop stop-color="white" stop-opacity="0"/><stop offset=".09" stop-color="white"/>
+                  <stop offset=".9" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+                </linearGradient>
+                <mask id="fade" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="640">
+                  <rect width="600" height="640" fill="url(#ends)"/>
+                </mask>
+                <path id="spine" d="M20 660 L485 -20"/>
+                <path id="out" d="M150 470 C 241 470 242 374 330 374 S430 362 456 320"/>
+                <path id="back" d="M456 320 C 534 196 398 210 396 110"/>
+                <g id="branch"><use href="#out"/><use href="#back"/></g>
+              </defs>
+              <g mask="url(#fade)">
+                <use href="#spine" stroke="#655d45" stroke-width="21" y="5"/>
+                <use href="#spine" stroke="url(#ivory)" stroke-width="21"/>
+                <use href="#spine" stroke="#fffdeb" stroke-width="2" x="-7" y="-4"/>
+                <use href="#branch" stroke="#803f06" stroke-width="18" y="5"/>
+                <use href="#branch" stroke="url(#brass)" stroke-width="18"/>
+                <use href="#branch" stroke="#fff3a8" stroke-width="2" x="-3" y="-6"/>
+              </g>
+            </svg>
+            <div class="packet"></div>
+            <div class="station" id="plan">
+              <div class="base"></div><div class="glow"></div>
+              <div class="disc"><div class="face">
+                <svg viewBox="0 0 64 64"><path d="M32 13 C30 3 16 4 15 15 Q5 18 8 28 Q0 38 11 45 C9 57 25 63 32 53 Z M15 15 Q14 23 22 23 M11 45 Q13 38 20 38 M32 29 Q23 29 24 36" stroke-width="4.5" id="half"/><use href="#half" transform="translate(64 0) scale(-1 1)"/></svg>
+                <div class="glint"></div>
+              </div></div>
+            </div>
+            <div class="caption plan-label">Controller<span>Plans the task</span></div>
+            <div class="station" id="build">
+              <div class="base"></div><div class="glow"></div>
+              <div class="disc"><div class="face">
+                <svg viewBox="0 0 64 64"><path d="M18 17 3 32 18 47 M46 17 61 32 46 47 M38 8 26 56"/></svg>
+                <div class="glint"></div>
+              </div></div>
+            </div>
+            <div class="caption build-label">Delegate<span>Codes and tests</span></div>
+            <div class="station" id="review">
+              <div class="base"></div><div class="glow"></div>
+              <div class="disc"><div class="face">
+                <svg viewBox="0 0 64 64"><path d="M10 33 26 48 55 16" stroke-width="9"/></svg>
+                <div class="glint"></div>
+              </div></div>
+            </div>
+            <div class="caption review-label">Review<span>By the Controller</span></div>
           </div>
         </div>
-      </details>
-    </div>
-  </section>
+        <button type="button" class="transport" hidden>Play</button>
+      </div>
+      <section id="why">
+        <div>
+          <h2>Make your plan go further.</h2>
+          <p class="big muted">Make delegation part of your everyday workflow. Keep Claude Code or
+            Codex focused on strategy, planning, and review, while delegates on a lower-cost model handle
+            the bulk of coding and unit testing. The aim is to leave more of your premium usage for the work
+            that needs it.</p>
+          <details class="more">
+            <summary class="label">Why we built Routemark</summary>
+            <div class="gets">
+              <div>
+                <span class="label">01</span>
+                <h3>The ones you trust.</h3>
+                <p>Claude Code with Anthropic's models. Codex with OpenAI's. To us these are the best
+                  pairings of harness and model there are right now, and the ones developers have come
+                  to trust with real work.</p>
+              </div>
+              <div>
+                <span class="label">02</span>
+                <h3>They run out.</h3>
+                <p>Their usage is limited. Towards the end of the week the plan runs low, and the work
+                  does not.</p>
+              </div>
+              <div>
+                <span class="label">03</span>
+                <h3>The wrong model gets promoted.</h3>
+                <p>So the high-stakes work gets finished on whatever is left. Or Claude Code or Codex
+                  gets pointed at a cheaper model through another endpoint, and that model is now the
+                  one writing your memories, creating your skills and setting your project's direction.
+                  We think that is the risky part.</p>
+              </div>
+              <div>
+                <span class="label">04</span>
+                <h3>Promote the right one.</h3>
+                <p>You never needed your best model for everything. You needed it in charge of
+                  everything. Keep it there, and give it a delegate for the bulk of the coding.</p>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
 
+    </div>
+  </div>
   <section class="band" id="split">
     <div class="wrap">
       <h2>Execution goes. Strategy stays.</h2>

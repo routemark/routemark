@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I did eight coding tasks twice to see when delegating from Claude Code pays | Routemark</title>
+<meta name="description" content="Eight real tasks, each done twice: once delegated through Routemark, once by Claude Code on its own. The bigger the task, the bigger the saving. Small tasks cost more delegated than done directly.">
+<meta property="og:title" content="I did eight coding tasks twice to see when delegating from Claude Code pays">
+<meta property="og:description" content="Eight real tasks, each done twice: once delegated through Routemark, once by Claude Code on its own. The bigger the task, the bigger the saving. Small tasks cost more delegated than done directly.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://routemark.ai/eight-tasks">
+<meta property="og:image" content="https://routemark.ai/routemark-card.jpg?v=3">
+<meta property="og:image:alt" content="Routemark. Keep your best model in charge. Delegate coding tasks from Claude Code or Codex. The Controller plans the task, a delegate writes code, and the Controller reviews it.">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.png">
+<link rel="preload" href="fonts/chivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="name" href="index.html"><img src="logo.png" alt="" width="32" height="32"><span class="label">Routemark</span></a>
+    <nav aria-label="The site">
+      <a class="label far" href="index.html#how">How it works</a>
+      <a class="label far" href="index.html#guarantees">Guarantees</a>
+      <a class="label mid" href="index.html#limits">Limits</a>
+      <a class="label mid" href="https://github.com/routemark/routemark">GitHub</a>
+      <a class="label go" href="index.html#install">Install</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="dark page-head">
+    <div class="wrap">
+      <span class="label">Measured 4 to 7 December 2026, on Routemark 0.1.2</span>
+      <h1>I did eight coding tasks twice to see when delegating from Claude Code pays</h1>
+    </div>
+  </section>
+
+  <div class="wrap doc">
+    <nav class="toc" aria-label="On this page">
+      <ol>
+        <li><a href="#what">What Routemark is</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#measured">What I measured</a></li>
+        <li><a href="#costs">What it costs</a></li>
+        <li><a href="#else">When something else is the better choice</a></li>
+        <li><a href="#try">Try it on your own work</a></li>
+      </ol>
+    </nav>
+
+    <div class="prose">
+
+      <section id="why">
+        <p>I work in Claude Code every day, and I run out of plan usage before I run out of work.
+          When it happens differs from one developer to the next, and for me from one week to the
+          next. It still happens.</p>
+        <p>There are three usual ways out. The first is to buy more usage from Anthropic or OpenAI
+          at API prices, which for the amount of work I do is extremely expensive. The second is to
+          point Claude Code at a cheaper model. Then the cheaper model is the one planning the
+          work, writing the project's memory and deciding what is good enough to keep. I have seen
+          it happen: a cheaper model ran a project's predefined skills wrong and set the project on
+          the wrong path. The third is to finish the rest of the work in another harness on a
+          cheaper model, the strategic, high-stakes work included. That puts the quality of the
+          project at risk as well.</p>
+        <p>I do not think that was bad luck. Anthropic makes both Claude Code and the models it
+          runs. OpenAI makes both Codex and its models. Each can tune one for the other. Neither
+          can test its models in every other harness, or every other model in its own. To me the
+          harness and the model made for it are most effective together, and that is the pairing I
+          did not want to break. I never needed my best model for every line of code. I needed it
+          in charge of every line.</p>
+        <p>So I built Routemark, and then I measured whether it pays. The bigger the task, the
+          bigger the saving. The largest of the eight I ran saved 38%, and that is the largest I
+          ran, not a limit: the line through the eight is still rising there. Small tasks cost more
+          delegated than done directly. This post is both halves.</p>
+      </section>
+
+      <section id="what">
+        <h2>What Routemark is</h2>
+        <p><a href="https://github.com/routemark/routemark">Routemark</a> is a command-line tool
+          and a set of skills for Claude Code and Codex. It is free under the Apache License 2.0.
+          I also sell <a href="team.html">a paid service for teams</a>, which this post is not
+          about.</p>
+      </section>
+
+      <section id="how">
+        <h2>How it works</h2>
+        <p>Claude Code or Codex stays in the session, on the model it was made for. Routemark
+          calls it the Controller. It writes the task and hands it to a delegate: another coding
+          agent (OpenCode, Prime or Pi) on a lower-cost model you choose, under its own login, on
+          your own machine.</p>
+        <p>The delegate never touches your repository. It works in a private copy. When it
+          finishes, Routemark captures its result as one exact tree, runs your project's checks on
+          that tree, and shows the Controller the exact diff. The Controller reviews it. That tree,
+          and nothing else, is what merges.</p>
+        <p>Four things hold along the way:</p>
+        <ul>
+          <li>A delegate never writes to your real repository.</li>
+          <li>What merges is exactly the tree that was judged.</li>
+          <li>A credential the scan finds, brought in by the delegate, stops the merge until you
+            clear that finding yourself, with a reason.</li>
+          <li>Nothing merges without a review on record, unless you waive it yourself.</li>
+        </ul>
+        <p>On an open project, the default, these hold against mistakes and ordinary misbehaviour.
+          They do not hold against a delegate deliberately attacking Routemark's own files. For
+          that there are sandboxed projects and container images, on macOS.</p>
+      </section>
+
+      <section id="measured">
+        <h2>What I measured</h2>
+        <p>Eight results, and a line drawn through them. Read off that line, a large task, about
+          350,000 tokens, saves about 36% of what it would have cost the Claude plan. A small one,
+          about 125,000 tokens, costs about 16% more. The bigger the task, the bigger the
+          saving.</p>
+        <p>Here are the eight.</p>
+        <p>I took eight real tasks from an app I am building: a maths-practice app for children,
+          with a Python backend and a React web app. Each task was done twice from the same commit,
+          in a fresh copy of the repository and a fresh Claude Code session: once delegated through
+          Routemark, once by Claude Code on its own. Which went first alternated from task to task.
+          Both results were judged by the app's own checks, its browser tests, and tests written
+          before either run and shown to neither. The delegated result was kept and is in the app
+          today. The other was read and thrown away.</p>
+        <div class="scroll">
+        <table id="tasks" class="figures told">
+          <tr><th>The task</th><th class="n">Alone</th><th class="n">Delegated</th><th class="n">Delegating cost</th></tr>
+          <tr><td>Rules for when a child's attention drifts, as a state machine</td><td class="n">122,704</td><td class="n">150,502</td><td class="n more">23% more</td></tr>
+          <tr><td>Practice problems for multiplying decimals</td><td class="n">136,960</td><td class="n">150,603</td><td class="n more">10% more</td></tr>
+          <tr><td>Practice problems for dividing, adding and subtracting decimals</td><td class="n">140,323</td><td class="n">145,775</td><td class="n more">4% more</td></tr>
+          <tr><td>A parent downloads everything recorded about a child; deleting an account deletes its children's records</td><td class="n">167,427</td><td class="n">157,454</td><td class="n less">6% less</td></tr>
+          <tr><td>A second sign-in before the parent's pages</td><td class="n">196,192</td><td class="n">151,805</td><td class="n less">23% less</td></tr>
+          <tr><td>A word's card and check questions before a problem that uses it</td><td class="n">239,170</td><td class="n">190,093</td><td class="n less">21% less</td></tr>
+          <tr><td>What the app does when a child drifts or gets frustrated</td><td class="n">263,853</td><td class="n">209,817</td><td class="n less">20% less</td></tr>
+          <tr><td>What the app asks next after a child fails a target</td><td class="n">357,992</td><td class="n">221,210</td><td class="n less">38% less</td></tr>
+        </table>
+        </div>
+        <p>The setup, the same throughout: Claude Code on Opus 5.5 at its default settings as the
+          Controller; OpenCode 2.2.5 running k3.1-pro on the Kimi coding plan, inside a container
+          image, as the delegate; Routemark 0.1.2; one Mac; 4 to 7 December 2026. The figures are
+          fresh tokens over a whole Claude Code session: input newly sent, output, and what is
+          newly written to cache. Cache reads are not in the figure.</p>
+        <p>The pattern is plain in the table. A delegated task cost the Controller about 100,000
+          tokens whatever its size, plus about 36 for every 100 the task would have cost it alone.
+          No delegated task came in under 145,000. So a task that would cost 125,000 alone cannot
+          win, and a task that would cost 350,000 alone saves about 36%. The two ways cost the same
+          at about 150,000.</p>
+        <p>The largest task I ran, about 358,000 tokens, saved 38%, a little better than the line
+          gives at that size. The line does not stop there. It puts a 400,000-token task at about
+          39% saved and a 500,000-token one at about 44%. Both are larger than anything I ran, so
+          they are the line's figures, not measured ones.</p>
+        <p>Lines of code were a poor guide to size. What made a task expensive for Claude Code on
+          its own was how much of the existing app it had to read and keep in mind.</p>
+        <p>One thing to weigh. I wrote the task list and the counting rule down before the first
+          run, and changed both after seeing results. Counted the other way, by Routemark's own
+          record of each task, two of the eight saved, two came out even and four cost more.
+          <a href="measured.html#changed">The measured page</a> says what changed and why, and
+          shows every task by both counts.</p>
+      </section>
+
+      <section id="costs">
+        <h2>What it costs</h2>
+        <ul>
+          <li><strong>Time.</strong> Delegating was slower every time: 15 to 110 minutes, against 6
+            to 39 alone. Most of that is waiting for the delegate.</li>
+          <li><strong>The delegate's plan.</strong> Each task moved 95,000 to 301,000 tokens to the
+            delegate's plan. That plan is not free. It is a cheaper one.</li>
+          <li><strong>Your review.</strong> Both builds passed the same tests and still made
+            different choices. Read what comes back.</li>
+        </ul>
+        <p>All eight merged at the first attempt. A task that is sent back costs more. That, and
+          Codex as the Controller, are not measured here.</p>
+      </section>
+
+      <section id="else">
+        <h2>When something else is the better choice</h2>
+        <ul>
+          <li><strong>You want to stay on Claude's models, or on OpenAI's.</strong> Claude Code's
+            own subagents and Codex's own subagents can run on a smaller model with nothing to
+            install. A Claude Code subagent's usage counts toward the same limits as your main
+            conversation, and OpenAI says switching models does not restore allowance in a shared
+            usage pool.</li>
+          <li><strong>You hold both plans and want a second trusted opinion.</strong> OpenAI's
+            Codex plugin for Claude Code lets Claude Code ask Codex for a review or hand it a
+            task.</li>
+          <li><strong>You want another model running the whole session.</strong> A model router
+            does that, and it is the quickest way to try one.</li>
+          <li><strong>The task is small.</strong> Let Claude Code or Codex do it directly.</li>
+        </ul>
+        <p>Routemark is for the case left over: the work is substantial, you want it done on a
+          lower-cost model, and you want the model you trust to review every line before it
+          merges.</p>
+      </section>
+
+      <section id="try">
+        <h2>Try it on your own work</h2>
+        <pre><code>uv tool install routemark
+routemark skills install</code></pre>
+        <p>Then open Claude Code or Codex. <code>routemark report</code> shows what each merged
+          task cost your Controller, read from your own sessions. Figures vary with your project,
+          your technology and the kind of task, so yours are the ones that count.</p>
+        <p>Routemark sends me nothing unless you connect an organisation's key, so I hear how it
+          went only when you tell me. If your figures come out differently from mine,
+          <a href="https://github.com/routemark/routemark/issues">I would like to see them</a>.</p>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="name" href="index.html"><img src="logo.png" alt="" width="32" height="32"><span class="label">Routemark</span></a>
+    <div class="words">
+      <p>Free under the Apache License 2.0, copyright Saar Inc. The name Routemark is Saar Inc.'s
+        mark, and the licence grants no right to it, except to say where the software comes from. Claude and Codex are the names of other
+        companies' products; Routemark is not affiliated with either.</p>
+      <nav aria-label="The site's other pages">
+        <a class="label" href="index.html">Home</a>
+        <a class="label" href="docs.html">Developer docs</a>
+        <a class="label" href="terms.html">Terms and privacy</a>
+        <a class="label" href="https://saarinc.tech">Saar Inc.</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
