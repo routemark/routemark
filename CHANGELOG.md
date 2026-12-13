@@ -4,6 +4,18 @@ What changed in each version of Routemark, newest first, in the words of someone
 using it. Dates are the day the version reached PyPI (UTC). Every version before
 `0.1.0` was a pre-release of it: an alpha (`a`) or a beta (`b`).
 
+## 0.1.5 (2026-12-13)
+
+Nothing in how Routemark behaves has changed since `0.1.4`: no command, and no skill's instructions.
+
+- **The package's page on PyPI says what Routemark is in one line, and links to the documentation and to where
+  problems are reported.** The line now reads: "A command-line tool and skills for Claude Code and Codex: hand
+  coding work to a lower-cost coding agent on your machine, review it, and merge only what passed."
+- **The record in the starting advice was read again for this release.** Every count in `RECOMMENDATIONS.md` is
+  what it was on 2026-12-10, and each public source it cites was read again on 2026-12-13 with no finding
+  changed. Only its dates moved. Run `routemark skills install` after upgrading if you want your installed copy
+  to carry them.
+
 ## 0.1.4 (2026-12-10)
 
 - **`routemark discover --project` says which version of each harness the last merged task on the project ran

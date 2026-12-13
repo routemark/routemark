@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Routemark developer docs</title>
 <meta name="description" content="How Routemark works: the private copy, the judged tree, the review, the merge, the sandbox, and every command.">
+<meta property="og:title" content="Routemark developer docs">
+<meta property="og:description" content="How Routemark works: the private copy, the judged tree, the review, the merge, the sandbox, and every command.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://routemark.ai/docs">
+<meta property="og:image" content="https://routemark.ai/routemark-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.png">
 <link rel="preload" href="fonts/chivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
@@ -37,6 +45,7 @@
     <nav class="toc" aria-label="On this page">
       <ol>
         <li><a href="#idea">The idea in one minute</a></li>
+        <li><a href="#compare">How it compares</a></li>
         <li><a href="#words">The words</a></li>
         <li><a href="#run">The life of a run</a></li>
         <li><a href="#projects">Projects</a></li>
@@ -71,6 +80,37 @@
           and not a service. Without a key it calls no service. With one, it sends the facts of
           the projects that name an organisation to that organisation's record, and reads that
           organisation's lines back.</p>
+      </section>
+
+      <section id="compare">
+        <h2>How it compares</h2>
+        <p>Several tools let one coding agent hand work to another model. They solve different
+          problems. This is where each fits, as their own pages described them on 12 December
+          2026.</p>
+        <p><strong>Claude Code's own subagents.</strong> A subagent can run on a smaller Claude
+          model, in its own worktree, with nothing to install. Its usage counts toward the same
+          limits as your main conversation. Choose it when you want to stay on Claude's models.
+          Routemark's delegate runs on another provider's model, under its own login.</p>
+        <p><strong>Codex's own subagents.</strong> A subagent can run on a smaller OpenAI model,
+          with nothing to install. OpenAI says switching models does not restore allowance in a
+          shared usage pool. Choose it when you want to stay on OpenAI's models. Routemark's
+          delegate runs on another provider's model, under its own login.</p>
+        <p><strong>OpenAI's Codex plugin for Claude Code.</strong> It lets Claude Code ask Codex
+          for a review or hand it a task. Choose it when you hold both plans and want a second
+          trusted model's opinion. Routemark is for the other case: the work goes to a lower-cost
+          model, and the model you trust reviews it.</p>
+        <p><strong>Model routers and gateways.</strong> A router points Claude Code or Codex
+          itself at another provider's model. It is the quickest way to try another model, and
+          the right choice when you want that model running the whole session. With Routemark the
+          session stays on the model you trust. Only the task you hand over runs elsewhere, in a
+          private copy, and comes back for review.</p>
+        <p><strong>What Routemark adds in each case.</strong> The delegate works in a private
+          copy of your repository. Checks run on its result. Nothing merges without a review on
+          record, unless you waive it yourself. <code>routemark report</code> shows what each
+          merged task cost your Controller.</p>
+        <p><strong>What it costs you.</strong> A delegated task takes longer, and a small task is
+          better done directly. What we measured on our own tasks is on
+          <a href="measured.html">the measured page</a>.</p>
       </section>
 
       <section id="words">
