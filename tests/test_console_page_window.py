@@ -51,13 +51,16 @@ function windowed(from, to, open, none) {
   doc.delegated.chains_total = 3;
   doc.delegated.tasks = doc.delegated.tasks.slice(0, 3);
   doc.delegated.merged_totals.tokens_moved_to_delegate = 123456;
+  doc.delegated.merged_totals.tokens_moved_to_delegate_tasks = 3;
   doc.reviewers.reviews = 7;
   doc.reviewers.by_reviewer = [{harness: "claude-code", model: "claude-opus-5-5", reviews: 7, rejected: 3, adversarial: 2}];
   Object.assign(doc.track_record.by_delegate[0],
-                {tasks: 3, merged: 3, attempts: 6, failed: 2, sent_back: 2, tokens_moved_to_delegate: 123456});
+                {tasks: 3, merged: 3, attempts: 6, failed: 2, sent_back: 2, tokens_moved_to_delegate: 123456,
+                 tokens_moved_to_delegate_tasks: 3});
   doc.direct = {total: 6, ended: 5};
   doc.claude_usage.headline.loop_per_task = 13579;
-  Object.assign(doc.projects[0], {chains_total: 3, merged: 3, tokens_moved_to_delegate: 123456});
+  Object.assign(doc.projects[0], {chains_total: 3, merged: 3, tokens_moved_to_delegate: 123456,
+                                  tokens_moved_to_delegate_tasks: 3});
   return doc;
 }
 const NOV = {from: "2026-11-01", to: "2026-11-30"};
@@ -335,6 +338,12 @@ function first(node, test) {
   return found;
 }
 function nameOf(up) {
+  if (up.classes.includes("model-more")) return "model details";
+  if (up.classes.includes("brief-results")) return "results";
+  if (up.classes.includes("brief-fold")) return up.getAttribute("data-open");
+  if (up.classes.includes("controllers-panel")) return "work";
+  if (up.classes.includes("delegates-compare")) return "comparison";
+  if (up.classes.includes("delegates-harness")) return "harness:" + first(up.parent, n => n.classes && n.classes.includes("brief-title")).textContent;
   if (up.classes.includes("tile")) return "tile:" + first(up, n => n.classes && n.classes.includes("label")).textContent;
   if (up.classes.includes("card")) return "card:" + first(up, n => n.tagName === "H2").textContent;
   return "fold:" + first(up, n => n.classes && n.classes.includes("fold-title")).textContent;
@@ -343,8 +352,10 @@ const said = {};
 walk(hosts["view"], n => {
   if (n.classes && n.classes.includes("window-said")) {
     let up = n.parent;
-    while (up && !(up.classes && (up.classes.includes("tile") || up.classes.includes("card") ||
-                                  up.classes.includes("fold-top")))) up = up.parent;
+    while (up && !(up.classes && (up.classes.includes("tile") || up.classes.includes("card") || up.classes.includes("model-more") ||
+                                  (up.classes.includes("brief-fold") && up.getAttribute("data-open").startsWith("project/")) ||
+                                  up.classes.includes("controllers-panel") || up.classes.includes("delegates-compare") || up.classes.includes("delegates-harness") ||
+                                  up.classes.includes("fold-top") || up.classes.includes("brief-results")))) up = up.parent;
     const where = up ? nameOf(up) : "page";
     (said[where] = said[where] || []).push(n.textContent);
   }
@@ -358,29 +369,23 @@ WHOLE = "Whole record"
 
 # Each view, and each place on it that gives a figure from the report document. A figure from another
 # document beside them that is over the whole record says so.
-OVERVIEW = {"tile:Claude's own cost of delegating per merged task": WINDOW, "tile:Merged": WINDOW,
+OVERVIEW = {"tile:Claude's own cost of delegating per merged task": WINDOW, "results": WINDOW,
             "tile:The delegate's tokens on those tasks": WINDOW, "tile:Routemark or contract": WINDOW,
             "card:Tasks by the day they finished": WINDOW, "card:Failed or sent back": WINDOW,
             "card:Delegates": WINDOW, "card:Projects": WINDOW}
 SAID = {
     "#overview": dict(OVERVIEW, **{"tile:Attempts per merged task": WINDOW}),
     "#overview~kimi-code-plan-global~k3": dict(OVERVIEW, **{"tile:Attempts per finished task": WINDOW}),
-    "#runs": {"tile:Failed attempts": WINDOW, "tile:Sent back by review": WINDOW, "card:Finished": WINDOW},
-    "#projects": {"tile:Projects": WHOLE, "tile:Tasks merged": WINDOW, "tile:Failed attempts": WINDOW,
-                  "card:Projects": WINDOW},
-    "#project-proj": {"page": WINDOW, "tile:Tasks": WINDOW, "tile:Attempts": WINDOW, "tile:Failed attempts": WHOLE,
-                      "tile:The delegates spent": WINDOW, "card:Tasks": WINDOW,
-                      "card:Failed attempts, in your Controller's words": WHOLE},
-    "#delegates": {"tile:Tasks": WINDOW, "tile:Failed attempts": WINDOW, "tile:Sent back by review": WINDOW,
-                   "card:Every model used, side by side": WINDOW, "card:opencode": {WINDOW, WHOLE}},
-    "#delegate-kimi-code-plan-global~k3": {"tile:Tasks": WINDOW, "tile:Merged": WINDOW,
-                                           "tile:Attempts per finished task": WINDOW, "tile:Failed attempts": WINDOW,
-                                           "tile:Sent back by review": WINDOW, "tile:This delegate spent": WINDOW,
-                                           "card:By kind of task": WINDOW, "card:Its tasks": WINDOW},
-    "#machine": {"card:Reviewers": WINDOW, "card:Skills and records": WINDOW, "fold:opencode": {WINDOW, WHOLE},
+    "#runs": {"results": WINDOW},
+    "#projects": {"results": WINDOW, "comparison": WINDOW},
+    "#project-proj": {"results": WINDOW, "comparison": WINDOW,
+                      "project/proj/counts": WINDOW, "project/proj/failures": WHOLE},
+    "#delegates": {"results": WINDOW, "comparison": WINDOW,
+                   "card:Every model used, side by side": WINDOW, "harness:opencode": {WINDOW, WHOLE}},
+    "#delegate-kimi-code-plan-global~k3": {"results": WINDOW, "comparison": WINDOW, "model details": WINDOW},
+    "#machine": {"card:Reviewers": WINDOW, "card:Records": WINDOW, "fold:opencode": {WINDOW, WHOLE},
                  "fold:Claude Code": WINDOW, "fold:Codex": WINDOW},
-    "#controllers": {"tile:Tasks merged": WINDOW, "tile:Pieces of work done directly": WINDOW,
-                     "card:Claude Code": WINDOW, "card:Codex": WINDOW},
+    "#controllers": {"results": WINDOW, "work": WINDOW},
 }
 
 
@@ -393,17 +398,62 @@ MARKS = {
     "#overview~kimi-code-plan-global~k3": (["6 attempts", "Failures: 2 attempts.", "Sent back by review: 2 attempts."],
                                            ["5 attempts", "Failures: none.", "Sent back by review: 1 attempt."]),
     "#runs": (["6 pieces of work your Controller did itself, not delegated."], []),
-    "#projects": (["3 of 3 merged", "of 3 tasks"], ["4 of 4 merged", "of 4 tasks"]),
-    "#project-proj": (["All three merged"], ["All four merged"]),
-    "#delegates": (["1 Nov to 30 Nov 2026: 3 tasks \u00b7 2.0 attempts per task \u00b7 2 failed attempts \u00b7 2 sent back by review"],
-                   ["All four merged"]),
+    "#projects": (["3 of 3", "of 3", "123k", "Closed tasks", "All 3 merges"],
+                  ["4 of 4", "of 4", "247k", "All 4 merges"]),
+    "#project-proj": (["All three merged", "123k", "All 3 merges"], ["All four merged", "247k", "All 4 merges"]),
+    "#delegates": (["3 of 3", "123k", "1 Nov to 30 Nov 2026: 3 tasks \u00b7 2.0 attempts per task \u00b7 2 failed attempts \u00b7 2 sent back by review"],
+                   ["All four merged", "4 of 4", "247k"]),
     "#delegate-kimi-code-plan-global~k3": (["6 attempts", "123k"], ["5 attempts", "247k"]),
     "#machine": (["7 reviews", "6 pieces of work your Controller did itself, not delegated; 5 ended.",
                   "13,579 fresh tokens per task: the delegation itself (input, output and cache writes)"],
                  ["5 reviews", "0 pieces of work your Controller did itself, not delegated; 0 ended."]),
     "#controllers": (["5 ended", "13,579 fresh tokens per task: the delegation itself (input, output and cache writes)"],
-                     ["None is recorded."]),
+                     ["None recorded"]),
 }
+
+
+def test_projects_keeps_live_questions_and_whole_record_details_independent_of_the_selected_dates():
+    out = node_view(WINDOWED + FAKE_DOM + r"""
+const docs = copy(ALL);
+docs.runs.unreadable = [];
+mod.draw(inWindow("#projects", docs));
+const view = hosts["view"];
+const pending = [withClass(view, "projects-queue").length, withClass(view, "brief-num").length];
+const doc = copy(NOV_DOC);
+doc.delegated = {tasks: [], chains_total: 0, merged: 0, merged_totals: {}};
+doc.projects = [];
+mod.draw(inWindow("#projects", {...docs, windowed:doc}));
+emit({pending, figures:withClass(view, "brief-num").map(textsOf), queue:withClass(view,"projects-queue").length,
+      rows:withClass(view,"projects-row").map(textsOf), storage:textsOf(withClass(view,"brief-fold")[0])});
+""")
+    assert out["pending"] == [1, 0]
+    assert out["figures"] == [["0"], ["—"], ["0"], ["2"]] and out["queue"] == 1
+    assert len(out["rows"]) == 3 and "2 running" in out["rows"][1]
+    assert "247k" not in out["rows"][0] and "No merges" in out["rows"][0]
+    assert "4 failed attempts" in out["storage"] and any("Whole record" in t for t in out["storage"])
+
+
+def test_project_detail_keeps_live_work_and_whole_record_failures_while_waiting_for_dates():
+    out = node_view(WINDOWED + FAKE_DOM + r"""
+const docs = copy(ALL);
+docs.runs.unreadable = [];
+docs.attention.could_not_say = [];
+mod.draw(inWindow("#project-proj~2",docs));
+const view = hosts["view"];
+const current = () => ["detail-focus","detail-live","detail-failure","detail-task","brief-num"]
+  .map(name=>withClass(view,name).length);
+const pending = current();
+const doc = copy(NOV_DOC);
+doc.projects = [];
+doc.delegated.tasks = [];
+mod.draw(inWindow("#project-proj~2",{...docs,windowed:doc}));
+emit({pending, read:current(), metrics:withClass(view,"brief-num").map(textsOf),
+      body:textsOf(withClass(view,"detail-history")[0]), failures:textsOf(withClass(view,"detail-more")[0])});
+""")
+    assert out["pending"] == [1, 1, 4, 0, 0] and out["read"] == [1, 1, 4, 0, 4]
+    assert out["metrics"] == [["0"], ["—"], ["—"], ["2"]]
+    assert "No tasks finished in these dates." in out["body"] and WINDOW in out["body"]
+    assert WHOLE in out["failures"] and "it reached outside its copy" in out["failures"]
 
 
 @pytest.mark.parametrize("route", sorted(SAID))
@@ -444,6 +494,101 @@ function labelOf(words) {
   return found;
 }
 """
+
+
+def test_delegate_filter_uses_only_the_requested_report_and_keeps_the_picker_mounted():
+    out = node_view(WINDOWED + FAKE_DOM + r"""
+const byClass = cls => withClass(hosts.view, cls)[0];
+mod.draw(at("#delegates", HELD));
+const bar = byClass("delegates-summary");
+const picker = byClass("delegates-select").children[0].children[1];
+picker.selectedIndex = 1;
+picker.listeners.change[0]();
+const before = byClass("delegates-tokens").textContent;
+mod.draw(inWindow("#delegates", HELD));
+const waiting = !byClass("delegates-row") && !byClass("delegates-metrics");
+const doc = copy(NOV_DOC);
+doc.track_record.by_delegate[0].by_kind[0].tokens_moved_to_delegate = 3789;
+mod.draw(inWindow("#delegates", {...HELD, windowed:doc}));
+emit({before, waiting, mounted:bar === byClass("delegates-summary") && bar.contains(hosts.window),
+      kind:byClass("delegates-select").children[0].children[1].value,
+      row:byClass("delegates-tokens").textContent, total:textsOf(byClass("delegates-metrics"))});
+""")
+    assert out["waiting"] and out["mounted"]
+    assert out["kind"] == "fan-out demo"
+    assert "134k" in out["before"] and "4k" in out["row"]
+    assert "123k" in out["total"] and "247k" not in out["total"]
+
+
+def test_controller_period_keeps_the_picker_live_counts_versions_and_open_rows():
+    out = node_view(WINDOWED + FAKE_DOM + r"""
+const draw = docs => mod.draw(inWindow("#controllers", docs));
+const summary = () => withClass(hosts.view, "controllers-summary")[0];
+const row = i => withClass(hosts.view, "controller-row")[i];
+mod.draw(at("#controllers", HELD));
+const first = summary();
+const version = row(2).textContent;
+row(0).open = true;
+row(2).open = true;
+draw(HELD);
+const pending = textsOf(row(0).children[0]);
+draw({...HELD, windowed:NOV_DOC});
+emit({pending, mounted:first === summary() && first.contains(hosts.window),
+      version:version === row(2).textContent, open:row(0).open && row(2).open && !row(1).open,
+      numbers:withClass(summary(), "brief-num").map(n => n.textContent)});
+""")
+    assert out["mounted"] and out["version"] and out["open"]
+    assert out["pending"][2:7] == ["Reading the records…", "Direct", "Reading the records…", "Running now", "1"]
+    assert out["numbers"] == ["3", "6", "2"]
+
+
+def test_run_detail_hides_the_picker_but_preserves_dates_for_both_attempts_and_the_return_link():
+    out = run_node(JS_PRELUDE + FAKE_DOM + WIRED + ASK + r"""
+(async () => {
+  await flush();
+  const days = "&from=2026-11-01&to=2026-11-30";
+  const id = runDoc.attempts[0].run;
+  change("#run-" + id + days);
+  answer("/api/run/" + id, {...runDoc, run: id});
+  await flush();
+  const next = withClass(hosts.view, "attempt-next")[0].getAttribute("href");
+  const back = withClass(hosts.view, "crumbs")[0].children[0].getAttribute("href");
+  const hidden = hosts.window.hidden;
+  change(back);
+  emit({hidden, next, back, shown: !hosts.window.hidden && hosts.view.contains(hosts.window)});
+})();
+""")
+    days = "&from=2026-11-01&to=2026-11-30"
+    assert out == {"hidden": True, "next": "#run-20260924T013743-c1d64d" + days, "back": "#runs" + days, "shown": True}
+
+
+def test_controller_view_runs_link_preserves_the_selected_days():
+    out = run_node(JS_PRELUDE + FAKE_DOM + WIRED + ASK + r"""
+flush().then(() => {
+  change("#controllers&from=2026-11-01&to=2026-11-30");
+  return flush().then(() => emit(withClass(hosts.view, "brief-go").map(a => a.getAttribute("href"))));
+});
+""")
+    assert out == ["#runs&from=2026-11-01&to=2026-11-30"]
+
+
+def test_machine_window_updates_review_figures_in_place_and_leaves_setup_and_recent_use_alone():
+    out = node_view(WINDOWED + FAKE_DOM + r"""
+mod.draw(at("#machine", HELD));
+const byClass = cls => withClass(hosts.view, cls)[0];
+const details = byClass("machine-details");
+const fold = key => withClass(hosts.view, "fold").find(el => el.attributes["data-open"] === "machine/" + key);
+const before = [byClass("machine-tools").textContent, byClass("machine-recent").textContent];
+fold("versions").open = true;
+mod.draw(inWindow("#machine", {...HELD, windowed: NOV_DOC}));
+emit({before, after: [byClass("machine-tools").textContent, byClass("machine-recent").textContent],
+      mounted: details === byClass("machine-details") && details.contains(hosts.window),
+      open: fold("versions").open, reviews: fold("reviewers").children[0].textContent,
+      disk: fold("disk").children[0].textContent});
+""")
+    assert out["mounted"] and out["open"]
+    assert out["before"] == out["after"]
+    assert WINDOW in out["reviews"] and WINDOW not in out["disk"]
 
 
 def test_under_a_window_the_whole_machines_own_notes_say_whole_record():
@@ -521,7 +666,7 @@ def test_the_counts_beside_a_window_are_said_only_on_views_that_give_figures_fro
     """What is waiting, a run's own page and the skills are fed by other documents and say nothing of a window:
     the bar shows the control there, and nothing about the counts beside it."""
     with_figures = ["overview", "overview~kimi-code-plan-global~k3", "runs", "projects", "project-proj",
-                    "delegates", "delegate-kimi-code-plan-global~k3", "machine", "controllers"]
+                    "delegates", "delegate-kimi-code-plan-global~k3", "machine", "controllers", "controller-claude-code"]
     without = ["waiting", "waiting-question~x~1", "run-20260924T013743-c1d64d", "skills",
                "skill-shipped~routemark", "nonsense"]
     out = node_view(WINDOWED + r"""
@@ -584,7 +729,7 @@ for (const days of [null, NOV, {from: "2026-11-01", to: null}]) {
   const o = days ? inWindow("#overview", d, days) : at("#overview", d);
   const w = days ? inWindow("#waiting", d, days) : at("#waiting", d);
   const r = days ? inWindow("#runs", d, days) : at("#runs", d);
-  result[key] = {overview: Object.assign(parts(o, ["bar", "running", "waiting", "finished"]),
+  result[key] = {overview: Object.assign(parts(o, ["running", "waiting", "finished"]),
                                          {waitingTile: o.page.tiles.waiting, runningTile: o.page.tiles.running}),
                  waiting: w.page, runs: Object.assign(parts(r, ["running", "decisions"]),
                                                       {tiles: [r.page.tiles.running, r.page.tiles.decisions, r.page.tiles.finished],
@@ -781,3 +926,189 @@ emit({bar: mod.windowBar(mod.parseAddress("#overview&from=2026-11-01&to=2026-11-
         .concat(mod.windowBar(mod.parseAddress("#overview&from=2026-13-01"), null, null, {}).lines)});
 """)
     assert out["bar"] and not [line for line in out["bar"] if "window" in line], out
+
+
+def test_opening_custom_days_from_any_preset_keeps_the_applied_period_until_an_edit():
+    out = run_node(JS_PRELUDE + FAKE_DOM + WIRED + ASK + r"""
+flush().then(() => {
+  const bar = hosts["window"];
+  const picker = withClass(bar, "window-pick")[0].children[1];
+  const fields = withClass(bar, "window-days")[0];
+  const select = value => { picker.value = value; picker.listeners.change[0](); };
+  emit(%s.map(preset => {
+    const hash = "#machine&window=" + preset;
+    change(hash);
+    const before = pending.length;
+    select("days");
+    const open = picker.value === "days" && !fields.hidden && fields.contains(document.activeElement);
+    select(preset); // Already in the address, so the browser won't fire another hashchange.
+    return [open, fields.hidden, location.hash === hash, pending.length === before];
+  }));
+});
+""" % json.dumps(PRESETS))
+    assert out == [[True] * 4 for _ in PRESETS]
+
+
+def test_reversed_days_remain_editable_through_a_poll_without_changing_the_report():
+    out = run_node(JS_PRELUDE + FAKE_DOM + WIRED + ASK + r"""
+(async () => {
+  await flush();
+  const bar = hosts["window"];
+  change("#machine&from=2026-09-05&to=2026-09-25");
+  const [first, last] = withClass(bar, "window-day").map(n => n.children[1]);
+  const before = pending.length;
+  first.value = "2026-09-29";
+  first.listeners.change[0]();
+  timers.find(t => t.ms === 5000).fn();
+  answer("/api/attention", attention);
+  await flush();
+  const state = [first.value, last.value, location.hash, bar.textContent.includes("first day is after"),
+                 pending.slice(before).some(r => r.path.startsWith("/api/report"))];
+  last.value = "2026-09-30";
+  last.listeners.change[0]();
+  change(location.hash);
+  emit([state, location.hash, bar.textContent.includes("first day is after")]);
+})();
+""")
+    assert out == [["2026-09-29", "2026-09-25", "#machine&from=2026-09-05&to=2026-09-25", True, False],
+                   "#machine&from=2026-09-29&to=2026-09-30", False]
+
+
+def test_overview_refresh_keeps_the_date_editor_in_place_and_the_open_sections_open():
+    out = run_node(JS_PRELUDE + FAKE_DOM + WIRED + ASK + r"""
+(async () => {
+  await flush();
+  change("#overview");
+  const host = hosts.view, bar = hosts.window, position = bar.parent;
+  const breakdown = () => withClass(host, "brief-results")[0].querySelectorAll("[data-open]")[0];
+  breakdown().open = true;
+  const picker = withClass(bar, "window-pick")[0].children[1];
+  picker.value = "days";
+  picker.listeners.change[0]();
+  const first = document.activeElement;
+  first.value = "2026-09-02";
+  const updated = copy(attention);
+  updated.asking = [];
+  timers.find(t => t.ms === 5000).fn();
+  answer("/api/attention", updated);
+  await flush();
+  const after = [position === bar.parent, host.contains(first), document.activeElement === first,
+                 first.value, breakdown().open, withClass(host, "waiting-count")[0].textContent];
+  change("#runs");
+  const outcomes = withClass(host, "runs-report")[0];
+  const away = outcomes.contains(bar) && bar.contains(first);
+  change("#waiting");
+  const home = hosts["window-home"].contains(bar);
+  change("#overview");
+  emit({after, away, home, back: [host.contains(bar), breakdown().open, first.value]});
+})();
+""")
+    assert out["after"] == [True, True, True, "2026-09-02", True, "7"]
+    assert out["away"] and out["home"] and out["back"] == [True, True, "2026-09-02"]
+
+
+def test_delegate_window_preserves_open_work_and_the_picker_without_borrowing_unfiltered_totals():
+    out = node_view(WINDOWED + FAKE_DOM + r"""
+const docs = copy(HELD);
+docs.report.delegated.tasks.push({...docs.report.delegated.tasks[0], run:"still-open", outcome:"in-flight"});
+const route = "#delegate-kimi-code-plan-global~k3";
+function show() {
+  mod.draw(inWindow(route, docs));
+  const view = hosts.view;
+  const empty = withClass(view, "model-empty")[0];
+  return {live:withClass(view,"model-live")[0].children.map(n=>n.getAttribute("href")),
+          metrics:withClass(view,"brief-num").map(textsOf), recent:withClass(view,"detail-task").length,
+          picker:withClass(view,"models-summary")[0].contains(hosts.window),
+          reset:empty && empty.children[1].getAttribute("href")};
+}
+const reading = show();
+docs.windowed=copy(NOV_DOC);
+const loaded=show();
+docs.windowed.delegated.tasks=[];
+docs.windowed.track_record.by_delegate=[];
+const empty=show();
+emit({reading, loaded, empty});
+""")
+    for state in out.values():
+        assert state["picker"] and state["live"] == ["#run-still-open"]
+    assert out["reading"]["metrics"] == out["empty"]["metrics"] == []
+    assert out["reading"]["recent"] == out["empty"]["recent"] == 0
+    assert out["empty"]["reset"] == "#delegate-kimi-code-plan-global~k3"
+    assert out["loaded"]["metrics"] == [["3", "of 3"], ["2.0"], ["123k"]]
+    assert out["loaded"]["recent"] == 3
+
+
+def test_controller_detail_preserves_live_runs_versions_and_dates_while_loading():
+    out = node_view(WINDOWED + FAKE_DOM + r"""
+const route = "#controller-claude-code";
+mod.draw(at(route, HELD));
+const view = hosts.view;
+const first = withClass(view,"models-summary")[0];
+const live = () => withClass(view,"model-live")[0].children[0].getAttribute("href");
+const run = live();
+mod.draw(inWindow(route,HELD));
+const pending = {run:live(), totals:withClass(view,"brief-num").length, history:withClass(view,"detail-history").length};
+const narrowed = copy(NOV_DOC);
+narrowed.claude_usage.tasks = narrowed.claude_usage.tasks.slice(1,3);
+Object.assign(narrowed.claude_usage.headline,{tasks:2, without_loop:0});
+mod.draw(inWindow(route,{...HELD,windowed:narrowed}));
+const ready = {run:live(), totals:withClass(view,"brief-num").map(textsOf), text:textsOf(view),
+               history:withClass(view,"detail-task").map(n=>n.getAttribute("href"))};
+narrowed.delegated.merged = narrowed.direct.ended = 0;
+narrowed.claude_usage = {tasks:[],direct:[]};
+mod.draw(inWindow(route,{...HELD,windowed:narrowed}));
+emit({run,pending,ready,empty:live(),mounted:first===withClass(view,"models-summary")[0] && first.contains(hosts.window),
+      reset:withClass(view,"model-empty")[0].children[1].getAttribute("href")});
+""")
+    assert out["pending"] == {"run": out["run"], "totals": 0, "history": 0}
+    assert out["ready"]["totals"] == [["2"], ["13,579", "fresh tokens"], ["1"]]
+    assert out["ready"]["history"] == ["#run-20260924T013641-050528", "#run-20260924T012612-a1b43a"]
+    assert "2.1.289 · today, 01:52" in out["ready"]["text"]
+    assert out["ready"]["run"] == out["empty"] == out["run"] and out["mounted"]
+    assert out["reset"] == "#controller-claude-code"
+
+
+def test_controller_links_keep_the_selected_period_from_the_list_to_the_merged_run():
+    out = run_node(JS_PRELUDE + FAKE_DOM + WIRED + ASK + WINDOWED + r"""
+(async () => {
+  answer("/api/machine", machineDoc);
+  await flush();
+  change("#controllers&from=2026-11-01&to=2026-11-30");
+  answer("/api/report?from=2026-11-01&to=2026-11-30", NOV_DOC);
+  await flush();
+  const view = hosts.view;
+  const link = withClass(view,"controller-link")[0];
+  const nested = withClass(view,"controller-row").some(row=>row.contains(link));
+  const detail = link.getAttribute("href");
+  change(detail);
+  await flush();
+  emit({nested,detail,back:withClass(view,"detail-back")[0].getAttribute("href"),
+        run:withClass(view,"detail-task")[0].getAttribute("href")});
+})();
+""")
+    days = "&from=2026-11-01&to=2026-11-30"
+    assert out == {"nested": False, "detail": "#controller-claude-code" + days, "back": "#controllers" + days,
+                   "run": "#run-20260924T013743-c1d64d" + days}
+
+
+def test_clearing_the_last_date_returns_to_all_records_but_typing_an_incomplete_day_does_not():
+    out = run_node(JS_PRELUDE + FAKE_DOM + WIRED + ASK + r"""
+flush().then(() => {
+  change("#machine&from=2026-09-24");
+  const fields = [];
+  walk(hosts.window, n => { if (n.tagName === "INPUT") fields.push(n); });
+  const input = fields[0];
+  input.value = "";
+  input.validity = {badInput: true};
+  input.listeners.change[0]();
+  const partial = location.hash;
+  input.validity.badInput = false;
+  input.listeners.change[0]();
+  const cleared = location.hash;
+  change(cleared);
+  const selects = [];
+  walk(hosts.window, n => { if (n.tagName === "SELECT") selects.push(n.value); });
+  emit({partial, cleared, selects});
+});
+""")
+    assert out == {"partial": "#machine&from=2026-09-24", "cleared": "#machine", "selects": ["whole"]}

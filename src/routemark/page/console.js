@@ -15,7 +15,7 @@
 // The shape of this file: the words; pure functions from the documents to a view model (`view` and
 // the helpers under it: plain data, testable in Node with no DOM); `draw`, which puts a view model on
 // the page as text, with createElement, createElementNS and createTextNode only; the loop that reads
-// the documents. Lists are shown in the order the documents give them: nothing here reorders a list.
+// the documents. Lists keep document order, within each group where a view groups them.
 // The whole file is one function, called once, so it leaves no name on the page's global object (B14).
 
 (function () {
@@ -90,18 +90,19 @@ var ALIVE = {
   "cannot tell": "Whether its process is still going: cannot tell (this machine would not say)."
 };
 
-var VIEW_TITLES = {overview: "Overview", waiting: "Waiting on you", runs: "Runs", run: "Run",
+var VIEW_TITLES = {overview: "Overview", waiting: "Queue", runs: "Runs", run: "Run",
                    projects: "Projects", project: "Project", delegates: "Delegates",
-                   delegate: "Delegate", controllers: "Controllers", skills: "Skills", skill: "Skill",
+                   delegate: "Delegate", controllers: "Controllers", controller: "Controller",
+                   skills: "Skills", skill: "Skill",
                    machine: "This machine", missing: "Not found"};
 // The four views of the navigation (the founder, 2026-10-07: Overview, This machine, Projects, Runs). This
 // machine is a section: its overview, Delegates, Controllers and Skills. A delegate's own page belongs to
-// Delegates, and one skill's own page to Skills.
+// Delegates, a Controller to Controllers, and a skill to Skills.
 var NAV_OF = {overview: "overview", runs: "runs", run: "runs", projects: "projects",
               project: "projects", machine: "machine", delegates: "machine", delegate: "machine",
-              controllers: "machine", skills: "machine", skill: "machine"};
+              controllers: "machine", controller: "machine", skills: "machine", skill: "machine"};
 var SUB_OF = {machine: "machine", delegates: "delegates", delegate: "delegates", controllers: "controllers",
-              skills: "skills", skill: "skills"};
+              controller: "controllers", skills: "skills", skill: "skills"};
 
 var WATCH_EVERY_MS = 5000;
 var COUNT_EVERY_MS = 60000;
@@ -114,7 +115,6 @@ var COPIED_FOR_MS = 2000;
 var FINISHED_FIRST = 10;
 var DAYS_AT_LEAST = 7;
 var DAYS_AT_MOST = 31;
-var PIPS_AT_MOST = 12;
 
 var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 var NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
@@ -182,8 +182,7 @@ var MACHINE_ASKING = "Asking each harness for its version and the models it list
 var MACHINE_FAILED = "The console did not answer when asked what this machine's harnesses list and which versions " +
   "its Controllers' commands answer. What follows is what the records say. Reload the page to ask again.";
 // The one limit of a Controller's two versions, said once on a page (the founder, 2026-10-07).
-var DESKTOP_LIMIT = "A desktop app carries its own copy, which Routemark cannot ask: an update of the app shows " +
-  "here after its next task.";
+var DESKTOP_LIMIT = "Desktop apps have their own versions. Routemark sees an app update after its next task.";
 var USED_UNREAD = "What this machine has used could not be read.";
 // The Skills pages (CON-1's skills clauses, the founder's Skills sitting of 2026-10-07). A skill is "shipped
 // with Routemark" or "made on this machine"; one made here that adds to a shipped skill is "an addition".
@@ -361,6 +360,9 @@ function projectPaths(ctx) {
   }
   take(ctx.projects.list.map(function (ref) { return {project: ref.path}; }));
   take(ctx.wholeTasks);
+  var usage = obj(obj(ctx.report).claude_usage);
+  take(list(usage.tasks));
+  take(list(usage.direct));
   var a = ctx.attention || {};
   take(list(a.asking));
   take(list(a.credential_findings));
@@ -597,20 +599,6 @@ function clockOf(iso, ctx) {
   return at ? at.clock : nn(iso);
 }
 
-function dayOf(iso, ctx) {
-  var at = moment(iso, ctx.zone);
-  if (!at) {
-    return nn(iso);
-  }
-  if (ctx.today && at.day === ctx.today.day) {
-    return "today";
-  }
-  if (ctx.today && at.day === dayShift(ctx.today.day, -1)) {
-    return "yesterday";
-  }
-  return at.date + " " + MONTHS[at.month - 1];
-}
-
 function secondsSince(iso, ctx) {
   var at = timeOf(iso);
   if (isNaN(at) || isNaN(ctx.nowT)) {
@@ -623,7 +611,7 @@ function secondsSince(iso, ctx) {
 
 // A view is named by a bare token after the #: overview, waiting, runs, projects, machine and its three
 // pages, delegates, controllers and skills; run-<id>, project-<key>, delegate-<provider>~<model>,
-// waiting-<key>; one skill, skill-<where>~<name>, where it lives being shipped or own; and the overview
+// controller-<recorded name>, waiting-<key>; one skill, skill-<where>~<name>, where it lives being shipped or own; and the overview
 // narrowed to one delegate, overview~<provider>~<model>. A skill's name in an address is the name the console
 // gives a skill's text at, by the console's own rule (`console.A_SKILL_NAME`): letters, digits, dot, dash and
 // underscore, at most 80 of them, not starting with a dot. So the page gives no address the console answers
@@ -639,14 +627,14 @@ function parseRoute(hash) {
     return {name: "missing", key: null};
   }
   if (has(VIEW_TITLES, token) && token !== "run" && token !== "project" && token !== "delegate" &&
-      token !== "skill" && token !== "missing") {
+      token !== "controller" && token !== "skill" && token !== "missing") {
     return {name: token, key: null};
   }
   var narrowed = /^overview~(.+)$/.exec(token);
   if (narrowed) {
     return {name: "overview", key: narrowed[1]};
   }
-  var found = /^(run|project|delegate|waiting|skill)-(.+)$/.exec(token);
+  var found = /^(run|project|delegate|controller|waiting|skill)-(.+)$/.exec(token);
   if (found && (found[1] !== "skill" || SKILL_KEY.test(found[2]))) {
     return {name: found[1], key: found[2]};
   }
@@ -799,7 +787,7 @@ function windowMatches(doc, days) {
 
 // The views that give a figure from the report document. The others (what is waiting, a run's own page, the
 // skills) are fed by other documents and say nothing of a window's counts.
-var REPORT_VIEWS = ["overview", "runs", "projects", "project", "delegates", "delegate", "machine", "controllers"];
+var REPORT_VIEWS = ["overview", "runs", "projects", "project", "delegates", "delegate", "machine", "controllers", "controller"];
 
 // The control's state: what is chosen, the two days of a choice of days, and the lines said beside it: an
 // address whose window could not be read, a first day after the last, a window whose figures could not be read,
@@ -810,7 +798,7 @@ function windowBar(address, windowed, days, ui) {
   ui = obj(ui);
   var choice = isObject(address.choice) ? address.choice : null;
   var preset = choice !== null && has(choice, "preset");
-  var value = preset ? choice.preset : choice !== null || ui.days === true ? "days" : "whole";
+  var value = preset && !ui.days ? choice.preset : choice !== null || ui.days ? "days" : "whole";
   var lines = [];
   if (address.unreadable === true) {
     lines.push(WINDOW_UNREADABLE);
@@ -906,7 +894,7 @@ function context(documents, lastLooked, now, options) {
     // The skills in Routemark's home (`/api/skills`), held the same way; and each skill's own files
     // (`/api/skill/<where>/<name>`), by its key, held as a run's own document is.
     skills: isObject(d.skills) ? d.skills : null,
-    skillsFailed: d.skills === false,
+    skillsFailed: d.skills === false, skillsOutdated: d.skillsOutdated === true,
     skillDocuments: isObject(d.skill) ? d.skill : {},
     zone: text(options.zone) || undefined,
     now: typeof now === "string" ? now : null,
@@ -1519,7 +1507,18 @@ function waitingItem(waiting, ctx) {
     item.title = "The skills copy is not this version's";
     item.detail = firstLine(e.said);
   }
+  // Use the same next command to determine the owner on every page.
+  // A possible waiver does not make the Controller's next review personal.
+  if (waiting.kind === "review") {
+    var first = reviewCommands(waiting.key, e)[0];
+    item.owner = first ? first.whose : null;
+  } else {
+    item.owner = whoseOf(e.whose);
+  }
   item.summary = waitingSummary(waiting.kind, e);
+  if (waiting.kind === "review" && e.fact === "no review") {
+    item.reviewPending = true;
+  }
   item.seconds = secondsSince(item.since, ctx);
   item.age = roughly(item.seconds);
   var queued = queueLines(ctx, item.run);
@@ -1559,12 +1558,47 @@ function overlapLines(told) {
   return lines;
 }
 
+// Name the disclosure alongside the exact command it reveals. A missing command
+// drops its label as well, including on older records without a continuation.
+function queueCommand(key, words, whose, purpose, title) {
+  var cmd = command(key, words, whose, purpose);
+  if (cmd) {
+    cmd.title = title;
+  }
+  return cmd;
+}
+
+function reviewCommands(key, e) {
+  var abandon = queueCommand(key + "~2", e.abandon_command, "controller", "let it go", "Abandon run");
+  if (copyGone(e)) {
+    return commands([abandon]);
+  }
+  var told = reviewSaid(e);
+  var title = reviewPassed(e) ? "Merge changes" : e.fact === "fail" ? "Correct verdict" :
+              told.judged ? "Record a verdict" : "Judge the work";
+  var next = queueCommand(key + "~0", e.controller_command, "controller", told.purpose, title);
+  var waive = queueCommand(key + "~1", e.waiver_command, "person", "merge without a review", "Waive review in person");
+  // ROU-199: a failed review leads with carry on and abandon, then the correction, then the waiver.
+  if (e.fact === "fail") {
+    return commands([queueCommand(key + "~6", e.after_command, "controller", "carry it on with the findings",
+                                  "Continue with findings"), abandon, next, waive]);
+  }
+  return commands([
+    next,
+    queueCommand(key + "~5", e.clearing_command, "person", "clear it and merge", "Clear and merge"),
+    queueCommand(key + "~3", e.budget_command, "controller", "approve more", "Approve more"),
+    queueCommand(key + "~4", e.attribute_command, "controller", "stop it with a reason, then abandon it",
+                 "Stop with a reason"),
+    waive, abandon
+  ]);
+}
+
 // Everything the waiting view says about one entry: the facts, and every command with whose it is.
 function waitingDetail(waiting, ctx) {
   var e = waiting.entry;
   var item = waitingItem(waiting, ctx);
   var project = projectRef(ctx, e.project);
-  var detail = {key: waiting.key, kind: waiting.kind, pill: item.pill, chip: null,
+  var detail = {key: waiting.key, kind: waiting.kind, pill: item.pill, next: null,
                 runHref: runHref(e.run), heading: "", facts: [], findings: [], quote: null,
                 notes: [], commands: [], afterword: null};
   if (item.queued) {
@@ -1582,14 +1616,14 @@ function waitingDetail(waiting, ctx) {
       detail.quote = {text: asWritten(e.question),
                       cut: e.cut === true ? "(longer than " + QUESTION_CAP_KIB + " KiB, so cut)" : null};
     }
-    detail.notes.push(e.run_ended === true
+    detail.next = e.run_ended === true
         ? "The run ended with this question unanswered. The command carries the work on, with the answer as its instruction."
-        : MAY_STILL_BE_WAITING + " The command gives it the answer from a file.");
-    detail.commands = commands([command(key + "~0", e.command, whoseOf(e.whose), null)]);
+        : MAY_STILL_BE_WAITING + " The command gives it the answer from a file.";
+    detail.notes.push(detail.next);
+    detail.commands = commands([queueCommand(key + "~0", e.command, whoseOf(e.whose), null,
+        e.run_ended === true ? "Continue with an answer" : "Send the answer")]);
   } else if (waiting.kind === "credential") {
     var whose = whoseOf(e.whose);
-    detail.chip = whose === "person" ? {label: "Yours, in person", person: true}
-                : whose === "controller" ? {label: "The Controller's", person: false} : null;
     detail.heading = project.name + ": " + findingsWords(e);
     detail.facts.push("Run " + nn(e.run) + ", judged " + stamp(e.judged, ctx) + ".");
     var where = whichTree(e);
@@ -1613,17 +1647,23 @@ function waitingDetail(waiting, ctx) {
       detail.notes.push(VALUE_NEVER_SHOWN);
     }
     if (whose === "person") {
+      detail.next = "Check each location before merging. Clear a finding only if the value is not a secret.";
       detail.notes.push("Only you can clear a credential finding, and your Controller cannot run this " +
                         "for you. If the value is not a secret, run the command in a terminal of your " +
                         "own, with your reason and your name in place of the variables in capitals.");
       detail.afterword = "If it is a real secret, your Controller abandons the run, or sends the work " +
                          "back with an instruction.";
     } else if (!Array.isArray(e.findings)) {
-      detail.notes.push("The record of its credential scan could not be read.");
+      detail.next = "The record of its credential scan could not be read.";
+      detail.notes.push(detail.next);
+    } else {
+      detail.next = where || sentence(findingsWords(e)) + ".";
     }
     detail.notes = detail.notes.concat(blankNotes(e.command));
-    detail.commands = commands([command(key + "~0", e.command, whose, null),
-                                command(key + "~1", e.abandon_command, "controller", "let it go")]);
+    var action = whose === "person" ? "Clear and merge" :
+        e.on === "combined" || Array.isArray(e.findings) ? "Merge changes" : "Judge again";
+    detail.commands = commands([queueCommand(key + "~0", e.command, whose, null, action),
+                                queueCommand(key + "~1", e.abandon_command, "controller", "let it go", "Abandon run")]);
   } else if (waiting.kind === "review") {
     var gone = copyGone(e);
     var told = reviewSaid(e);
@@ -1674,35 +1714,44 @@ function waitingDetail(waiting, ctx) {
                         "passed, one of delegate, routemark, contract or environment, and $WHY for your " +
                         "reason; each goes in place of its variable. Then abandon it.");
     }
-    // A failed review leads with carry on and abandon, then the correction, then the waiver (ROU-199).
-    detail.commands = !gone && e.fact === "fail" ? commands([
-      command(key + "~6", carryOn, "controller", "carry it on with the findings"),
-      command(key + "~2", e.abandon_command, "controller", "let it go"),
-      command(key + "~0", e.controller_command, "controller", told.purpose),
-      command(key + "~1", e.waiver_command, "person", "merge without a review")
-    ]) : commands([
-      command(key + "~0", e.controller_command, "controller", gone ? null : told.purpose),
-      command(key + "~5", clearing, "person", "clear it and merge"),
-      command(key + "~3", gone ? null : e.budget_command, "controller", "approve more"),
-      command(key + "~4", gone ? null : e.attribute_command, "controller", "stop it with a reason, then abandon it"),
-      command(key + "~1", e.waiver_command, "person", "merge without a review"),
-      command(key + "~2", e.abandon_command, "controller", "let it go")
-    ]);
+    // The waiver and the hold's budget options each explain their own blanks.
+    if (!gone && !reviewPassed(e)) {
+      detail.alternativeNotes = detail.notes.filter(function (note) { return note !== CARRY_ON_NOTE; });
+    }
+    detail.commands = reviewCommands(key, e);
+    if (gone || e.fact === "no work") {
+      detail.next = item.state;
+    } else if (clearing !== null) {
+      detail.next = detail.notes[0];
+    } else if (e.fact === "held") {
+      detail.next = sentence(heldSaid(e)) + ". The Controller can judge the work, approve more or stop with a reason.";
+    } else if (e.fact === "fail") {
+      detail.next = "The review sent this attempt back." + (carryOn === null ? "" :
+          " The Controller can continue with the findings and a new instruction.");
+    } else if (reviewPassed(e)) {
+      detail.next = "The review passed" + (e.fact === "pass-with-findings" ? " with findings" : "") +
+          ". The Controller can merge this attempt.";
+    } else {
+      detail.next = told.judged ? "The Controller needs to review the judged changes and record a verdict."
+                                : "The Controller needs to judge the completed work.";
+    }
   } else if (waiting.kind === "moved") {
     detail.heading = project.name + ": reviewed, and its branch has moved";
     detail.facts.push("Run " + nn(e.run) + ": its branch " + nn(e.branch) + " moved from " +
                       nn(e.started_from) + " to " + nn(e.now_at) + "; its review said " +
                       nn(e.verdict) + ".");
-    detail.notes.push("The merge catches up on its own.");
-    detail.notes = detail.notes.concat(blankNotes(e.command));
-    detail.commands = commands([command(key + "~0", e.command, whoseOf(e.whose), null)]);
+    detail.next = "The review passed, then the target branch moved. The merge catches up on its own.";
+    detail.notes = blankNotes(e.command);
+    detail.commands = commands([queueCommand(key + "~0", e.command, whoseOf(e.whose), null, "Merge changes")]);
   } else if (waiting.kind === "overlap") {
     detail.heading = project.name + ": live runs overlap";
+    detail.next = item.detail;
     detail.facts = overlapLines(e);
   } else if (waiting.kind === "skills") {
     detail.heading = "The skills copy is not this version's";
     detail.facts.push(String(e.said));
-    detail.commands = commands([command(key + "~0", e.command, whoseOf(e.whose), null)]);
+    detail.next = String(e.said);
+    detail.commands = commands([queueCommand(key + "~0", e.command, whoseOf(e.whose), null, "Update skills")]);
   }
   return detail;
 }
@@ -1925,22 +1974,31 @@ function kindsOf(items) {
   return {counts: counts, order: order};
 }
 
-// The bar fits one line at 1440 wide; the overview's panel lists the first few. The queue lists all.
-var WAITING_CHIPS_SHOWN = 3;
+// Only the lead item changes priority. The queue and its preview retain the documents' order.
 var WAITING_ON_OVERVIEW = 4;
 
-function waitingBar(items) {
-  if (!items.length) {
-    return null;
+function queueOwners(items) {
+  var counts = [];
+  QUEUE_GROUPS.forEach(function (group) {
+    var n = items.filter(function (item) { return (item.owner || "info") === group.key; }).length;
+    if (n) {
+      counts.push(n + " " + group.count);
+    }
+  });
+  return counts.join(MID);
+}
+
+function ownerClass(item) {
+  return item.owner === "person" ? " personal" : item.owner === "controller" ? " delegated" : " informational";
+}
+
+function waitingLead(items) {
+  for (var i = 0; i < items.length; i++) {
+    if (items[i].owner === "person") {
+      return items[i];
+    }
   }
-  var chips = [];
-  for (var i = 0; i < items.length && i < WAITING_CHIPS_SHOWN; i++) {
-    chips.push({href: items[i].href, pill: items[i].pill,
-                words: (items[i].kind === "skills" ? "" : items[i].project + SEP) + items[i].summary});
-  }
-  var count = items.length;
-  return {count: count, href: "waiting", chips: chips, more: count - chips.length,
-          headline: countWord(count) + (count === 1 ? " thing is waiting on you" : " things are waiting on you")};
+  return items[0] || null;
 }
 
 // ================================================================ narrowing the overview to one delegate
@@ -2086,7 +2144,7 @@ function runningTile(ctx, scope) {
           side: longest === null ? null : "longest " + roughly(longest)};
 }
 
-function mergedTile(ctx, scope) {
+function mergedTile(ctx, scope, unit) {
   if (!ctx.report) {
     return {loaded: false};
   }
@@ -2113,8 +2171,8 @@ function mergedTile(ctx, scope) {
     abandoned = isNumber(delegated.abandoned) ? delegated.abandoned : 0;
     inFlight = isNumber(delegated.in_flight) ? delegated.in_flight : 0;
     if (isNumber(delegated.merged_at_the_first_attempt) && isNumber(delegated.merged_after_more_than_one)) {
-      firsts = delegated.merged_at_the_first_attempt + " at the first attempt" + SEP +
-               delegated.merged_after_more_than_one + " after more than one";
+      firsts = delegated.merged_at_the_first_attempt + " on the first attempt" + SEP +
+               delegated.merged_after_more_than_one + " after retries";
     }
   }
   if (!total) {
@@ -2122,7 +2180,7 @@ function mergedTile(ctx, scope) {
             empty: scope.narrowed ? "No counted task" + (setAside ? SEP + setAsideWords(setAside) : "") + "."
                                   : emptyIn(ctx, "No task has been delegated yet.")};
   }
-  var parts = ["of " + plural(total, "task", "tasks")];
+  var parts = ["of " + (unit ? total + " " + unit : plural(total, "task", "tasks"))];
   if (abandoned) {
     parts.push(abandoned + " abandoned");
   }
@@ -2397,7 +2455,8 @@ function claudeTile(ctx, scope) {
   var usage = ctx.report.claude_usage;
   var headline = obj(obj(usage).headline);
   var whose = whoseUsage(headline);
-  var model = {loaded: true, label: sentence(whose) + PER_MERGED_TASK, side: scope.narrowed ? "all delegates" : null,
+  var model = {loaded: true, label: sentence(whose) + PER_MERGED_TASK,
+               shortLabel: sentence(whose) + " delegation cost", side: scope.narrowed ? "all delegates" : null,
                scope: scope.narrowed
                    ? "For all delegates: " + whose + " own cost of delegating is not kept per delegate." : null,
                baseline: null};
@@ -2436,7 +2495,8 @@ function claudeTile(ctx, scope) {
   model.cache = null;
   if (isNumber(headline.loop_per_task)) {
     model.figure = tokensShort(headline.loop_per_task);
-    model.exact = grouped(headline.loop_per_task) + THE_DELEGATION_ITSELF;
+    model.tokens = grouped(headline.loop_per_task);
+    model.exact = model.tokens + THE_DELEGATION_ITSELF;
     model.leftOut = without
         ? without + " of the " + plural(tasks, "merged task", "merged tasks") + " with a figure " +
           (without === 1 ? "has" : "have") + " no reading of the delegation itself and " +
@@ -2469,7 +2529,8 @@ function claudeTile(ctx, scope) {
                              "tasks had their figure kept before the rule that counts the delegation itself and " +
                              "have no session to read again.") : null;
   model.byModel = models ? "By model, over those tasks: " + models + "." : null;
-  model.absent = absent ? plural(absent, "merged task has", "merged tasks have") + " no figure and " +
+  model.missing = absent ? plural(absent, "merged task has", "merged tasks have") + " no figure" : null;
+  model.absent = absent ? model.missing + " and " +
                           (absent === 1 ? "is" : "are") + " not in it: absent is not zero." : null;
   model.absentWhy = absent ? absentReasons(list(usage.tasks)) : [];
   model.approximate = headline.approximate === true ? CLAUDE_APPROXIMATE : null;
@@ -2571,7 +2632,7 @@ function movedTile(ctx, scope) {
   if (!isNumber(moved)) {
     return {loaded: true, label: DELEGATES_TOKENS, empty: NO_FIGURE, approximate: approximate, side: null};
   }
-  return {loaded: true, label: DELEGATES_TOKENS, figure: tokensShort(moved),
+  return {loaded: true, label: DELEGATES_TOKENS, figure: tokensShort(moved), tokens: grouped(moved),
           exact: grouped(moved) + " tokens, as the delegate's own harness counted them.",
           side: "on " + plural(movedTasks, "merged task", "merged tasks"),
           cache: isNumber(cache) ? "Its cache reads, " + grouped(cache) + ", are beside the figure, never in it." : null,
@@ -2803,6 +2864,8 @@ function whoseCard(ctx, scope) {
     definitions.push("Sent back: " + sent.definition);
   }
   return {loaded: true, rows: counted ? attributionRows(by) : [], counted: counted,
+          failedCount: scope.narrowed ? obj(scope.track).failed : failures.counted,
+          returnedCount: scope.narrowed ? obj(scope.track).sent_back : sent.counted,
           centre: String(counted), centreWords: ["failed or", "sent back"],
           count: (counted - countOf(by.unattributed)) + " attributed",
           label: plural(counted, "attempt", "attempts") + (counted === 1 ? " failed or was sent back, " : " failed or were sent back, ") +
@@ -2884,6 +2947,7 @@ function projectRow(ref, ctx) {
   return {href: "project-" + ref.key, name: ref.name, path: ref.path, total: total, merged: merged,
           abandoned: abandoned, inFlight: inFlight,
           label: total ? merged + " of " + total + " merged" : emptyIn(ctx, "No task yet"),
+          coverage: mergeCoverage(rep.tokens_moved_to_delegate_tasks, merged),
           moved: tokensShort(rep.tokens_moved_to_delegate) || "\u2014",
           disk: held && isNumber(held.bytes) ? room(held.bytes) : "\u2014",
           diskRuns: held && isNumber(held.runs) ? held.runs : null,
@@ -2902,16 +2966,45 @@ function projectRows(ctx) {
     rows[j].scale = most ? rows[j].total / most : 0;
   }
   var loaded = ctx.report !== null;
-  var model = windowOn({loaded: loaded, rows: rows, count: loaded ? plural(rows.length, "project", "projects") : null,
-                        empty: loaded && !rows.length ? "No project has a run yet." : null, sub: null}, ctx);
-  // The failed attempts beside each project are the records' own count, over the whole record.
-  if (ctx.windowSaid !== null) {
-    model.failedLabel = "Failed attempts, " + WHOLE_RECORD.toLowerCase();
-  }
-  return model;
+  return windowOn({loaded: loaded, rows: rows, count: loaded ? plural(rows.length, "project", "projects") : null,
+                   empty: loaded && !rows.length ? "No project has a run yet." : null, sub: null}, ctx);
 }
 
 // ================================================================ the overview
+
+// An empty date range, a direct-only history or an incomplete read is not a first visit.
+function noWorkYet(ctx, items, unsaid) {
+  var report = ctx.report;
+  return !ctx.window && report && obj(report.delegated).chains_total === 0 &&
+      obj(report.delegated).attempts_total === 0 && obj(report.direct).total === 0 &&
+      obj(report.left_out).unreadable_records === 0 && waitingSettled(ctx) &&
+      Array.isArray(ctx.attention.finished) && !ctx.finished.length && !items.length && !unsaid.length &&
+      Array.isArray(ctx.runs.runs) && !ctx.live.length && !list(ctx.runs.unreadable).length;
+}
+
+// Use only published counts from the selected period. A model-specific track
+// record has no first-attempt split and usage can cover fewer tasks than merged.
+function delegationSummary(ctx, scope) {
+  var counts = obj(obj(ctx.report).delegated);
+  if (scope.narrowed || !isNumber(counts.merged) || counts.merged < 1) {
+    return null;
+  }
+  var first = counts.merged_at_the_first_attempt;
+  var totals = obj(counts.merged_totals);
+  var measured = totals.tokens_moved_to_delegate_tasks;
+  var tokens = totals.tokens_moved_to_delegate;
+  var words = plural(counts.merged, "task", "tasks") + " merged";
+  if (isNumber(first) && isNumber(counts.merged_after_more_than_one)) {
+    words += counts.merged === 1 ? (first === 1 ? " on the first attempt" : " after retries")
+                                : ", " + first + " on the first attempt";
+  }
+  if (isNumber(tokens) && isNumber(measured) && measured > 0 && measured <= counts.merged) {
+    words += ". Delegates used " + grouped(tokens) + (tokens === 1 ? " token" : " tokens") +
+             (measured === counts.merged ? (measured === 1 ? " on that task" : " across those merges")
+                                        : " on " + measured + " of those " + counts.merged + " tasks");
+  }
+  return words + ".";
+}
 
 function overviewPage(ctx, route) {
   var scope = scopeOf(ctx, route.key);
@@ -2931,7 +3024,8 @@ function overviewPage(ctx, route) {
   return {
     kind: "overview",
     narrow: narrow,
-    bar: waitingBar(items),
+    firstUse: Boolean(!narrow && noWorkYet(ctx, items, unsaid)),
+    summary: delegationSummary(ctx, scope),
     tiles: {claude: windowOn(claudeTile(ctx, scope), ctx), waiting: waitingTile(items, ctx, scope),
             running: runningTile(ctx, scope), merged: windowOn(mergedTile(ctx, scope), ctx),
             attempts: windowOn(attemptsTile(ctx, scope), ctx), moved: windowOn(movedTile(ctx, scope), ctx),
@@ -2939,9 +3033,10 @@ function overviewPage(ctx, route) {
     days: windowOn(byDay(ctx, scope), ctx),
     whose: windowOn(whoseCard(ctx, scope), ctx),
     running: runningCard(ctx, scope),
-    waiting: {loaded: ctx.attention !== null, settled: waitingSettled(ctx), items: items.slice(0, WAITING_ON_OVERVIEW),
+    waiting: {loaded: ctx.attention !== null, settled: waitingSettled(ctx), lead: waitingLead(items), owners: queueOwners(items),
+              items: items.slice(0, WAITING_ON_OVERVIEW),
               more: Math.max(0, items.length - WAITING_ON_OVERVIEW), unsaid: unsaid,
-              count: waitingSettled(ctx) ? items.length + " waiting on you" : null,
+              count: waitingSettled(ctx) ? plural(items.length, "item", "items") : null,
               sub: scope.narrowed ? "For all delegates." : null,
               empty: waitingSettled(ctx) && !items.length && !unsaid.length ? NOTHING_WAITING : null},
     delegates: delegateRows(ctx, scope, true),
@@ -2952,22 +3047,68 @@ function overviewPage(ctx, route) {
 
 // ================================================================ waiting on you, the view
 
-function waitingPage(route, ctx) {
-  var entries = waitingEntries(ctx);
-  var items = [];
-  var chosen = null;
-  for (var i = 0; i < entries.length; i++) {
-    items.push(waitingItem(entries[i], ctx));
-    if (route.key !== null && entries[i].key === route.key) {
-      chosen = entries[i];
+// Keep document order within each group. An optional waiver is not the next step
+// when the Controller can review the work.
+var QUEUE_GROUPS = [
+  {key: "person", title: "Only you", count: "for you"},
+  {key: "controller", title: "For the Controller", count: "for the Controller"},
+  {key: "info", title: "For information", count: "for information"}
+];
+
+function queueItem(entry, ctx) {
+  var item = waitingItem(entry, ctx);
+  var e = entry.entry;
+  var task = taskOf(ctx, item.run) || ctx.liveByRun[item.run];
+  item.task = text(obj(task).kind);
+  item.tag = item.pill;
+  item.subject = item.task || item.summary;
+  item.group = item.owner || "info";
+  if (item.kind === "question") {
+    item.subject = item.summary;
+    if (e.run_ended === true) {
+      item.tag = "Unanswered";
+    }
+  } else if (item.kind === "credential") {
+    item.tag = "Credentials";
+    var count = findingsCount(e);
+    item.subject = count === null ? "Credential scan unavailable"
+        : plural(count, "credential finding", "credential findings") + " to check";
+  } else if (item.kind === "review") {
+    var tags = {"no review": "Review", "not judged": "Judge", "no work": "No work", held: "On hold",
+                pass: "Merge", "pass-with-findings": "Merge", fail: "Sent back"};
+    item.tag = copyGone(e) ? "Copy gone" : has(tags, e.fact) ? tags[e.fact] : item.pill;
+  } else if (item.kind === "skills") {
+    item.project = "This machine";
+    item.subject = "Update the skills copy";
+  } else if (item.kind === "overlap") {
+    item.subject = "Check overlapping work";
+  }
+  return item;
+}
+
+function firstInQueue(items, project) {
+  for (var i = 0; i < QUEUE_GROUPS.length; i++) {
+    for (var j = 0; j < items.length; j++) {
+      if (items[j].group === QUEUE_GROUPS[i].key && (!project || items[j].project === project)) {
+        return items[j];
+      }
     }
   }
-  if (chosen === null && entries.length) {
-    chosen = entries[0];
-  }
+  return null;
+}
+
+function waitingPage(route, ctx) {
+  var entries = waitingEntries(ctx);
+  var items = entries.map(function (entry) { return queueItem(entry, ctx); });
+  var first = route.key === null ? firstInQueue(items) : null;
+  var key = first ? first.key : route.key;
+  var chosen = entries.find(function (entry) { return entry.key === key; });
   var unsaid = couldNotSay(ctx);
+  if (ctx.runs && list(ctx.runs.unreadable).length) {
+    unsaid.push("Some run records could not be read.");
+  }
   return {kind: "waiting", loaded: ctx.attention !== null, settled: waitingSettled(ctx), items: items,
-          selected: chosen ? chosen.key : null, gone: route.key !== null && chosen !== null && chosen.key !== route.key,
+          selected: chosen ? chosen.key : null, gone: route.key !== null && !chosen,
           detail: chosen ? waitingDetail(chosen, ctx) : null, unsaid: unsaid,
           empty: waitingSettled(ctx) && !items.length && !unsaid.length ? NOTHING_WAITING : null};
 }
@@ -2997,41 +3138,101 @@ function endedAs(finished) {
   return parts.join(MID);
 }
 
-// The first row of Runs, from what the page already receives: what is running, what waits for a decision,
-// what finished and how, the failed attempts with whose they were, and the work sent back by review with whose
-// it was. Each but the last leads to its list: the queue has an address of its own; the others are cards on
-// this page.
+// Activity and the finished list use the current records. Only the two attempt counts use the report window.
 function runsTiles(ctx, more) {
   var running = runningTile(ctx, scopeOf(ctx, null));
   var tiles = {};
   tiles.running = !running.loaded ? {loaded: false, label: "Running now"}
       : {loaded: true, label: "Running now", figure: String(running.count), tone: running.count ? "route" : "quiet",
-         side: running.side, line: running.where, notes: [], jump: {card: "running", label: "The runs going now"}};
+         side: running.side, line: running.where, notes: []};
   if (!ctx.runs) {
     tiles.decisions = {loaded: false, label: "Waiting for a decision"};
   } else {
     var waiting = ctx.runs.waiting_for_a_decision;
-    var toQueue = {href: "waiting", label: "The queue"};
-    tiles.decisions = waiting === null
-        ? {loaded: true, label: "Waiting for a decision", side: null, notes: [], jump: toQueue,
+    tiles.decisions = !Array.isArray(waiting)
+        ? {loaded: true, label: "Waiting for a decision", side: null, notes: [],
            empty: "Which runs wait for a decision could not be worked out."}
         : {loaded: true, label: "Waiting for a decision", figure: String(list(waiting).length),
-           tone: list(waiting).length ? "waiting" : "quiet", side: null, notes: [], jump: toQueue,
+           tone: list(waiting).length ? "waiting" : "quiet", side: null, notes: [],
            line: list(waiting).length ? "Over, and neither merged nor abandoned."
                                       : "No run that is over waits for a decision."};
   }
-  var toFinished = {card: "finished", label: "Everything that finished"};
-  tiles.finished = !ctx.attention ? {loaded: false, label: "Finished"}
+  tiles.finished = !Array.isArray(obj(ctx.attention).finished) ? {loaded: false, label: "Finished"}
       : {loaded: true, label: "Finished", figure: String(ctx.finished.length), side: null,
          line: ctx.finished.length ? endedAs(ctx.finished) : "Nothing has finished yet.",
-         notes: more > 0 ? ["And " + more + " more, older, that the console does not list."] : [], jump: toFinished};
-  tiles.failed = failedTile(ctx, toFinished);
+         notes: more > 0 ? ["And " + more + " more, older, that the console does not list."] : []};
+  tiles.failed = failedTile(ctx, null);
   tiles.sentBack = sentBackTile(ctx, null);
   return tiles;
 }
 
+// Only number a complete sequence. The finished list may have lost the first attempts to its limit.
+function attemptPosition(ctx, run) {
+  var task = taskOf(ctx, run);
+  if (!task || !isNumber(task.attempts)) {
+    return null;
+  }
+  var chain = chainOf(ctx, run);
+  if (chain.length !== task.attempts || task.run !== chain[chain.length - 1] ||
+      ctx.backward[chain[0]] || ctx.forward[task.run]) {
+    return null;
+  }
+  for (var i = 1; i < chain.length; i++) {
+    if (ctx.backward[chain[i]] !== chain[i - 1]) {
+      return null;
+    }
+  }
+  return (chain.indexOf(run) + 1) + " of " + chain.length;
+}
+
+// The queue and the list of ended runs arrive independently. When the queue has no matching
+// entry yet, lead to the run itself. A question alone does not account for a pending decision.
+function runNotices(ctx, decisions) {
+  var items = waitingItems(ctx).filter(function (item) { return item.kind !== "skills"; });
+  var covered = Object.create(null);
+  items.forEach(function (item) {
+    if (item.run && item.kind !== "question") {
+      covered[item.run] = true;
+    }
+  });
+  decisions.forEach(function (decision) {
+    if (decision.run && !covered[decision.run]) {
+      items.push(Object.assign({}, decision, {href: runHref(decision.run)}));
+      covered[decision.run] = true;
+    }
+  });
+  items.forEach(function (item) {
+    var task = taskOf(ctx, item.run);
+    item.task = task && text(task.kind);
+  });
+  return items.filter(function (item) { return item.owner === "person"; }).concat(
+      items.filter(function (item) { return item.owner !== "person"; }));
+}
+
+function liveRunStatus(row, run) {
+  if (row.direct) {
+    return {tone: "neutral", label: "Direct"};
+  }
+  if (row.notAlive) {
+    return {tone: "neutral", label: "Not alive"};
+  }
+  if (row.finishing) {
+    return {tone: "route", label: "Checking"};
+  }
+  if (row.stage === "asked" || row.waitingOn) {
+    return {tone: "route", label: row.stage === "asked" ? "Question" : "Waiting"};
+  }
+  return run.alive === "alive" ? {tone: "route", label: "Running"} : {tone: "neutral", label: "Unknown"};
+}
+
 function runsPage(ctx) {
   var card = runningCard(ctx);
+  card.rows.forEach(function (row, i) {
+    var run = obj(ctx.live[i]);
+    row.last = isNumber(run.since_last_said) ? howLong(run.since_last_said) + " ago" : null;
+    row.model = row.direct ? row.controller : providerModel(run);
+    row.pill = liveRunStatus(row, run);
+  });
   var decisions = [];
   var waiting = ctx.runs ? list(ctx.runs.waiting_for_a_decision) : [];
   for (var i = 0; i < waiting.length; i++) {
@@ -3040,12 +3241,16 @@ function runsPage(ctx) {
   }
   var rows = [];
   for (var f = 0; f < ctx.finished.length; f++) {
-    rows.push(finishedRow(ctx.finished[f], ctx));
+    var row = finishedRow(ctx.finished[f], ctx);
+    row.position = attemptPosition(ctx, row.run);
+    rows.push(row);
   }
   var more = ctx.attention && isNumber(ctx.attention.finished_more) ? ctx.attention.finished_more : 0;
   var direct = ctx.report ? obj(ctx.report.direct) : null;
   return {kind: "runs", tiles: runsTiles(ctx, more), running: card, decisions: decisions,
-          finished: {loaded: ctx.attention !== null, rows: rows, more: more,
+          items: runNotices(ctx, decisions), settled: waitingSettled(ctx) && !couldNotSay(ctx).length,
+          period: ctx.windowSaid,
+          finished: {loaded: Array.isArray(obj(ctx.attention).finished), rows: rows, more: more,
                      empty: ctx.attention !== null && !rows.length ? "Nothing has finished yet." : null},
           direct: direct && isNumber(direct.total) && direct.total > 0
               ? factIn(ctx, plural(direct.total, "piece of work", "pieces of work") +
@@ -3287,12 +3492,91 @@ function terminus(doc, last, lastLive, lastId, waiting, ctx) {
             lines: [last.by ? "By " + last.by : null], command: next};
   }
   if (waiting.length) {
-    return {tone: "waiting", title: "Waiting on you", at: null, lines: [], command: next};
+    var owner = waitingLead(waiting).owner;
+    return {tone: owner === "person" ? "waiting" : "route",
+            title: owner === "person" ? "Waiting on you" : owner === "controller" ? "For the Controller" : "In the queue",
+            at: null, lines: [], command: next};
   }
   if (last) {
     return {tone: "quiet", title: finishedPill(last).label, at: stamp(last.at, ctx), lines: [], command: next};
   }
   return {tone: "quiet", title: "Not finished", at: null, lines: [], command: null};
+}
+
+// The task can merge later. Only the last attempt can carry that merge into its own heading.
+function attemptStatus(ctx, leg, attempt, merged, pending) {
+  var finished = ctx.finishedByRun[leg.run];
+  var live = ctx.liveByRun[leg.run];
+  if (merged) {
+    return {tone: "merged", label: "Merged"};
+  }
+  if (live) {
+    return liveRunStatus(runningRow(live, ctx), live);
+  }
+  if (pending && !leg.review && !(finished && (finished.failed || finished.sent_back))) {
+    return {tone: "waiting", label: "Review pending"};
+  }
+  if (finished) {
+    return finishedPill(finished);
+  }
+  if (leg.review === "fail") {
+    return {tone: "waiting", label: "Sent back"};
+  }
+  if (leg.review && leg.verdict) {
+    return leg.verdict;
+  }
+  if (attempt.ended || attempt.judged) {
+    return {tone: "neutral", label: "Ended"};
+  }
+  return attempt.started ? {tone: "route", label: "Running"} : {tone: "neutral", label: "Unknown"};
+}
+
+function describeAttempts(ctx, page, doc, task) {
+  var legs = page.route.legs;
+  var last = legs[legs.length - 1];
+  var merge = obj(obj(doc).merge);
+  var pending = Object.create(null);
+  page.waiting.forEach(function (item) {
+    if (item.reviewPending) {
+      pending[item.run] = true;
+    }
+  });
+  // The report can confirm the count even when an unrelated reading (such as the log) failed.
+  var numbered = doc ? !page.unsaid.length : attemptPosition(ctx, page.id) !== null;
+  if (task && isNumber(task.attempts)) {
+    numbered = Boolean((doc || numbered) && task.attempts === legs.length && last && last.run === task.run);
+  }
+  page.numbered = numbered;
+  page.accepted = isNumber(merge.accepted) ? merge.accepted : null;
+  var attempts = list(obj(doc).attempts);
+  legs.forEach(function (leg, i) {
+    var attempt = obj(attempts[i]);
+    var finished = ctx.finishedByRun[leg.run];
+    var live = ctx.liveByRun[leg.run];
+    var merged = leg === last && page.route.end.tone === "merged";
+    leg.judged = Boolean(attempt.judged);
+    leg.review = leg.judged ? text(obj(attempt.review).verdict) : null;
+    leg.working = isNumber(attempt.seconds) ? exactly(attempt.seconds) : null;
+    leg.steps = isNumber(attempt.steps) ? plural(attempt.steps, "step", "steps") : null;
+    leg.tokens = tokensShort(obj(attempt.delegate_usage).moved);
+    leg.at = merged ? page.route.end.at : finished ? stamp(finished.at, ctx)
+           : live ? stamp(live.started, ctx) : attempt.ended ? stamp(attempt.ended, ctx) : null;
+    leg.status = attemptStatus(ctx, leg, attempt, merged, pending[leg.run]);
+    if (!leg.why && finished) {
+      leg.why = finishedAttribution(finished);
+    }
+    if (leg.here) {
+      page.ended = attempt.ended ? stamp(attempt.ended, ctx) : null;
+      page.status = leg.status;
+      page.selected = i;
+      if (numbered) {
+        page.crumbs[2].label = leg.name + (legs.length > 1 ? " of " + legs.length : "");
+      }
+      if (live && isNumber(live.since_last_said)) {
+        page.lastOutput = howLong(live.since_last_said) + " ago";
+      }
+    }
+  });
 }
 
 function runPage(route, ctx) {
@@ -3307,7 +3591,7 @@ function runPage(route, ctx) {
       chain.push(nn(obj(attempts[i]).run));
     }
     // A document that does not hold the asked run is not this run's: it is not used.
-    if (chain.indexOf(id) < 0 && doc.task_run !== id) {
+    if (chain.indexOf(id) < 0) {
       doc = null;
       docState = false;
     }
@@ -3351,47 +3635,32 @@ function runPage(route, ctx) {
   var page = {kind: "run", id: id,
               crumbs: [{label: "Runs", href: "runs"},
                        {label: project.name, href: project.key ? "project-" + project.key : null},
-                       {label: id, href: null, mono: true}],
-              title: kind || "Run " + id, isKind: kind !== null, status: null, sub: null, position: null,
+                       {label: "Run", href: null}],
+              title: kind || "Run " + id, isKind: kind !== null, status: null, selected: null,
               onlyWaiting: null, facts: [], route: null, live: live ? runningRow(live, ctx) : null, waiting: waiting,
               questions: [], spend: null, claude: null, commands: [], stop: null,
               // The sentence in the read command's place once the box the session lived in is gone.
               readGone: doc ? text(doc.read_command_gone) : null,
               unsaid: doc ? list(doc.could_not_say).map(String) : []};
 
-  // Where the task stands, from its last attempt.
-  if (doc && isObject(doc.merge)) {
-    page.status = {tone: "merged", label: "Merged · " + stamp(doc.merge.at, ctx)};
-  } else if (lastLive) {
-    page.status = {tone: "route", label: "Running"};
-  } else if (waiting.length) {
-    page.status = {tone: "waiting", label: "Waiting on you"};
-  } else if (last) {
-    var pill = finishedPill(last);
-    page.status = {tone: pill.tone, label: pill.label + " · " + stamp(last.at, ctx)};
-  }
-  var subParts = [project.name];
-  if (doc && isObject(doc.merge)) {
-    subParts.push("onto " + branchName(doc.merge.branch) + " at " + shortSha(doc.merge.commit));
-  }
   var controller = (doc && doc.controller) || (entry && entry.controller) || (live && live.controller) ||
                    (kin && kin.controller) || null;
-  if (controller) {
-    subParts.push("Controller " + controller);
+  page.controller = nn(controller);
+  var installed = controller && list(obj(ctx.machine).controllers).find(function (one) {
+    return obj(one).recorded_as === controller;
+  });
+  page.controllerLabel = text(obj(installed).name) || page.controller;
+  if (!installed && /^[a-z]+(-[a-z]+)*$/.test(page.controller)) {
+    page.controllerLabel = page.controller.split("-").map(sentence).join(" ");
   }
-  page.sub = subParts.join(" · ");
-  var at = chain.indexOf(id);
-  if (chain.length > 1 && at >= 0) {
-    page.position = at === chain.length - 1
-        ? {words: "The last of " + chain.length + " attempts at this task.", href: null, run: null}
-        : {words: "Attempt " + (at + 1) + " of " + chain.length + ". The task's latest attempt is",
-           href: runHref(lastId), run: lastId};
-  }
+  page.delegate = nn(named.model);
+  page.provider = nn(named.provider) + ", through " + nn(named.harness);
 
   // A run the documents know only as waiting on the reader: nothing more is said until it finishes.
   if (!doc && !entry && !live && !task && !kin) {
-    page.onlyWaiting = "The documents the console reads say only that this run is waiting on you. " +
-                       "Its record says more: the first command below prints it.";
+    var pending = waiting.some(function (item) { return item.run === id && item.reviewPending; });
+    page.status = {tone: "waiting", label: pending ? "Review pending" : "Waiting"};
+    page.onlyWaiting = "Only the queue entry is available. Open Commands to read the run record.";
     page.commands = commands([
       command("progress~" + bareToken(id), "routemark progress --run " + id, null,
               "everything Routemark recorded about this run")
@@ -3399,9 +3668,8 @@ function runPage(route, ctx) {
     return page;
   }
 
-  // The facts strip.
-  var delegateFact = {label: "Delegate", value: nn(named.model),
-                      sub: nn(named.provider) + ", through " + nn(named.harness), mono: true};
+  // Whole-task figures for the full timeline, separate from the selected attempt.
+  var delegateFact = {label: "Delegate", value: page.delegate, sub: page.provider, mono: true};
   var movedLabel = "The delegate spent on this task";
   if (doc) {
     var docAttempts = list(doc.attempts);
@@ -3415,8 +3683,8 @@ function runPage(route, ctx) {
     var lastChecks = null;
     for (i = 0; i < docAttempts.length; i++) {
       var attempt = obj(docAttempts[i]);
-      seconds += isNumber(attempt.seconds) ? attempt.seconds : 0;
-      steps += isNumber(attempt.steps) ? attempt.steps : 0;
+      seconds = seconds !== null && isNumber(attempt.seconds) ? seconds + attempt.seconds : null;
+      steps = steps !== null && isNumber(attempt.steps) ? steps + attempt.steps : null;
       resumed += attempt.resumed === true ? 1 : 0;
       if (isObject(attempt.review) && reviewers.indexOf(nn(attempt.review.model)) < 0) {
         reviewers.push(nn(attempt.review.model));
@@ -3445,6 +3713,7 @@ function runPage(route, ctx) {
         checksSub = where ? where + "; no checks ran" : "no checks ran";
       }
     }
+    page.totalTime = exactly(seconds);
     page.facts = [
       delegateFact,
       {label: "Controller", value: nn(doc.controller),
@@ -3452,7 +3721,8 @@ function runPage(route, ctx) {
       {label: "Attempts", value: String(docAttempts.length),
        sub: resumed ? "resumed its session " + (resumed === 1 ? "once" : resumed === 2 ? "twice" : resumed + " times")
           : "each in its own session", mono: false},
-      {label: "Working time", value: exactly(seconds) || "—", sub: plural(steps, "step", "steps") + " in all", mono: false},
+      {label: "Working time", value: page.totalTime || "—",
+       sub: steps === null ? "Step count unavailable" : plural(steps, "step", "steps") + " in all", mono: false},
       {label: movedLabel, value: tokensShort(doc.tokens_moved_to_delegate) || "—",
        sub: isNumber(doc.tokens_moved_to_delegate) ? HARNESS_COUNT : MERGED_ONLY,
        mono: false},
@@ -3522,6 +3792,8 @@ function runPage(route, ctx) {
     // OBS-9: what the finished attempt's Controller was told through the wake, where the route ends.
     page.route.end.lines = list(page.route.end.lines).concat(toldLines(last.controller_told));
   }
+
+  describeAttempts(ctx, page, doc, task);
 
   // Questions the delegate asked through its ask folder, with the answers given.
   for (i = 0; i < chain.length; i++) {
@@ -3612,66 +3884,84 @@ function outcomesSaid(total, merged, abandoned, inFlight) {
       .filter(Boolean).join(MID);
 }
 
-// The first row of Projects, from what the page already receives. Every tile leads to the list below it.
-function projectsTiles(ctx, rows) {
-  var toList = {card: "projects", label: "The projects"};
-  var merged = mergedTile(ctx, scopeOf(ctx, null));
-  var tiles = {};
-  // How many projects have a run is a count over the whole record, under any window.
-  tiles.projects = wholeOn(!rows.loaded ? {loaded: false, label: "Projects"}
-      : {loaded: true, label: "Projects", figure: String(rows.rows.length), side: null,
-         line: rows.rows.length ? "Each is one that has a run." : "No project has a run yet.", notes: [], jump: toList},
-      ctx);
-  tiles.merged = windowOn(!merged.loaded ? {loaded: false, label: "Tasks merged"}
-      : merged.empty ? {loaded: true, label: "Tasks merged", side: null, notes: [], empty: merged.empty, jump: toList}
-      : {loaded: true, label: "Tasks merged", figure: String(merged.merged), tone: "merged", side: null,
-         line: merged.line, notes: [], jump: toList}, ctx);
-  tiles.failed = failedTile(ctx, toList);
-  if (ctx.disk === null) {
-    tiles.disk = {loaded: false, label: "Disk kept"};
-  } else {
-    var bytes = 0;
-    var runs = 0;
-    var keeping = 0;
-    for (var i = 0; i < ctx.disk.length; i++) {
-      var held = obj(ctx.disk[i]);
-      bytes += isNumber(held.bytes) ? held.bytes : 0;
-      runs += isNumber(held.runs) ? held.runs : 0;
-      keeping += 1;
-    }
-    tiles.disk = !keeping
-        ? {loaded: true, label: "Disk kept", side: null, notes: [], jump: toList,
-           empty: "Routemark keeps nothing on disk for any project yet."}
-        : {loaded: true, label: "Disk kept", figure: room(bytes), side: null, notes: [], jump: toList,
-           line: "For " + plural(runs, "run", "runs") + ", in " + plural(keeping, "project", "projects")};
+// Results follow the report's dates. Project identities, disk, the queue and open runs are machine-wide.
+function mergeCoverage(measured, merged) {
+  if (!merged) {
+    return "No merges";
   }
-  return tiles;
+  if (!isNumber(measured) || !measured) {
+    return "No readings";
+  }
+  return measured === merged ? (merged === 1 ? "1 merge" : "All " + merged + " merges")
+                             : measured + " of " + merged + " merges";
 }
 
 function projectsPage(ctx) {
-  var rows = projectRows(ctx);
-  return {kind: "projects", tiles: projectsTiles(ctx, rows), table: rows};
-}
+  var table = projectRows(ctx);
+  var byPath = Object.create(null);
+  table.rows.forEach(function (row) {
+    byPath[row.path] = row;
+    row.running = 0;
+    row.queued = 0;
+    row.task = null;
+  });
 
-function taskDots(task, ctx) {
-  var chain = chainOf(ctx, task.run);
-  var attempts = isNumber(task.attempts) ? task.attempts : chain.length;
-  var dots = [];
-  for (var missing = attempts - chain.length; missing > 0; missing--) {
-    dots.push({tone: "unknown", title: "An attempt the documents do not name"});
-  }
-  for (var i = 0; i < chain.length; i++) {
-    var entry = ctx.finishedByRun[chain[i]];
-    if (i === chain.length - 1) {
-      dots.push(task.outcome === "merged" ? {tone: "merged", title: "The attempt that merged"}
-                : {tone: "abandoned", title: "The last attempt, abandoned"});
-    } else if (entry && entry.failed === true) {
-      dots.push({tone: "failed", title: "An attempt that failed"});
-    } else {
-      dots.push({tone: "carried", title: "An attempt carried on"});
+  // Use the first live task, or the last closed one in the report (newest first).
+  var active = 0;
+  ctx.live.forEach(function (run) {
+    var row = run && byPath[run.project];
+    if (!row) {
+      return;
     }
-  }
-  return dots;
+    row.running++;
+    if (row.running === 1) {
+      active++;
+      row.task = text(run.kind);
+    }
+  });
+  ctx.tasks.forEach(function (task) {
+    var row = task && byPath[task.project];
+    if (row && !row.running && row.task === null && task.outcome !== "in-flight" && task.when) {
+      row.task = text(task.kind) || "";
+    }
+  });
+
+  // Keep queue order, excluding machine-only items such as the installed skills copy.
+  var waiting = [];
+  waitingEntries(ctx).forEach(function (entry) {
+    var row = byPath[entry.entry.project];
+    if (row) {
+      row.queued++;
+      var item = waitingItem(entry, ctx);
+      if (!row.owner || item.owner === "person") {
+        row.owner = item.owner;
+      }
+      waiting.push(item);
+    }
+  });
+  var runsRead = ctx.runs && Array.isArray(ctx.runs.runs) && !list(ctx.runs.unreadable).length;
+  var delegated = obj(obj(ctx.report).delegated);
+  var total = isNumber(delegated.chains_total) ? delegated.chains_total : null;
+  var merged = isNumber(delegated.merged) ? delegated.merged : null;
+  var measured = obj(delegated.merged_totals).tokens_moved_to_delegate_tasks;
+  var failed = obj(obj(ctx.report).failures).counted;
+  var lead = waitingLead(waiting);
+  var bytes = 0;
+  var diskRead = ctx.disk && ctx.disk.length && ctx.disk.every(function (held) {
+    if (!isNumber(obj(held).bytes)) {
+      return false;
+    }
+    bytes += held.bytes;
+    return true;
+  });
+  return {kind: "projects", table: table, total: total, merged: merged, moved: movedTile(ctx, {}),
+          coverage: merged === null ? null : mergeCoverage(measured, merged),
+          failed: isNumber(failed) ? failed : null, disk: diskRead ? room(bytes) : null,
+          running: runsRead ? ctx.live.length : null, active: active,
+          settled: Boolean(runsRead && waitingSettled(ctx) && !couldNotSay(ctx).length),
+          queue: waiting.length,
+          owners: queueOwners(waiting),
+          lead: lead && {href: lead.href, owner: lead.owner, project: lead.project, kind: lead.kind, summary: lead.summary}};
 }
 
 function taskRow(task, ctx, withProject) {
@@ -3679,12 +3969,16 @@ function taskRow(task, ctx, withProject) {
   var outcome = task.outcome === "merged" ? {tone: "merged", label: "Merged"}
               : task.outcome === "abandoned" ? {tone: "neutral", label: "Abandoned"}
               : {tone: "quiet", label: sentence(nn(task.outcome))};
-  var project = projectRef(ctx, task.project);
-  return {href: runHref(task.run), kind: text(task.kind) || "No kind given", hasKind: text(task.kind) !== null,
-          model: providerModel(task), project: project.name, projectHref: project.key ? "project-" + project.key : null,
-          withProject: withProject === true,
-          dots: taskDots(task, ctx), outcome: outcome,
-          moved: tokensShort(task.tokens_moved_to_delegate) || "\u2014", at: stamp(task.when, ctx)};
+  var row = {href: runHref(task.run), kind: text(task.kind) || "No kind given", outcome: outcome,
+             moved: tokensShort(task.tokens_moved_to_delegate) || "—", at: stamp(task.when, ctx)};
+  row.status = task.outcome;
+  row.attempts = isNumber(task.attempts) && task.attempts >= 1 ? task.attempts : null;
+  if (withProject) {
+    row.project = projectRef(ctx, task.project).name;
+  } else {
+    row.model = providerModel(task);
+  }
+  return row;
 }
 
 function projectPage(route, ctx) {
@@ -3692,54 +3986,59 @@ function projectPage(route, ctx) {
   if (!ref) {
     return ctx.whole !== null && ctx.attention !== null ? missingPage("project", route.key) : {kind: "reading"};
   }
-  // Under a window, nothing is counted until the window's own document is held.
-  if (ctx.window !== null && ctx.report === null) {
-    return {kind: "reading"};
-  }
+  // Preserve the queue and live runs while the report for a different date range is being read.
   var row = projectRow(ref, ctx);
   var rep = findByProject(ctx.report ? list(ctx.report.projects) : [], ref.path) || {};
   var failures = findByProject(ctx.attention ? list(ctx.attention.failures_by_project) : [], ref.path);
+  var running = [];
+  var live = Object.create(null);
+  var i;
+  for (i = 0; i < ctx.live.length; i++) {
+    var run = obj(ctx.live[i]);
+    if (run.project === ref.path) {
+      var active = runningRow(run, ctx);
+      active.outputAge = !active.direct && isNumber(run.since_last_said) ? howLong(run.since_last_said) : null;
+      running.push(active);
+      live[active.run] = true;
+    }
+  }
+
+  // Keep the report's order. Only finished tasks contribute to attempts per task.
+  // First-attempt merges have a different denominator: just the tasks that merged.
   var tasks = [];
+  var open = [];
   var attempts = 0;
   var oneAttempt = 0;
-  var inFlight = 0;
-  var first = null;
-  var last = null;
-  var i;
+  var firstMerges = 0;
+  var knownMerges = 0;
+  var knownAttempts = 0;
   for (i = 0; i < ctx.tasks.length; i++) {
     var task = obj(ctx.tasks[i]);
     if (task.project !== ref.path) {
       continue;
     }
-    tasks.push(taskRow(task, ctx, false));
     if (task.outcome === "in-flight") {
-      inFlight += 1;  // in flight, not counted: neither its task nor its attempts are in attempts per task
-    } else if (isNumber(task.attempts)) {
-      attempts += task.attempts;
-      oneAttempt += task.attempts === 1 ? 1 : 0;
-    }
-    var when = moment(task.when, ctx.zone);
-    if (when) {
-      if (first === null || when.t < first.t) {
-        first = {t: when.t, iso: task.when, day: when.day};
+      if (!live[task.run]) {
+        open.push({href: runHref(task.run), kind: text(task.kind) || nn(task.run)});
       }
-      if (last === null || when.t > last.t) {
-        last = {t: when.t, iso: task.when, day: when.day};
+      continue;
+    }
+    var entry = taskRow(task, ctx, false);
+    tasks.push(entry);
+    if (entry.attempts !== null) {
+      knownAttempts++;
+      attempts += entry.attempts;
+      oneAttempt += entry.attempts === 1 ? 1 : 0;
+      if (task.outcome === "merged") {
+        knownMerges++;
+        firstMerges += entry.attempts === 1 ? 1 : 0;
       }
     }
   }
-  var running = [];
-  for (i = 0; i < ctx.live.length; i++) {
-    if (obj(ctx.live[i]).project === ref.path) {
-      running.push(runningRow(ctx.live[i], ctx));
-    }
-  }
-  var span = null;
-  if (first && last) {
-    span = plural(tasks.length, "task", "tasks") + " " + (first.day === last.day
-        ? "between " + clockOf(first.iso, ctx) + " and " + clockOf(last.iso, ctx) + " on " + dayOf(last.iso, ctx)
-        : "between " + dayOf(first.iso, ctx) + " and " + dayOf(last.iso, ctx));
-  }
+  var complete = knownAttempts === tasks.length && tasks.length === row.merged + row.abandoned;
+  var perTask = tasks.length ? oneDecimal(attempts / tasks.length) + " per task · " +
+                  (oneAttempt ? oneAttempt + " in one attempt" : "none in one attempt")
+                : row.inFlight ? "No task has finished yet" : emptyIn(ctx, "No task yet");
   var total = row.total;
   var outcomeWords = total ? outcomesSaid(total, row.merged, row.abandoned, row.inFlight)
                            : emptyIn(ctx, outcomesSaid(0, 0, 0, 0));
@@ -3753,17 +4052,17 @@ function projectPage(route, ctx) {
                  ? "Not attributed" : has(ATTRIBUTION, one.whose) ? sentence(ATTRIBUTION[one.whose].short) : sentence(nn(one.whose)),
                  tone: failure.tone, at: stamp(one.at, ctx), why: failure.text || "No reason recorded."});
   }
-  var page = {
-    kind: "project", key: ref.key, name: ref.name, path: ref.path,
-    span: [span, running.length ? plural(running.length, "run", "runs") + " going now" : "nothing running"]
-          .filter(Boolean).join(" \u00b7 "),
+  var runsRead = Boolean(ctx.runs && Array.isArray(ctx.runs.runs) && !list(ctx.runs.unreadable).length);
+  return {
+    kind: "project", key: ref.key, name: ref.name, path: ref.path, project: row,
+    loaded: ctx.report !== null, diskRead: ctx.disk !== null, runsRead: runsRead,
+    current: runsRead && waitingSettled(ctx) && !couldNotSay(ctx).length,
+    firstMerges: row.merged && knownMerges === row.merged ? firstMerges : null, open: open,
     tiles: {
       tasks: windowOn({figure: String(total), line: outcomeWords}, ctx),
-      attempts: windowOn({figure: String(attempts),
-                          line: [tasks.length > inFlight ? oneDecimal(attempts / (tasks.length - inFlight)) + " per task \u00b7 " +
-                                 (oneAttempt ? oneAttempt + " in one attempt" : "none in one attempt")
-                                 : tasks.length ? "No task has finished yet" : emptyIn(ctx, "No task yet"),
-                                 inFlightWords(inFlight)].filter(Boolean).join(" \u00b7 ")}, ctx),
+      attempts: windowOn({figure: complete ? String(attempts) : "—",
+                          line: complete ? [perTask, inFlightWords(row.inFlight)].filter(Boolean).join(MID)
+                                         : "Some attempt counts are unavailable."}, ctx),
       // The failed attempts are the records' own count (`/api/attention`), over the whole record.
       failed: wholeOn({figure: failures && isNumber(failures.counted) ? String(failures.counted) : "\u2014",
                        split: split, line: attributionWords(split) || "None"}, ctx),
@@ -3775,15 +4074,10 @@ function projectPage(route, ctx) {
     },
     running: running,
     waiting: waitingForProject(ctx, ref.path),
-    tasks: windowOn({rows: tasks, empty: tasks.length ? null : emptyIn(ctx, "No task on this project has finished yet.")}, ctx),
+    tasks: windowOn({rows: tasks}, ctx),
     failures: wholeOn({rows: failed, more: failures && isNumber(failures.recent_more) ? failures.recent_more : 0,
                        empty: failed.length ? null : "No attempt on this project has failed."}, ctx)
   };
-  // Its first line counts the window's tasks: under a window, it says the window.
-  if (span !== null && ctx.windowSaid !== null) {
-    page.spanWindow = ctx.windowSaid;
-  }
-  return page;
 }
 
 function waitingForProject(ctx, path) {
@@ -4087,7 +4381,7 @@ function harnessLine(ctx, name, given, used) {
                  noVersion: given !== null && given.version === null ? "It did not answer --version." : null,
                  unread: unread ? "Its list of models was not read, so nothing is said here about what it lists." : null,
                  loginsUnread: loginsUnread ? "Its logins could not be read just now." : null,
-                 summary: parts.join(MID), providers: providers.lines,
+                 listSummary: given ? parts[0] : null, summary: parts.join(MID), providers: providers.lines,
                  // Only a list that was read can be said to name no model.
                  empty: providers.lines.length || !given || unread ? null
                       : "It lists no model, and none was used here."};
@@ -4151,7 +4445,7 @@ function machineHarnesses(ctx) {
     }
     byHarness[through].push(used[i]);
   }
-  var found = {answered: answered !== null, usedKnown: used !== null, harnesses: [], gone: [], unread: [],
+  var found = {answered: answered !== null, used: used, usedKnown: used !== null, harnesses: [], gone: [], unread: [],
                notFound: [], lists: 0, listedProviders: 0, listedModels: 0, usedProviders: 0, strayProviders: 0,
                usedModels: used === null ? 0 : used.length, strayModels: 0};
   function count(line) {
@@ -4292,6 +4586,44 @@ function sentBackTile(ctx, jump) {
 
 // ================================================================ delegates
 
+// Use the report's own counts and comparison flags for each kind. A finished task and an attempt
+// have different counting rules, so neither the rows nor the headline are sums of the other.
+function comparisonGroups(track, rows) {
+  var groups = [{kind: "", rows: []}];
+  var byKind = Object.create(null);
+  function add(group, entry, row, counts) {
+    var tasks = isNumber(counts.tasks) ? counts.tasks : null;
+    var merged = isNumber(counts.merged) ? counts.merged : null;
+    group.rows.push({
+      model: word(entry.model), provider: word(entry.provider), harness: row.via,
+      effort: row.effort, href: row.href,
+      merged: tasks === null || merged === null ? "—" : merged + " of " + tasks,
+      share: tasks && merged !== null && counts.too_few_to_compare === false ? merged / tasks : null,
+      tooFew: counts.too_few_to_compare === true,
+      failed: isNumber(counts.failed) ? counts.failed : null,
+      sentBack: isNumber(counts.sent_back) ? counts.sent_back : null,
+      tokens: tokensShort(counts.tokens_moved_to_delegate)
+    });
+  }
+  for (var i = 0; i < track.length; i++) {
+    var entry = obj(track[i]);
+    add(groups[0], entry, rows[i], entry);
+    var kinds = list(entry.by_kind);
+    for (var j = 0; j < kinds.length; j++) {
+      var kind = text(obj(kinds[j]).kind);
+      if (!kind) {
+        continue;
+      }
+      if (!byKind[kind]) {
+        byKind[kind] = {kind: kind, rows: []};
+        groups.push(byKind[kind]);
+      }
+      add(byKind[kind], entry, rows[i], kinds[j]);
+    }
+  }
+  return groups;
+}
+
 function delegatesPage(ctx) {
   var table = delegateRows(ctx, null, false);
   var used = ctx.attention ? list(ctx.attention.used) : [];
@@ -4309,117 +4641,184 @@ function delegatesPage(ctx) {
   var record = ctx.report ? obj(ctx.report.track_record) : {};
   var found = machineHarnesses(ctx);
   var asked = machineAsked(ctx);
-  var tiles = harnessTiles(ctx, found, {card: "harnesses", label: "The harnesses"});
-  tiles.tasks = tasksTile(ctx, {card: "track", label: "The track record"});
-  tiles.failed = failedTile(ctx, {card: "track", label: "The track record"});
-  tiles.sentBack = sentBackTile(ctx, {card: "track", label: "The track record"});
+  var tiles = harnessTiles(ctx, found, null);
+  tiles.tasks = tasksTile(ctx, null);
+  tiles.failed = failedTile(ctx, null);
+  tiles.sentBack = sentBackTile(ctx, null);
   var empty = null;
   if (!found.harnesses.length && !found.gone.length) {
     empty = found.answered ? "Routemark found no harness on this machine, and the records name none."
           : !found.usedKnown ? (ctx.attention === null ? null : USED_UNREAD)
           : "The records name no harness: nothing has been delegated from this machine yet.";
   }
+  var merged = mergedTile(ctx, {});
+  var delegated = obj(obj(ctx.report).delegated);
+  var excluded = obj(record.left_out);
+  var exceptions = [];
+  if (isNumber(excluded.changed_partway) && excluded.changed_partway > 0) {
+    exceptions.push(plural(excluded.changed_partway, "task changed delegates", "tasks changed delegates") +
+                    " partway through and " + (excluded.changed_partway === 1 ? "is" : "are") + " excluded from comparison.");
+  }
+  if (isNumber(excluded.without_names) && excluded.without_names > 0) {
+    exceptions.push(plural(excluded.without_names, "attempt has", "attempts have") + " no recorded delegate name.");
+  }
   return {kind: "delegates", asked: asked, unsaid: machineUnsaid(ctx), tiles: tiles,
+          merged: merged, moved: movedTile(ctx, {}), groups: comparisonGroups(track, table.rows),
+          exceptions: exceptions, totalsKnown: isNumber(delegated.chains_total) && isNumber(delegated.merged),
+          checked: asked.at ? stamp(ctx.machine.now, ctx) : null,
+          unlisted: (found.used || []).some(function (entry) { return entry.listed === false; }),
+          firstDelegate: Boolean(delegated.chains_total === 0 && delegated.merged === 0 && !ctx.window && !table.rows.length &&
+                                 tiles.models.figure === "0" && tiles.harnesses.figure === "0"),
           harnesses: found.harnesses, gone: found.gone, empty: empty,
           table: table, basis: text(record.basis),
           tooFewUnder: isNumber(record.too_few_under) ? record.too_few_under : null};
 }
 
-// A pip per attempt, from the counts the track record keeps for a kind of task: the failed ones, then those sent
-// back by review, then the others. Counts, not an order of events.
-function pipsFor(attempts, failed, sentBack) {
-  var pips = [];
-  var shown = Math.min(attempts, PIPS_AT_MOST);
-  for (var i = 0; i < shown; i++) {
-    pips.push(i < failed ? "failed" : i < failed + sentBack ? "sent" : "other");
-  }
-  return {pips: pips, more: attempts > shown ? attempts - shown : 0};
-}
-
+// Track-record totals belong to the report. A task that changed delegates may appear in
+// the history without counting for comparison. An attempt belongs to the delegate that ran it.
 function delegatePage(route, ctx) {
   var ref = ctx.delegates.byKey[route.key];
   if (!ref) {
     return ctx.whole !== null && ctx.attention !== null ? missingPage("delegate", route.key) : {kind: "reading"};
   }
-  // Under a window, nothing is counted until the window's own document is held.
-  if (ctx.window !== null && ctx.report === null) {
-    return {kind: "reading"};
-  }
   var name = delegateName(ref);
-  var track = ctx.report ? list(obj(ctx.report.track_record).by_delegate) : [];
-  var row = null;
-  var i;
-  for (i = 0; i < track.length; i++) {
-    if (delegateName(track[i]) === name) {
-      row = obj(track[i]);
-    }
-  }
-  var used = ctx.attention ? list(ctx.attention.used) : [];
-  var lastUsed = null;
-  for (i = 0; i < used.length; i++) {
-    if (delegateName(used[i]) === name) {
-      lastUsed = "last used " + stamp(obj(used[i]).last_used, ctx);
-    }
-  }
-  var tasks = [];
-  for (i = 0; i < ctx.tasks.length; i++) {
-    if (delegateName(ctx.tasks[i]) === name) {
-      tasks.push(taskRow(ctx.tasks[i], ctx, true));
-    }
-  }
-  var page = {kind: "delegate", key: ref.key, model: nn(ref.model), provider: nn(ref.provider),
-              harness: nn(ref.harness), lastUsed: lastUsed, recorded: row !== null, tiles: null, kinds: [],
-              tasks: {rows: tasks, empty: tasks.length ? null : emptyIn(ctx, "No task it did is in the report.")},
-              note: "Counted under the model Routemark was asked to start. A harness that routed the work to " +
-                    "another model would still be counted here: Routemark records no other name."};
-  // Its tiles, its kinds and its tasks are the report's: under a window, the window's.
+  function matches(entry) { return delegateName(entry) === name; }
+  var used = list(obj(ctx.attention).used).find(matches);
+  var track = obj(obj(ctx.report).track_record);
+  var row = list(track.by_delegate).find(matches);
+  var page = {
+    kind: "delegate", key: ref.key, model: nn(ref.model), provider: nn(ref.provider),
+    harness: nn(ref.harness), effort: ref.effort,
+    lastUsed: used && used.last_used ? stamp(used.last_used, ctx) : null,
+    loaded: ctx.report !== null, tiles: null, kinds: [],
+    tasks: windowOn({rows: []}, ctx), open: []
+  };
   windowOn(page, ctx);
-  if (ctx.windowSaid !== null) {
-    page.noRecord = WINDOW_EMPTY;
-  }
-  if (row) {
-    var d = delegateRow(row, ctx);
-    var split = attributionRows(row.failed_by);
-    var sentSplit = attributionRows(row.sent_back_by);
-    page.tiles = {
-      tasks: {figure: String(d.tasks), line: d.setAside ? d.setAside + " more set aside, not counted" : "None set aside"},
-      merged: {figure: String(isNumber(row.merged) ? row.merged : 0),
-               line: !d.tasks ? "No counted task"
-                   : row.merged === d.tasks ? "Every counted task"
-                   : [isNumber(row.abandoned) ? row.abandoned + " abandoned" : null,
-                      isNumber(row.in_flight) && row.in_flight ? row.in_flight + " in flight" : null].filter(Boolean).join(" \u00b7 ")},
-      attempts: {figure: d.attempts, line: plural(d.counted !== null ? d.counted : 0, "attempt", "attempts") +
-                                           (d.inFlight ? " · " + d.inFlight : "")},
-      failed: {figure: String(d.failed), split: split, line: attributionWords(split) || "None"},
-      sentBack: {figure: String(d.sentBack), split: sentSplit, line: attributionWords(sentSplit) || "None"},
-      moved: {figure: d.moved,
-              line: movedOverLine(row.tokens_moved_to_delegate, row.tokens_moved_to_delegate_tasks,
-                                  "its harness counted them")}
-    };
-    var kinds = list(row.by_kind);
-    for (i = 0; i < kinds.length; i++) {
-      var kind = obj(kinds[i]);
-      // Whose they were, the failed and the sent back together, as the report's "Attributed" line says them.
-      var kindSplit = attributionRows(together(kind.failed_by, kind.sent_back_by));
-      var attempts = isNumber(kind.attempts) ? kind.attempts : 0;
-      var failed = isNumber(kind.failed) ? kind.failed : 0;
-      var sentBack = countOf(kind.sent_back);
-      var pips = pipsFor(attempts, failed, sentBack);
-      page.kinds.push({kind: text(kind.kind) || "No kind given", hasKind: text(kind.kind) !== null,
-                       tooFew: kind.too_few_to_compare === true,
-                       tasks: isNumber(kind.tasks) ? kind.tasks : 0, attempts: attempts,
-                       pips: pips.pips, morePips: pips.more, failed: failed, sentBack: sentBack,
-                       whose: attributionWords(kindSplit).toLowerCase() || "\u2014",
-                       moved: tokensShort(kind.tokens_moved_to_delegate) || "\u2014"});
+  ctx.wholeTasks.forEach(function (task) {
+    if (matches(task) && task.outcome === "in-flight") {
+      page.open.push({href: runHref(task.run), kind: text(task.kind) || nn(task.run),
+                      project: projectRef(ctx, task.project).name});
     }
+  });
+  ctx.tasks.forEach(function (task) {
+    if (matches(task) && task.outcome !== "in-flight") {
+      page.tasks.rows.push(taskRow(task, ctx, true));
+    }
+  });
+  if (!row) {
+    return page;
   }
+  var d = delegateRow(row, ctx);
+  var measured = row.tokens_moved_to_delegate_tasks;
+  var coverage = mergeCoverage(measured, row.merged);
+  if (row.merged && measured) {
+    coverage += " measured";
+  }
+  page.tooFew = d.tooFew;
+  page.setAside = d.setAside;
+  page.tiles = {
+    tasks: {figure: isNumber(row.tasks) ? String(d.tasks) : "—"},
+    merged: {figure: isNumber(row.merged) ? String(row.merged) : "—",
+             line: !d.tasks ? "No finished tasks counted" : row.merged === d.tasks ? "All counted tasks merged"
+                 : isNumber(row.abandoned) && row.abandoned ? row.abandoned + " abandoned" : null},
+    attempts: {figure: d.attempts, over: d.tasks && d.counted !== null && !d.inFlight && !d.setAside
+                   ? " across " + plural(d.tasks, "task", "tasks") : null,
+               line: d.counted === null ? "Count unavailable" :
+               plural(d.counted, "attempt", "attempts") + (d.inFlight ? " · " + d.inFlight : "")},
+    failed: {figure: d.failed, line: attributionWords(attributionRows(row.failed_by)) || "None"},
+    sentBack: {figure: d.sentBack, line: attributionWords(attributionRows(row.sent_back_by)) || "None"},
+    moved: {figure: d.moved, coverage: coverage,
+            line: movedOverLine(row.tokens_moved_to_delegate, measured, "its harness counted them")}
+  };
+  page.kinds = list(row.by_kind).map(function (entry) {
+    var kind = obj(entry);
+    return {kind: text(kind.kind) || "No kind given", tooFew: kind.too_few_to_compare === true,
+            merged: isNumber(kind.merged) && isNumber(kind.tasks) ? kind.merged + " of " + kind.tasks : "—",
+            attempts: isNumber(kind.attempts) ? kind.attempts : "—",
+            failed: isNumber(kind.failed) ? kind.failed : "—", sentBack: countOf(kind.sent_back),
+            failedBy: attributionWords(attributionRows(kind.failed_by)),
+            sentBackBy: attributionWords(attributionRows(kind.sent_back_by)),
+            moved: tokensShort(kind.tokens_moved_to_delegate) || "—"};
+  });
   return page;
 }
 
+
 // ================================================================ this machine
 
+// The inventory and recent use cover this machine's whole record, even when the report is narrowed.
+// A missing list is different from a list that was read and did not name a model.
+function machineBrief(ctx, found, controllers) {
+  var used = found.used || [];
+  var missing = used.filter(function (entry) { return entry.listed === false; });
+  var notes = [];
+  if (found.notFound.length) {
+    notes.push(plural(found.notFound.length, "harness not found", "harnesses not found"));
+  }
+  if (found.unread.length) {
+    notes.push("Model list incomplete");
+  }
+  if (missing.length) {
+    notes.push(plural(missing.length, "used model not listed", "used models not listed"));
+  }
+  var absent = [];
+  var commands = 0;
+  for (var i = 0; i < controllers.lines.length; i++) {
+    var c = controllers.lines[i];
+    if (c.where) {
+      commands++;
+    } else if (c.terminal) {
+      absent.push(c.name + " command not found");
+    }
+  }
+  // Keep just the latest three, leaving the provider and model lists in the order each harness gave.
+  var latest = [];
+  for (var u = 0; u < used.length; u++) {
+    var when = timeOf(used[u].last_used);
+    var at = 0;
+    while (at < latest.length && (isNaN(when) || timeOf(latest[at].last_used) >= when)) {
+      at++;
+    }
+    if (at < 3) {
+      latest.splice(at, 0, used[u]);
+      if (latest.length > 3) {
+        latest.pop();
+      }
+    }
+  }
+  var recent = latest.map(function (entry) {
+    var model = usedModel(ctx, entry);
+    return {model: model.model, href: model.href, provider: entry.provider || "No provider named",
+            harness: entry.harness, lastUsed: isNaN(timeOf(entry.last_used)) ? "Unknown" : model.lastUsed};
+  });
+  return {
+    checked: ctx.machine && !isNaN(timeOf(ctx.machine.now)) ? stamp(ctx.machine.now, ctx) : null,
+    checks: notes.join(MID),
+    unlisted: missing.map(function (entry) { return entry.harness + " does not list " + providerModel(entry) + "."; }),
+    terminal: !controllers.answered ? null : absent.length ? absent.join(MID)
+              : plural(commands, "terminal command found", "terminal commands found"),
+    recent: recent,
+    total: used.length ? plural(found.usedModels, "model", "models") + " across " +
+                         plural(found.usedProviders, "provider", "providers") + " overall" : null
+  };
+}
+
+function machineSkills(ctx) {
+  var shipped = ctx.skills && obj(ctx.skills.shipped);
+  var setup = shipped && shipped.copied === false;
+  var stale = (ctx.attention && ctx.attention.skills) || (shipped && shipped.stale);
+  if (setup || text(obj(stale).said)) {
+    var install = setup ? obj(ctx.skills.install) : stale;
+    return {
+      setup: setup, title: setup ? "Set up Routemark skills" : "Check your Routemark skills",
+      said: setup ? SKILLS_NOT_COPIED + (text(install.command) ? " " + INSTALL_DOES : "") : stale.said,
+      command: command("skills", install.command, whoseOf(install.whose), null)
+    };
+  }
+  return null;
+}
+
 function machinePage(ctx) {
-  var a = ctx.attention;
   var found = machineHarnesses(ctx);
   var controllers = machineControllers(ctx);
   var tiles = harnessTiles(ctx, found, {href: "delegates", label: "Delegates"});
@@ -4496,6 +4895,7 @@ function machinePage(ctx) {
   }
   return {
     kind: "machine",
+    brief: machineBrief(ctx, found, controllers),
     asked: machineAsked(ctx),
     unsaid: couldNotSay(ctx).concat(machineUnsaid(ctx)),
     tiles: tiles,
@@ -4505,7 +4905,7 @@ function machinePage(ctx) {
                 count: found.answered ? plural(found.harnesses.length, "harness", "harnesses") : null,
                 empty: found.harnesses.length || found.gone.length ? null
                      : found.answered ? "Routemark found no harness on this machine, and the records name none."
-                     : !found.usedKnown ? (a === null ? null : USED_UNREAD) : "Nothing has been used yet."},
+                     : !found.usedKnown ? (ctx.attention === null ? null : USED_UNREAD) : "Nothing has been used yet."},
     controllers: {lines: controllers.lines, others: controllers.others, limit: DESKTOP_LIMIT,
                   count: controllers.answered ? plural(controllers.lines.length, "Controller", "Controllers") : null,
                   empty: controllersEmpty(ctx, controllers)},
@@ -4522,9 +4922,7 @@ function machinePage(ctx) {
                              ? plural(reviewers.left_out, "review", "reviews") + " left out" : null,
                          empty: ctx.report !== null && !reviewerRows.length
                              ? emptyIn(ctx, "No review has been recorded yet.") : null}, ctx),
-    skills: a === null ? null : a.skills && typeof a.skills.said === "string"
-        ? {said: a.skills.said, command: command("skills", a.skills.command, whoseOf(a.skills.whose), null)}
-        : {said: "The skills copy is this version's: there is nothing to say about it.", command: null},
+    skills: machineSkills(ctx),
     facts: facts,
     definitions: definitions
   };
@@ -4632,8 +5030,15 @@ function controllerUsage(ctx, recordedAs, merged) {
   // where none has one, "No figure" with the count and its usage inside the window, named as such.
   var loop = isNumber(part.loop_per_task);
   var without = isNumber(part.without_loop) ? part.without_loop : null;
-  return {usage: {label: (who ? who + "'s" : "Its") + PER_MERGED_TASK,
-                  figure: loop ? tokensShort(part.loop_per_task) : "No figure",
+  // The report's task count includes rows that have a window reading only. The mean of
+  // delegation itself excludes those rows as well as merges with no reading at all.
+  var measured = loop && without !== null && without >= 0 && tasks > without && tasks <= merged.length
+      ? tasks - without : null;
+  return {usage: {hasLoop: loop, measured: measured, withoutLoop: without,
+                  missing: isNumber(part.tasks) && tasks <= merged.length ? merged.length - tasks : null,
+                  fullTask: grouped(part.fresh_per_task),
+                  label: (who ? who + "'s" : "Its") + PER_MERGED_TASK,
+                  figure: loop ? grouped(part.loop_per_task) : "No figure",
                   exact: loop ? grouped(part.loop_per_task) + THE_DELEGATION_ITSELF +
                                 (without ? "; " + without + " of its " + plural(tasks, "merged task", "merged tasks") +
                                            " with a figure " + (without === 1 ? "has" : "have") +
@@ -4646,8 +5051,12 @@ function controllerUsage(ctx, recordedAs, merged) {
                   side: "over " + (loop && without ? (tasks - without) + " of " : "") +
                         plural(tasks, "merged task", "merged tasks"),
                   cache: isNumber(part.cache_read_per_task)
-                      ? "Its cache reads, " + grouped(part.cache_read_per_task) + OVER_THE_WINDOW : null,
-                  approximate: headline.approximate === true ? CLAUDE_APPROXIMATE : null},
+                      ? "Cache reads averaged " + grouped(part.cache_read_per_task) + " per task" +
+                        (tasks ? " across " + plural(tasks, "task", "tasks") : "") +
+                        ". They cover each task’s full window and are excluded from fresh tokens." : null,
+                  approximate: headline.approximate === true
+                      ? "The report marks usage as approximate when tasks share turns or a Codex reading covers a whole task window."
+                      : null},
           none: null};
 }
 
@@ -4672,11 +5081,13 @@ function controllerLine(ctx, recordedAs, given) {
   // the version is that row's, never an older task's (Codex, 2026-10-07).
   var newest = null;
   var latest = NaN;
+  var lastCompleted = null;
   function consider(row, at) {
     var versions = list(obj(row).controller_versions).filter(function (version) { return text(version) !== null; });
     var when = timeOf(at);
     if (!isNaN(when) && (isNaN(latest) || when > latest)) {
       latest = when;
+      lastCompleted = at;
     }
     if (versions.length && (newest === null || (!isNaN(when) && (isNaN(newest.when) || when > newest.when)))) {
       newest = {versions: versions, at: at, when: when};
@@ -4694,22 +5105,35 @@ function controllerLine(ctx, recordedAs, given) {
     consider(everyDirect[i], everyDirect[i].ended_at);
   }
   var last = null;
+  var ended = newest === null ? null : newest.versions[newest.versions.length - 1];
+  var date = newest && !isNaN(newest.when) ? onDay(newest.at, ctx) : null;
+  var older = newest !== null && latest > newest.when;
   if (ctx.whole) {
-    var ended = newest === null ? null : newest.versions[newest.versions.length - 1];
     last = newest === null ? "No task of its in the report names a version yet."
          : isNaN(newest.when) ? "Did its last task as " + ended + "; the report gives it no date."
-         : latest > newest.when ? "The last task of its that names a version was done as " + ended + ", " +
-                                  onDay(newest.at, ctx) + ". Its newer work names none."
-         : "Did its last task as " + ended + ", " + onDay(newest.at, ctx) + ".";
+         : older ? "The last task of its that names a version was done as " + ended + ", " +
+                   date + ". Its newer work names none."
+         : "Did its last task as " + ended + ", " + date + ".";
   }
+  // Attribution comes from task rows, even when no session supplied a token reading.
+  // If totals say work exists but its rows are unavailable, no per-Controller zero is known.
+  function attributed(rows, count, total) {
+    return !ctx.report ? READING : !Array.isArray(rows) || (!rows.length && total > 0) ? "Unknown" : count;
+  }
+  var report = obj(ctx.report);
+  var counts = {
+    merged: attributed(usage.tasks, merged.length, obj(report.delegated).merged),
+    direct: attributed(usage.direct, direct.length, obj(report.direct).ended),
+    running: !ctx.runs ? READING : Array.isArray(ctx.runs.runs) ? running : "Unknown"
+  };
   var started = [];
-  if (ctx.report) {
+  if (isNumber(counts.merged)) {
     started.push(plural(merged.length, "task merged", "tasks merged"));
   }
-  if (ctx.runs) {
+  if (isNumber(counts.running)) {
     started.push(running + " running now");
   }
-  if (ctx.report) {
+  if (isNumber(counts.direct)) {
     started.push(plural(direct.length, "piece of work done directly", "pieces of work done directly"));
   }
   var models = [];
@@ -4725,9 +5149,11 @@ function controllerLine(ctx, recordedAs, given) {
   var own = controllerUsage(ctx, recordedAs, merged);
   // What it merged, did directly and ran on, and its own usage, are the report's: under a window, the window's.
   return windowOn({key: recordedAs, name: given ? text(given.name) || recordedAs : recordedAs, recordedAs: recordedAs,
-                   last: last,
+                   counts: counts, version: {last: ended, date: date, older: older,
+                                             terminal: given && text(given.executable) ? text(given.version) : null},
+                   last: last, lastCompleted: lastCompleted ? stamp(lastCompleted, ctx) : null,
                    terminal: given ? terminalSaid(given) : null, where: given ? text(given.executable) : null,
-                   merged: ctx.report ? plural(merged.length, "task merged", "tasks merged") : null,
+                   merged: isNumber(counts.merged) ? plural(merged.length, "task merged", "tasks merged") : null,
                    started: started.length ? started.join(MID) : null,
                    startedReading: !ctx.report || !ctx.runs,
                    usage: own.usage, usageNone: own.none, models: models,
@@ -4799,24 +5225,78 @@ function controllersEmpty(ctx, found) {
   return ctx.whole !== null && ctx.attention !== null && ctx.runs !== null ? "The records name no Controller yet." : null;
 }
 
+// Usage identifies a merged task by its first run. The task list names the last attempt.
+// Join only within the selected report, even while the whole record is still being read.
+function controllerPage(route, ctx) {
+  var name = route.key;
+  var found = machineControllers(ctx);
+  var c = found.lines.find(function (entry) { return entry.key === name; });
+  if (!c && found.others.some(function (entry) { return entry.name === name; })) {
+    c = controllerLine(ctx, name, null);
+  }
+  if (!c) {
+    return ctx.whole && (ctx.machine || ctx.machineFailed) && ctx.runs && ctx.attention
+        ? missingPage("controller", name) : {kind: "reading"};
+  }
+  function mine(row) { return obj(row).controller === name; }
+  var usage = obj(obj(ctx.report).claude_usage);
+  var byRun = Object.create(null);
+  ctx.tasks.forEach(function (task) {
+    if (obj(task).outcome === "merged" && text(task.run)) {
+      byRun[task.run] = task;
+    }
+  });
+  var missingProject = false;
+  var rows = list(usage.tasks).filter(mine).map(function (row) {
+    var runs = list(row.runs);
+    var tip = text(runs[runs.length - 1]) || text(row.run);
+    var task = obj(byRun[tip]);
+    var path = text(row.project) || text(task.project);
+    if (!path) {
+      missingProject = true;
+    }
+    return {href: runHref(tip), kind: text(task.kind) || "Merged task",
+            project: path ? projectRef(ctx, path).name : "Project not recorded", model: text(task.model) || "—",
+            attempts: isNumber(task.attempts) ? task.attempts : null, at: stamp(row.merged_at, ctx),
+            tokens: isNumber(row.loop) && isNumber(row.fresh) ? row.loop : null,
+            moved: isNumber(task.tokens_moved_to_delegate) ? task.tokens_moved_to_delegate : null};
+  });
+  var missingDirect = false;
+  var direct = Object.create(null);
+  list(usage.direct).filter(mine).forEach(function (row) {
+    if (!text(row.project)) {
+      missingDirect = true;
+    }
+    var project = text(row.project) ? projectRef(ctx, row.project).name : "Project not recorded";
+    direct[project] = (direct[project] || 0) + 1;
+  });
+  var open = ctx.live.filter(mine).map(function (run) {
+    var row = runningRow(run, ctx);
+    return {href: row.href, task: row.task || row.run, project: row.project, status: liveRunStatus(row, run)};
+  });
+  return {kind: "controller", controller: c, loaded: !!ctx.report, rows: rows, direct: direct, open: open,
+          missingProject: missingProject, missingDirect: missingDirect, machine: machineAsked(ctx)};
+}
+
 function controllersPage(ctx) {
   var found = machineControllers(ctx);
-  var merged = mergedTile(ctx, scopeOf(ctx, null));
-  var direct = ctx.report ? obj(ctx.report.direct) : {};
-  var total = isNumber(direct.total) ? direct.total : 0;
-  var toRuns = {href: "runs", label: "Runs"};
+  var report = obj(ctx.report);
+  var delegated = obj(report.delegated);
+  var direct = obj(report.direct);
+  var merged = mergedTile(ctx, scopeOf(ctx, null), "delegated");
+  var running = ctx.runs && Array.isArray(ctx.runs.runs) ? ctx.live.length : null;
+  function metric(label, loaded, count, line) {
+    return {label: label, loaded: loaded, figure: isNumber(count) ? String(count) : null,
+            line: isNumber(count) ? line : null};
+  }
   return {
     kind: "controllers", asked: machineAsked(ctx), unsaid: machineUnsaid(ctx),
     tiles: {
-      controllers: controllersTile(ctx, found, "Controllers on this machine", {card: "controllers", label: "The Controllers"}),
-      merged: windowOn(!merged.loaded ? {loaded: false, label: "Tasks merged"}
-            : merged.empty ? {loaded: true, label: "Tasks merged", side: null, notes: [], empty: merged.empty, jump: toRuns}
-            : {loaded: true, label: "Tasks merged", figure: String(merged.merged), side: null, line: merged.line,
-               notes: [], jump: toRuns}, ctx),
-      direct: windowOn(!ctx.report ? {loaded: false, label: "Pieces of work done directly"}
-            : {loaded: true, label: "Pieces of work done directly", figure: String(total), side: null,
-               line: !total ? emptyIn(ctx, "None is recorded.") : isNumber(direct.ended) ? direct.ended + " ended" : null,
-               notes: [], jump: toRuns}, ctx)
+      merged: windowOn(metric("Tasks merged", !!ctx.report, delegated.merged,
+                              merged.line || "Through delegation"), ctx),
+      direct: windowOn(metric("Direct work", !!ctx.report, direct.total,
+                              direct.total === 0 ? "None recorded" : isNumber(direct.ended) ? direct.ended + " ended" : null), ctx),
+      running: metric("Running now", !!ctx.runs, running, "Across all dates")
     },
     limit: DESKTOP_LIMIT, controllers: found.lines, others: found.others, empty: controllersEmpty(ctx, found)
   };
@@ -4923,7 +5403,6 @@ function skillRow(ctx, where, given, key) {
   var name = text(given.name);
   var href = skillHref(where, name);
   var links = null;
-  var linkedInto = [];
   var exceptions = [];
   if (Array.isArray(given.links)) {
     links = [];
@@ -4935,9 +5414,7 @@ function skillRow(ctx, where, given, key) {
       var state = text(given.links[i].state) || "not recorded";
       var tone = has(LINK_TONE, state) ? LINK_TONE[state] : "quiet";
       links.push({controller: who, state: state, tone: tone, why: text(given.links[i].why)});
-      if (state === "linked") {
-        linkedInto.push(who);
-      } else {
+      if (state !== "linked") {
         exceptions.push({said: state === "not linked" ? "not linked into " + who : state + " in " + who, tone: tone});
       }
     }
@@ -4963,21 +5440,23 @@ function skillRow(ctx, where, given, key) {
   // skill of its own. A document that leaves it out says nothing of it.
   var addsTo = where === "own" && text(given.adds_to) !== null
       ? {name: given.adds_to, href: skillHref("shipped", given.adds_to)} : null;
+  var check = where === "own" ? checkSaid(given) : null;
+  var reason = text(given.not_linked_because);
+  var flags = [];
+  if (check && check.failures.length) {
+    flags.push("Skill check failed");
+  }
+  if (reason) {
+    flags.push("Name conflict");
+  }
   return {
     key: key, where: where, name: word(given.name), description: text(given.description),
     href: href,
     noPage: name !== null && href === null
         ? "Its name cannot be written in this page's address, so it has no page of its own here." : null,
-    marks: additions.length ? ["has an addition here"] : [],
-    kindSaid: where !== "own" ? null : addsTo ? "adds to " + addsTo.name
-            : given.adds_to === null ? "a skill of its own" : null,
-    changed: isNaN(timeOf(given.changed)) ? null : stamp(given.changed, ctx),
-    linkedSaid: where !== "own" || links === null ? null
-              : linkedInto.length ? "linked into " + joinedWords(linkedInto) : "not linked",
-    exceptions: exceptions,
-    additions: additions, addsTo: addsTo, files: files, links: links,
-    notLinkedBecause: text(given.not_linked_because),
-    check: where === "own" ? checkSaid(given) : null,
+    flags: flags, changed: isNaN(timeOf(given.changed)) ? null : stamp(given.changed, ctx),
+    exceptions: exceptions, additions: additions, addsTo: addsTo, files: files, links: links,
+    notLinkedBecause: reason, check: check,
     say: name === null ? null : sayRequest(where, name)
   };
 }
@@ -5047,6 +5526,7 @@ function skillsTile(ctx) {
   } else if (!found.shipped.length && !found.own.length) {
     tile.empty = "No skill is in Routemark's home.";
   } else {
+    tile.review = found.shipped.concat(found.own).filter(skillNeedsReview).length;
     tile.figure = String(found.shipped.length + found.own.length);
     tile.line = found.shipped.length + " shipped with Routemark" + MID + found.own.length + " made on this machine";
   }
@@ -5054,30 +5534,30 @@ function skillsTile(ctx) {
 }
 
 // One Controller's tile: how many skills are linked into it, and how many are not linked or were left alone.
-function linkedTile(given) {
-  var tile = {loaded: true, label: "Linked into " + word(given.name), side: null, notes: [], jump: null};
-  if (!isNumber(given.linked)) {
-    tile.empty = "The console's answer does not say how many.";
-  } else if (given.linked === 0) {
-    tile.empty = "No skill is linked into it.";
-  } else {
-    tile.figure = String(given.linked);
+function linkedTile(given, rows) {
+  var name = word(given.name);
+  var apart = isNumber(given.not_linked) ? given.not_linked : null;
+  var left = isNumber(given.left_alone) ? given.left_alone : null;
+  var notes = [];
+  if (apart) {
+    notes.push(apart + " not linked");
   }
-  var apart = [];
-  if (isNumber(given.not_linked)) {
-    apart.push(given.not_linked ? given.not_linked + " not linked" : "none not linked");
+  if (left) {
+    notes.push(left + " left alone");
   }
-  if (isNumber(given.left_alone)) {
-    apart.push(given.left_alone ? given.left_alone + " left alone" : "none left alone");
+  // A name conflict has no link rows and is absent from the Controller's totals.
+  // Only say all linked when the list and its individual links agree with the count.
+  if (rows && rows.length && given.linked === rows.length && apart === 0 && left === 0 &&
+      rows.every(function (row) {
+        return !row.notLinkedBecause && list(row.links).some(function (link) {
+          return link.controller === name && link.state === "linked";
+        });
+      })) {
+    notes.push("All skills linked");
   }
-  // With nothing linked and nothing apart, the one sentence above has said it.
-  tile.line = given.not_linked === 0 && given.left_alone === 0
-      ? (given.linked === 0 ? null : "None not linked or left alone")
-      : apart.length ? apart.join(MID) : null;
-  if (text(given.dir) !== null) {
-    tile.notes.push("Its skills folder: " + given.dir);
-  }
-  return tile;
+  return {label: name, figure: isNumber(given.linked) ? String(given.linked) : null,
+          empty: isNumber(given.linked) ? null : "Link count unknown", line: notes.join(MID) || null,
+          dir: text(given.dir), notLinked: apart, leftAlone: left};
 }
 
 // What the page says about the one command that puts the skills in place, `routemark skills install`: that
@@ -5152,9 +5632,9 @@ function skillsPage(ctx) {
   }
   var found = skillsFound(ctx);
   var taken = obj(ctx.skills.shipped).taken_from;
-  var toShipped = {card: "shipped", label: "The shipped skills"};
-  var toOwn = {card: "own", label: "The skills made here"};
-  var shipped = {loaded: true, label: "Shipped with Routemark", side: null, notes: [], jump: toShipped};
+  page.shipped.copied = found.copied;
+  page.shipped.stale = text(obj(obj(ctx.skills.shipped).stale).said) !== null;
+  var shipped = {label: "Shipped with Routemark"};
   if (!found.copied) {
     shipped.empty = "Not in Routemark's home yet.";
   } else if (found.shipped === null) {
@@ -5162,27 +5642,25 @@ function skillsPage(ctx) {
   } else if (!found.shipped.length) {
     shipped.empty = "The copy holds none.";
   } else {
-    shipped = {loaded: true, label: shipped.label, figure: String(found.shipped.length), side: null,
-               line: text(taken) !== null ? "taken from " + taken : "the version it was taken from is not recorded",
-               notes: [], jump: toShipped};
+    shipped.figure = String(found.shipped.length);
+    shipped.line = text(taken) !== null ? "From " + taken : "Version unknown";
   }
-  var own = {loaded: true, label: "Made on this machine", side: null, notes: [], jump: toOwn};
+  var own = {label: "Made on this machine"};
   if (found.own === null) {
     own.empty = "The console's answer does not say.";
   } else if (!found.own.length) {
     own.empty = "No skill has been made on this machine yet.";
   } else {
-    own = {loaded: true, label: own.label, figure: String(found.own.length), side: null,
-           line: [found.additions ? plural(found.additions, "addition", "additions") : null,
-                  found.ofTheirOwn ? plural(found.ofTheirOwn, "skill of its own", "skills of their own") : null]
-                 .filter(Boolean).join(MID) || null,
-           notes: [], jump: toOwn};
+    own.figure = String(found.own.length);
+    own.line = [found.additions ? plural(found.additions, "addition", "additions") : null,
+                found.ofTheirOwn ? found.ofTheirOwn + " standalone" : null].filter(Boolean).join(MID) || null;
   }
+  var all = found.shipped && found.own && !page.unsaid.length ? found.shipped.concat(found.own) : null;
   var linked = [];
   var controllers = list(ctx.skills.controllers);
   for (var i = 0; i < controllers.length; i++) {
     if (isObject(controllers[i])) {
-      linked.push(linkedTile(controllers[i]));
+      linked.push(linkedTile(controllers[i], all));
     }
   }
   page.tiles = {shipped: shipped, own: own, controllers: linked};
@@ -5570,11 +6048,16 @@ function skillPage(route, ctx) {
   if (doc && ((text(doc.where) !== null && doc.where !== where) || (text(doc.name) !== null && doc.name !== name))) {
     doc = false;
   }
+  // The library and this file arrive independently. Match both folder and name, even
+  // when a local skill has exactly the same name as a shipped one.
+  var source = obj(ctx.skills && !ctx.skillsOutdated && ctx.skills[where]);
+  var entry = list(source.skills).find(function (item) { return obj(item).name === name; });
   var page = {kind: "skill", key: route.key, where: where, name: name,
-              crumbs: [{label: "This machine", href: "machine"}, {label: "Skills", href: "skills"},
-                       {label: name, href: null, mono: true}],
+              entry: entry ? skillRow(ctx, where, entry, route.key) : null,
+              readingLinks: !ctx.skills && !ctx.skillsFailed,
+              version: where === "shipped" && entry ? text(source.taken_from) : null,
               lives: where === "shipped" ? "Shipped with Routemark" : "Made on this machine",
-              livesNote: where === "shipped" ? "Read-only: an update of Routemark replaces it."
+              livesNote: where === "shipped" ? "This copy is read-only. A Routemark update replaces it."
                                              : "An update of Routemark never touches it.",
               state: doc ? "held" : doc === false ? "failed" : "asking",
               said: doc ? null : doc === false ? SKILL_FAILED : SKILL_ASKING,
@@ -5615,7 +6098,7 @@ function skillPage(route, ctx) {
 
 function missingPage(what, key, where) {
   var back = {run: ["Runs", "runs"], project: ["Projects", "projects"], delegate: ["Delegates", "delegates"],
-              skill: ["Skills", "skills"]};
+              controller: ["Controllers", "controllers"], skill: ["Skills", "skills"]};
   var to = back[what] || ["Overview", "overview"];
   return {kind: "missing",
           words: what === "view" ? "This address names no view of the console."
@@ -5658,6 +6141,9 @@ function view(documents, lastLooked, now, options) {
       break;
     case "machine":
       page = machinePage(ctx);
+      break;
+    case "controller":
+      page = controllerPage(route, ctx);
       break;
     case "controllers":
       page = controllersPage(ctx);
@@ -5847,6 +6333,7 @@ var ICONS = {
          "M18 12m-2.2 0a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0"],
   projects: ["M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"],
   machine: ["M4 5h16v11H4z", "M9 20h6", "M12 16v4"],
+  organisations: ["M3 21h18M5 21V4h9v17M14 10h5v11M8 8h3M8 12h3M8 16h3"],
   system: ["M12 12m-8 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0", "M12 4v16"],
   light: ["M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0", "M12 2v2.5", "M12 19.5V22", "M2 12h2.5", "M19.5 12H22",
           "M4.9 4.9l1.8 1.8", "M17.3 17.3l1.8 1.8", "M4.9 19.1l1.8-1.8", "M17.3 6.7l1.8-1.8"],
@@ -6044,8 +6531,8 @@ function sayNode(say) {
   if (copiedRecently(say.key)) {
     markCopied(button);
   }
-  return el("div", "say", [el("p", "say-label", say.label), el("div", "say-row", [words, button]), message,
-                           el("p", "say-beside", say.beside)]);
+  return el("div", "say", [say.label ? el("p", "say-label", say.label) : null, el("div", "say-row", [words, button]), message,
+                           say.beside ? el("p", "say-beside", say.beside) : null]);
 }
 
 // ---------------------------------------------------------------- small charts, all SVG
@@ -6079,23 +6566,6 @@ function splitBar(parts, height, className) {
     node.appendChild(svg("rect", {x: x.toFixed(2) + "%", y: 0, width: width.toFixed(2) + "%", height: height,
                                   "class": "seg fill-" + parts[p].tone}));
     x += width;
-  }
-  return node;
-}
-
-function ringPath(share) {
-  var angle = share * 2 * Math.PI;
-  return "M36 8 A28 28 0 " + (share > 0.5 ? 1 : 0) + " 1 " + (36 + 28 * Math.sin(angle)).toFixed(2) + " " +
-         (36 - 28 * Math.cos(angle)).toFixed(2);
-}
-
-function ringNode(share, size, label) {
-  var node = svg("svg", {viewBox: "0 0 72 72", width: size, height: size, role: "img", "aria-label": label, "class": "ring"});
-  node.appendChild(svg("circle", {cx: 36, cy: 36, r: 28, "class": "ring-track"}));
-  if (share >= 0.9999) {
-    node.appendChild(svg("circle", {cx: 36, cy: 36, r: 28, "class": "ring-value"}));
-  } else if (share > 0) {
-    node.appendChild(svg("path", {d: ringPath(share), "class": "ring-value"}));
   }
   return node;
 }
@@ -6242,13 +6712,15 @@ function table(className, columns, rows) {
   }
   box.appendChild(head);
   for (var r = 0; r < rows.length; r++) {
-    var row = rows[r].href ? link(rows[r].href, "tr" + (rows[r].selected ? " is-selected" : ""), null) : el("div", "tr", null);
+    var row = el("div", "tr" + (rows[r].selected ? " is-selected" : ""));
+    var destination = rows[r].href ? link(rows[r].href, "table-link", rows[r].cells[0]) : null;
     row.setAttribute("role", "row");
     if (rows[r].selected) {
       row.setAttribute("aria-current", "true");
     }
     for (var i = 0; i < columns.length; i++) {
-      var cell = el("span", "td" + (columns[i].cls ? " " + columns[i].cls : "") + (columns[i].lead ? " lead" : ""), rows[r].cells[i]);
+      var content = i === 0 && destination ? destination : rows[r].cells[i];
+      var cell = el("span", "td" + (columns[i].cls ? " " + columns[i].cls : "") + (columns[i].lead ? " lead" : ""), content);
       cell.setAttribute("role", "cell");
       if (columns[i].label && !columns[i].lead) {
         cell.setAttribute("data-label", columns[i].label);
@@ -6314,8 +6786,7 @@ function foldNode(key, className, summary, body, openAtFirst) {
   return node;
 }
 
-// Where a tile leads: to another view by its address, or to a card further down this page. The part of the
-// address after # is the page's router, so a card on the same page is scrolled to and the address stays.
+// Move between the selected queue item and its detail without changing the address.
 function scrollToCard(name) {
   var host = document.getElementById("view");
   var cards = host ? host.querySelectorAll("[data-card]") : [];
@@ -6328,54 +6799,11 @@ function scrollToCard(name) {
   }
 }
 
-function jumpNode(jump) {
-  if (!jump) {
-    return null;
-  }
-  if (jump.href) {
-    return link(jump.href, "tile-jump", jump.label + " \u2192");
-  }
-  var button = el("button", "tile-jump", jump.label + " \u2193");
-  button.setAttribute("type", "button");
-  button.setAttribute("data-focus", "jump:" + jump.card + ":" + jump.label);
-  button.addEventListener("click", function () {
-    scrollToCard(jump.card);
-  });
-  return button;
-}
-
-// A card a tile leads to: named, and able to take the focus when it is scrolled to.
+// A named card can take the focus when it is scrolled to.
 function jumpTarget(node, name) {
   node.setAttribute("data-card", name);
   node.setAttribute("tabindex", "-1");
   return node;
-}
-
-// A summary tile: the count as the hero, a line of what it counts, small notes, and where it leads.
-function summaryTile(t, className) {
-  var classes = "tile-sm" + (className ? " " + className : "");
-  if (!t.loaded) {
-    return readingTile(t.label, classes, t.window);
-  }
-  var below = [line(t.line)];
-  var notes = t.notes || [];
-  for (var i = 0; i < notes.length; i++) {
-    below.push(line(notes[i], "tile-small"));
-  }
-  below.push(jumpNode(t.jump));
-  var picture = t.split && t.split.length
-      ? splitBar(t.split.map(function (r) { return {count: r.n, tone: r.tone}; }), 8, null) : null;
-  return tile(t.label, t.side || null, classes, t.empty ? [line(t.empty)] : [figure(t.figure, t.tone || null)],
-              picture, below, t.window);
-}
-
-function summaryTiles(tiles, names, className) {
-  var row = el("section", "tiles " + className, null);
-  row.setAttribute("aria-label", "The figures");
-  for (var i = 0; i < names.length; i++) {
-    row.appendChild(summaryTile(tiles[names[i]], "tile-" + names[i]));
-  }
-  return row;
 }
 
 // The little route of a run going now: started, where it is, and the stops still to come.
@@ -6446,13 +6874,13 @@ function runningNode(row, full) {
 
 function waitingRowNode(item, compact) {
   return link(item.href, "waiting-row", [
-    el("span", "pill tone-waiting", item.pill),
+    el("span", "pill tone-" + (item.owner === "person" ? "waiting" : item.owner === "controller" ? "route" : "neutral"), item.pill),
     el("span", "waiting-main", [
       el("span", "waiting-title", item.title),
       item.detail && !compact ? el("span", "waiting-detail", item.detail) : null,
       item.state ? el("span", "waiting-whose", item.state) : null
     ].concat(queueNodes(item.queued, "span", null))),
-    item.age ? el("span", "waiting-age num", item.age) : null
+    item.age ? el("span", "waiting-age num", queueAge(item)) : null
   ]);
 }
 
@@ -6471,26 +6899,6 @@ function failureNode(failure, className) {
   ]);
 }
 
-function finishedTable(rows) {
-  var built = [];
-  for (var i = 0; i < rows.length; i++) {
-    var r = rows[i];
-    built.push({href: r.href, cells: [
-      pill(r.pill),
-      el("span", "strong", r.project),
-      r.kind ? r.kind : el("span", "mono small", r.run),
-      el("span", "mono small", r.model),
-      r.note || "",
-      r.at
-    ], after: [r.failure ? failureNode(r.failure, "row-failure clamp-2") : null]
-              .concat(queueNodes(r.queued, "p", "row-queue"))});
-  }
-  return table("t-finished", [
-    {label: "What", cls: "lead-pill", lead: true}, {label: "Project", lead: true}, {label: "Task"},
-    {label: "Delegate"}, {label: "Attempts"}, {label: "When", cls: "right muted"}
-  ], built);
-}
-
 // ---------------------------------------------------------------- the overview
 
 function narrowNode(narrow) {
@@ -6502,39 +6910,13 @@ function narrowNode(narrow) {
                             link(narrow.page, "narrow-link", "Its own page →")]);
 }
 
-function waitingBarNode(bar) {
-  var chips = el("span", "wait-chips", null);
-  for (var i = 0; i < bar.chips.length; i++) {
-    var chip = bar.chips[i];
-    var node = link(chip.href, "wait-chip", [el("span", "wait-chip-kind", chip.pill), el("span", "wait-chip-words", chip.words)]);
-    node.setAttribute("title", chip.pill + ": " + chip.words);
-    chips.appendChild(node);
-  }
-  if (bar.more > 0) {
-    chips.appendChild(link("waiting", "wait-chip wait-chip-more", "and " + bar.more + " more"));
-  }
-  var box = el("section", "waiting-bar", [
-    el("span", "waiting-count num", String(bar.count)),
-    el("span", "waiting-headline", bar.headline),
-    chips,
-    link(bar.href, "waiting-open", "Open the queue →")
-  ]);
-  box.setAttribute("aria-label", bar.headline);
-  return box;
-}
-
 function liveDot() {
   var dot = el("span", "live-dot", null);
   dot.setAttribute("aria-hidden", "true");
   return dot;
 }
 
-// The headline across the top of the tiles: the figure with what it is, and the baseline beneath it in a
-// part of its own, so the two figures stand side by side and nothing is drawn between them. The figures'
-// lines are on the card; its notes are under one line beneath the headline's own lines (the last of which is
-// the count of tasks with no figure, where there is one), closed until the reader opens it: each such
-// task's note as the reading wrote it, on a line of its own, then the headline's caveats in the order they
-// always had, then the baseline's own notes, a line each.
+// The token breakdown keeps the exact readings, the baseline and the individual notes together.
 function claudeTileNode(c) {
   if (!c.loaded) {
     return readingTile(CLAUDE_USAGE, "tile-claude", c.window);
@@ -6567,39 +6949,14 @@ function claudeTileNode(c) {
               c.window);
 }
 
-function tilesNode(t, hasBar) {
-  var tiles = el("section", "tiles" + (hasBar ? " has-bar" : ""), null);
-  tiles.setAttribute("aria-label", "The figures");
-  tiles.appendChild(claudeTileNode(t.claude));
-  var w = t.waiting;
-  tiles.appendChild(!w.loaded ? readingTile("Waiting on you", "tile-waiting")
-    : tile("Waiting on you", w.side, "tile-waiting", [figure(String(w.count), w.count ? "waiting" : "quiet")], null, [
-        w.chips.length ? el("div", "chips", w.chips.map(function (c) { return el("span", "chip tone-waiting", c); })) : line(w.empty)
-      ]));
-  var r = t.running;
-  tiles.appendChild(!r.loaded ? readingTile("Running now", "tile-running")
-    : tile("Running now", r.side, "tile-running", [figure(String(r.count), r.count ? "route" : "quiet")],
-           r.live ? liveDot() : null, [line(r.where)]));
-  var m = t.merged;
-  tiles.appendChild(!m.loaded ? readingTile("Merged", "tile-merged", m.window)
-    : m.empty ? tile("Merged", m.side, "tile-merged", [line(m.empty)], null, [], m.window)
-    : tile("Merged", m.side, "tile-merged", [figure(String(m.merged))], ringNode(m.share, 44, m.label),
-           [line(m.line), line(m.firsts, "tile-small num")], m.window));
+function attemptTiles(t) {
+  var tiles = el("div", "grid-1-1", null);
   var a = t.attempts;
   tiles.appendChild(!a.loaded ? readingTile(a.label, "tile-attempts", a.window)
     : a.empty ? tile(a.label, a.side, "tile-attempts", [line(a.empty)], null, [], a.window)
     : tile(a.label, a.side, "tile-attempts", [figure(a.perTask)],
            a.split.length ? splitBar(a.split, 8, "tile-split") : null, [line(a.line), line(a.splitLine, "tile-small num")],
            a.window));
-  var v = t.moved;
-  var moved = !v.loaded ? readingTile(DELEGATES_TOKENS, "tile-moved", v.window)
-    : v.empty ? tile(v.label, v.side, "tile-moved", [line(v.empty)], null, [], v.window)
-    : tile(v.label, v.side, "tile-moved", [figure(v.figure)], null,
-           [line(v.exact), line(v.cache, "tile-small")], v.window);
-  if (v.approximate) {
-    moved.setAttribute("title", v.approximate);
-  }
-  tiles.appendChild(moved);
   var s = t.share;
   tiles.appendChild(!s.loaded ? readingTile("Routemark or contract", "tile-share", s.window)
     : s.empty ? tile("Routemark or contract", s.side, "tile-share", [line(s.empty)], null, [], s.window)
@@ -6608,7 +6965,18 @@ function tilesNode(t, hasBar) {
   return tiles;
 }
 
-function waitingPanel(w) {
+function movedTileNode(v) {
+  var moved = !v.loaded ? readingTile(DELEGATES_TOKENS, "tile-moved", v.window)
+    : v.empty ? tile(v.label, v.side, "tile-moved", [line(v.empty)], null, [], v.window)
+    : tile(v.label, v.side, "tile-moved", [figure(v.figure)], null,
+           [line(v.exact), line(v.cache, "tile-small")], v.window);
+  if (v.approximate) {
+    moved.setAttribute("title", v.approximate);
+  }
+  return moved;
+}
+
+function waitingPanel(w, totals) {
   var body = !w.loaded ? [reading()] : [];
   for (var i = 0; i < w.items.length; i++) {
     body.push(waitingRowNode(w.items[i], false));
@@ -6617,28 +6985,24 @@ function waitingPanel(w) {
     body.push(el("p", "card-foot", "And " + w.more + " more in the queue."));
   }
   if (w.loaded) {
-    body.push(emptyLine(w.empty));
-    body.push(unsaidBlock(w.unsaid));
+    body.push(emptyLine(w.empty || (w.unsaid.length ? "Queue status incomplete" : null)));
     if (!w.settled && !w.items.length && !w.unsaid.length) {
       body.push(reading());
     }
   }
-  return card("panel panel-waiting", cardHead("Waiting on you", w.count, w.sub,
+  return card("panel panel-waiting", cardHead("Queue", w.count, w.sub || totals.side,
                                               w.items.length ? {href: "waiting", label: "Open the queue"} : null), body);
 }
 
-function runningPanel(r) {
+function runningPanel(r, totals) {
   var body = !r.loaded ? [reading()] : [];
   for (var i = 0; i < r.rows.length; i++) {
     body.push(runningNode(r.rows[i], false));
   }
   if (r.loaded) {
-    body.push(emptyLine(r.empty));
-    for (var u = 0; u < r.unreadable.length; u++) {
-      body.push(el("p", "unreadable", r.unreadable[u]));
-    }
+    body.push(emptyLine(r.unreadable.length && !r.rows.length ? "Run status incomplete" : r.empty));
   }
-  return card("panel panel-running", cardHead("Running now", r.count, null, {href: "runs", label: "All runs"}), body);
+  return card("panel panel-running", cardHead("Running now", r.count, totals.side, {href: "runs", label: "All runs"}), body);
 }
 
 function daysPanel(days) {
@@ -6686,29 +7050,211 @@ function whosePanel(w) {
   return node;
 }
 
-function finishedPanel(finished) {
-  var body = !finished.loaded ? [reading()] : finished.rows.length ? [finishedTable(finished.rows)] : [emptyLine(finished.empty)];
-  if (finished.more > 0) {
-    body.push(el("p", "card-foot", "And " + finished.more + " more."));
-  }
-  return card("card-finished", cardHead("Finished since you last looked", finished.count || null, finished.sub || null,
-                                         {href: "runs", label: "Everything that finished"}), body);
+function briefFold(id, title, summary, body) {
+  return foldNode(id, "brief-fold", [
+    el("span", "brief-title", title), summary ? el("span", "brief-summary", summary) : null
+  ], body);
 }
 
-function drawOverview(page) {
-  var out = [];
-  if (page.narrow) {
-    out.push(narrowNode(page.narrow));
+function queueBrief(w, total, incomplete) {
+  var first = w.lead;
+  var title = incomplete ? "Queue status incomplete" : "Nothing waiting";
+  if (first) {
+    var who = total.count === 1 ? first.owner : null;
+    title = [el("span", "waiting-count num", String(total.count)),
+             who === "controller" ? "For the Controller" : who === "person" ? "For you" : w.owners || "In the queue"];
   }
-  if (page.bar) {
-    out.push(waitingBarNode(page.bar));
+  return el("div", "brief-queue" + (first ? " pending" + ownerClass(first) : ""), [
+    el("div", "brief-line", [
+      el("strong", null, title), first ? link("waiting", "brief-go", "Open queue →") : null
+    ]),
+    first ? link(first.href, "brief-task", [
+      el("span", "brief-tag", first.pill), el("span", "brief-subject", first.summary),
+      first.age ? el("span", "brief-age num", queueAge(first)) : null
+    ]) : null,
+    first ? line(first.state ? first.project + SEP + first.state : first.title, "brief-note") : null,
+    line(w.sub, "brief-note")
+  ].concat(first ? queueNodes(first.queued, "p", null) : []));
+}
+
+function runBrief(r) {
+  var live = r.rows[0];
+  var empty = r.unreadable.length ? "Run status incomplete" : "No runs in progress";
+  var status = live && (live.finishing ? "Finishing checks" : live.notAlive ? live.alive : live.said);
+  return el("div", "brief-active", [
+    el("div", "brief-line", [
+      el("strong", null, live ? [liveDot(), r.count] : empty), link("runs", "brief-go", "View runs →")
+    ]),
+    live ? link(live.href, "brief-task", [el("span", "brief-subject", live.task || live.run),
+            live.elapsed ? el("span", "brief-age num", live.elapsed) : null]) : null,
+    live ? line(live.project + SEP + status, "brief-note") : null
+  ].concat(live ? queueNodes(live.queued, "p", null) : []));
+}
+
+function liveBrief(page) {
+  var w = page.waiting;
+  var r = page.running;
+  var totals = page.tiles.waiting;
+  var notices = w.unsaid.concat(r.unreadable);
+  var body = [el("div", "brief-now", [
+    w.settled ? queueBrief(w, totals, notices.length) : reading(),
+    r.loaded ? runBrief(r) : reading()
+  ])];
+  if (notices.length) {
+    body.push(briefFold("overview/unread", "Some records could not be read", plural(notices.length, "notice", "notices"),
+                           notices.map(function (notice) { return line(notice, "unreadable"); })));
   }
-  out.push(tilesNode(page.tiles, page.bar !== null));
-  out.push(el("div", "grid-4", [waitingPanel(page.waiting), runningPanel(page.running), daysPanel(page.days),
-                                whosePanel(page.whose)]));
-  out.push(el("div", "grid-5-4", [delegatesCard(page.delegates, false), projectsCard(page.projects, false)]));
-  out.push(finishedPanel(page.finished));
-  return out;
+  if (w.items.length || r.rows.length) {
+    var counts = totals.loaded && totals.count > 1 ? totals.chips.concat(r.count).join(SEP) : null;
+    body.push(briefFold("overview/live", "View live details", counts,
+                           [el("div", "grid-1-1", [waitingPanel(w, totals), runningPanel(r, page.tiles.running)])]));
+  }
+  return el("section", "brief-live" + (body.length === 1 ? " inactive" : ""), body);
+}
+
+function resultCell(title, value, unit, scope, note, className, heading) {
+  return el("div", "brief-cell " + className, [
+    el(heading || "h2", null, title),
+    el("div", "brief-num", [el("strong", "num", value), unit ? el("span", null, unit) : null]),
+    line(scope, "brief-sub"), line(note, "brief-note")
+  ]);
+}
+
+function delegationResults(t) {
+  var m = t.merged;
+  var c = t.claude;
+  var v = t.moved;
+  if (!m.loaded) {
+    return [el("div", "brief-empty tile-merged", reading()),
+            briefFold("overview/usage", "Token breakdown", READING, [claudeTileNode(c)])];
+  }
+  var result;
+  if (m.empty) {
+    result = el("div", "brief-empty tile-merged", [
+      el("strong", null, m.empty), m.window ? line("Try another period. Live work is always shown above.", "brief-note") : null
+    ]);
+  } else {
+    var coverage = c.tokens ? (c.approximate ? "Approximate" + SEP : "") + c.side
+                            : "No separate reading for delegation.";
+    var missing = c.missing ? c.missing + "." : null;
+    result = el("div", "brief-metrics", [
+      resultCell("Tasks merged", m.merged, m.line, m.firsts, t.attempts.side, "tile-merged", "h3"),
+      resultCell(c.shortLabel, c.tokens || "No figure", c.tokens ? "fresh tokens per merge" : null,
+                 coverage, [missing, c.scope].filter(Boolean).join(" "), "controller", "h3"),
+      resultCell("Delegate usage", v.tokens || "No figure", v.tokens ? "tokens in total" : null,
+                 v.empty || sentence(v.side), v.empty ? null : "As counted by the delegate’s harness.", "delegate", "h3")
+    ]);
+  }
+  var basis = !m.empty && c.tokens && v.tokens
+      ? line("Controller usage is an average per merge. Delegate usage is a total across measured merges.", "brief-basis")
+      : null;
+  return [result, briefFold("overview/usage", "Token breakdown", "Cache reads, models and direct work",
+          [el("div", "brief-detail", [basis, claudeTileNode(c), movedTileNode(v)])])];
+}
+
+function recentRows(rows) {
+  return el("div", "brief-rows", rows.map(function (r) {
+    return foldNode("overview/task/" + r.run, "brief-row", [
+      pill(r.pill), el("strong", null, r.kind || r.run), el("span", "brief-project", r.project),
+      el("span", "brief-tries", r.note), el("span", "brief-date", r.at)
+    ], [
+      el("div", "brief-extra", [
+        el("span", null, "Delegate"), el("strong", "mono", r.model),
+        el("span", null, "Run"), el("strong", "mono", r.run),
+        r.href ? link(r.href, "brief-go", "View run →") : null
+      ]),
+      r.failure ? failureNode(r.failure, "row-failure") : null
+    ].concat(queueNodes(r.queued, "p", "row-queue")));
+  }));
+}
+
+function finishedPanel(f) {
+  var title = f.mode === "since" ? "Finished since you last looked" : "Recent finishes";
+  var body = [el("div", "card-head", [
+    el("h2", null, title), el("span", "grow"), f.count ? el("span", "card-count num", f.count) : null,
+    link("runs", "brief-go", "All runs →")
+  ])];
+  if (!f.loaded) {
+    body.push(reading());
+  } else if (!f.rows.length) {
+    body.push(emptyLine(f.empty));
+  } else {
+    if (f.mode === "none-since") {
+      body.push(line(f.sub, "brief-note"));
+    }
+    body.push(recentRows(f.rows.slice(0, 3)));
+    if (f.rows.length > 3) {
+      body.push(briefFold("overview/rest", "More finishes", (f.rows.length - 3) + " more", [recentRows(f.rows.slice(3))]));
+    }
+    if (f.more) {
+      body.push(line(f.more + " more in Runs.", "brief-note"));
+    }
+  }
+  return el("section", "card brief-recent", body);
+}
+
+function overviewDetails(p) {
+  var t = p.tiles;
+  var a = t.attempts;
+  var period = t.merged.window || WHOLE_RECORD;
+  var summary = a.loaded ? [
+    a.perTask && a.perTask !== "No figure" ? a.perTask + " " + a.label.toLowerCase() : a.side,
+    isNumber(p.whose.failedCount) ? p.whose.failedCount + " failed" : null,
+    isNumber(p.whose.returnedCount) ? p.whose.returnedCount + " sent back" : null, t.share.notYet, period
+  ].filter(Boolean).join(SEP) : READING;
+  return el("section", "brief-evidence", [
+    briefFold("overview/quality", "Attempts, trends and failures", summary, [
+      attemptTiles(t), el("div", "grid-1-1", [daysPanel(p.days), whosePanel(p.whose)])
+    ]),
+    briefFold("overview/compare", "Delegates and projects",
+                 [p.delegates.count, p.projects.count, period].filter(Boolean).join(SEP),
+                 [el("div", "grid-5-4", [delegatesCard(p.delegates, false), projectsCard(p.projects)])])
+  ]);
+}
+
+function gettingStarted() {
+  return [
+    el("section", "brief-start", [
+      el("p", "label", "Getting started"), el("h1", null, "What should you delegate first?"),
+      el("p", null, "Ask your Controller to find a self-contained part of your next task and explain whether " +
+                    "handing it off is worth the effort."),
+      sayNode({key: "first-task", words: "What can Routemark use on this machine, and which part of my next task would you delegate?"}),
+      link("machine", "brief-go", "Explore this machine →")
+    ]),
+    el("div", "brief-start-note", [
+      el("strong", null, "After your first merge"),
+      line("See what merged, how many attempts it took and how many tokens your Controller and delegate used, " +
+           "where measured.", "brief-note")
+    ])
+  ];
+}
+
+// Keep the date fields attached while a poll redraws the sections around them. Detaching even the same
+// input can cost the reader focus and the day or month they have only partly typed.
+function drawOverview(host, page, bar) {
+  var live = host.querySelectorAll("[data-overview-live]")[0];
+  if (!live) {
+    live = attrs(el("div", "brief-stack"), {"data-overview-live": ""});
+    var heading = el("div", "brief-line", [
+      el("h2", null, "Delegation results"), attrs(el("span", null), {"data-period": ""}), bar
+    ]);
+    var results = attrs(el("div", "brief-body"), {"data-results": ""});
+    var below = attrs(el("div", "brief-stack"), {"data-recent": ""});
+    host.replaceChildren(el("h1", "console-sr", "Overview"), live, el("section", "brief-results", [heading, results]), below);
+  }
+  live.replaceChildren();
+  append(live, [page.narrow ? narrowNode(page.narrow) : null, liveBrief(page)]);
+  var period = host.querySelectorAll("[data-period]")[0];
+  period.hidden = !page.tiles.merged.window;
+  period.replaceChildren();
+  append(period, windowNode(page.tiles.merged.window));
+  var body = host.querySelectorAll("[data-results]")[0];
+  var content = delegationResults(page.tiles);
+  if (page.summary) {
+    content.unshift(el("p", "brief-outcome", page.summary));
+  }
+  body.replaceChildren.apply(body, content);
+  host.querySelectorAll("[data-recent]")[0].replaceChildren(finishedPanel(page.finished), overviewDetails(page));
 }
 
 function delegatesCard(model, full) {
@@ -6752,7 +7298,7 @@ function delegatesCard(model, full) {
                                          full ? null : {href: "delegates", label: "All delegates"}, model.window), body);
 }
 
-function projectsCard(model, full) {
+function projectsCard(model) {
   var body;
   if (!model.loaded) {
     body = [reading()];
@@ -6775,56 +7321,139 @@ function projectsCard(model, full) {
       var cells = [stack(el("span", "strong", p.name), p.path, "sub mono"),
                    el("span", "bar-cell", [bar, el("span", "bar-figure wide", p.label)]),
                    el("span", "strong", p.moved), p.disk];
-      if (full) {
-        cells.push(p.failed === null ? "—" : String(p.failed));
-      }
       rows.push({href: p.href, cells: cells});
     }
     var columns = [{label: "Project", lead: true}, {label: "Tasks"}, {label: "Delegate spent", cls: "right"}, {label: "Disk", cls: "right muted"}];
-    if (full) {
-      columns.push({label: model.failedLabel || "Failed attempts", cls: "right"});
-    }
-    body = [table(full ? "t-projects t-projects-full" : "t-projects", columns, rows)];
+    body = [table("t-projects", columns, rows)];
   }
   return card("card-projects", cardHead("Projects", model.count || null, model.sub,
-                                        full ? null : {href: "projects", label: "All projects"}, model.window), body);
+                                        {href: "projects", label: "All projects"}, model.window), body);
 }
 
 // ---------------------------------------------------------------- waiting on you
 
-function drawWaiting(page) {
-  var head = pageHead(null, {words: "Waiting on you"}, [
-    page.loaded ? el("span", "page-count num tone-text-waiting", String(page.items.length)) : null,
-    el("span", "page-lede", "Every action is a command. The page shows it filled in and says whose it is to run.")
+// On small screens, return from the queue to the selected detail above it.
+function showWaitingDetail() {
+  if (window.matchMedia && window.matchMedia("(max-width: 999px)").matches) {
+    scrollToCard("waiting-detail");
+  }
+}
+
+var queueProject = "";
+
+function queueAge(item) {
+  if (item.seconds >= 3600 && item.seconds < 86400) {
+    var minutes = Math.floor(item.seconds / 60);
+    return Math.floor(minutes / 60) + "h" + (minutes % 60 ? " " + minutes % 60 + "m" : "") + " ago";
+  }
+  return item.age ? item.age + " ago" : null;
+}
+
+function queueTag(item) {
+  return el("span", "pill tone-" + (item.group === "person" ? "waiting" : "route"), item.tag);
+}
+
+function queueRow(item, selected) {
+  var row = link(item.href, "queue-row" + (selected ? " is-selected" : ""), [
+    el("span", "queue-line", [queueTag(item), el("strong", null, item.project),
+                              item.age ? el("span", "queue-age num", queueAge(item)) : null]),
+    el("span", "queue-name", item.subject), attrs(el("span", "queue-chevron", "›"), {"aria-hidden": true})
   ]);
-  if (!page.loaded) {
-    return [head, reading()];
+  if (selected) {
+    attrs(row, {"aria-current": "true", "data-card": "selected-row"});
+    row.addEventListener("click", function () {
+      if (row.getAttribute("href") === location.hash) {
+        showWaitingDetail(); // Following the same link twice has no second hashchange.
+      }
+    });
+  }
+  return row;
+}
+
+function drawWaiting(page) {
+  var counts = attrs(el("div", "queue-counts"), {"aria-live": "polite"});
+  var head = el("section", "brief-evidence queue-head delegates-compare", [el("h1", null, "Queue"), counts]);
+  var root = el("div", "brief-stack queue-root", [head, unsaidBlock(page.unsaid)]);
+  if (!page.settled) {
+    return [root, reading()];
   }
   if (!page.items.length) {
-    return [head, el("section", "card", [emptyLine(page.empty), unsaidBlock(page.unsaid),
-                                         page.settled || page.unsaid.length ? null : reading()])];
+    append(counts, page.empty ? "0 items" : "Incomplete records");
+    append(root, el("section", "brief-evidence queue-empty", [
+      el("h2", null, page.empty ? "Nothing waiting" : "Queue status incomplete"),
+      line(page.empty ? "New questions, reviews and decisions will appear here."
+                      : "No items were found in the readable records.", "brief-note"),
+      link("runs", "brief-go", "View runs →")
+    ]));
+    return [root];
   }
-  var listBox = el("nav", "queue", null);
-  listBox.setAttribute("aria-label", "Waiting on you");
-  for (var i = 0; i < page.items.length; i++) {
-    var item = page.items[i];
-    var row = link(item.href, "queue-row" + (item.key === page.selected ? " is-selected" : ""), [
-      el("span", "queue-top", [el("span", "pill tone-waiting", item.pill), el("span", "grow"),
-                               item.age ? el("span", "queue-age num", item.age) : null]),
-      el("span", "queue-title", item.title),
-      item.state ? el("span", "queue-whose", item.state) : null
-    ].concat(queueNodes(item.queued, "span", null)));
-    if (item.key === page.selected) {
-      row.setAttribute("aria-current", "true");
+  var projects = [];
+  var selected = null;
+  page.items.forEach(function (item) {
+    if (projects.indexOf(item.project) < 0) {
+      projects.push(item.project);
     }
-    listBox.appendChild(row);
+    if (item.key === page.selected) {
+      selected = item;
+    }
+  });
+  // A deep link takes precedence over the last filter. Never offer a different
+  // run's commands when the requested item has disappeared.
+  if (!selected || projects.length < 2 || selected.project !== queueProject) {
+    queueProject = "";
   }
-  var body = [el("div", "waiting-layout", [listBox, detailNode(page.detail)])];
   if (page.gone) {
-    body.unshift(el("p", "notice", "The item this address named is no longer waiting. Showing the first."));
+    append(root, line("That item is no longer waiting. Choose another item from the queue.", "notice"));
   }
-  body.push(unsaidBlock(page.unsaid));
-  return [head].concat(body);
+  var layout = el("div", "waiting-layout");
+  append(root, layout);
+  function show() {
+    var nav = attrs(el("nav", "brief-evidence queue"), {"aria-label": "Queue"});
+    var total = 0;
+    var split = [];
+    var shared = [];
+    QUEUE_GROUPS.forEach(function (group) {
+      var rows = page.items.filter(function (item) {
+        return item.group === group.key && (!queueProject || item.project === queueProject);
+      });
+      if (rows.length) {
+        total += rows.length;
+        split.push(el("span", group.key === "person" ? "queue-gold" : null, rows.length + " " + group.count));
+        append(nav, el("h2", "queue-group " + group.key, [group.title, el("span", "num", String(rows.length))]));
+        rows.forEach(function (item) {
+          append(nav, queueRow(item, item === selected));
+          queueNodes(item.queued, "p", "detail-fact").forEach(function (node) { shared.push(node); });
+        });
+      }
+    });
+    if (shared.length) {
+      append(nav, briefFold("queue/shared", "Organisation queues", null, shared));
+    }
+    counts.replaceChildren(el("strong", "num", plural(total, "item", "items") + (page.unsaid.length ? " shown" : "")));
+    append(counts, split);
+    var panel = selected ? detailNode(page.detail, selected, total > 1)
+                         : el("div", "brief-evidence queue-empty", "Select an item to see its details.");
+    layout.replaceChildren(nav, panel);
+  }
+  if (projects.length > 1) {
+    var pick = attrs(el("select", null, [""].concat(projects).map(function (name) {
+      return attrs(el("option", null, name || "All projects"), {value: name});
+    })), {"aria-label": "Filter by project", "data-focus": "queue-project"});
+    pick.value = queueProject;
+    pick.addEventListener("change", function () {
+      queueProject = pick.value;
+      if (!selected || (queueProject && selected.project !== queueProject)) {
+        location.hash = "#" + firstInQueue(page.items, queueProject).href + addressTail;
+        return;
+      }
+      rememberOpened(root);
+      show();
+      openRemembered(root);
+    });
+    append(head, el("div", "window-bar delegates-select", el("label", "window-pick", pick)));
+  }
+  show();
+  return [root];
 }
 
 // A fact line as drawn: its text, or its parts with each run a link to its own page (`mergedSinceFact`).
@@ -6837,90 +7466,327 @@ function factParts(fact) {
   });
 }
 
-function detailNode(detail) {
-  var box = el("section", "card detail", null);
-  box.setAttribute("aria-label", detail.heading);
-  box.appendChild(el("div", "detail-top", [
-    el("span", "pill tone-waiting", detail.pill),
-    detail.chip ? el("span", detail.chip.person ? "whose-chip is-person" : "whose-chip", detail.chip.label) : null,
-    el("span", "grow"),
-    detail.runHref ? link(detail.runHref, "card-action", "Open the run \u2192") : null
-  ]));
-  box.appendChild(el("h2", "detail-heading", detail.heading));
-  for (var f = 0; f < detail.facts.length; f++) {
-    box.appendChild(el("p", "detail-fact", factParts(detail.facts[f])));
+function queueFindings(detail) {
+  var list = el("ol", "findings");
+  detail.findings.forEach(function (one) {
+    // An unscanned file can start the line. Keep its spelling and case intact.
+    var prefix = one.number + ". ";
+    var where = one.where.indexOf(prefix) === 0 ? one.where.slice(prefix.length) : one.where;
+    append(list, el("li", "queue-found", [
+      el("span", "queue-num num", String(one.number)),
+      el("span", null, [where, one.what ? SEP + one.what : null])
+    ]));
+  });
+  return el("div", "queue-findings", [
+    el("div", "queue-label", [el("strong", null, "Where to look"), el("span", null, VALUE_NEVER_SHOWN)]),
+    list, line(detail.afterword, "queue-advice")
+  ]);
+}
+
+function detailNode(detail, item, many) {
+  var personal = item.group === "person";
+  var group = QUEUE_GROUPS.find(function (g) { return g.key === item.group; });
+  var panel = jumpTarget(el("section", "brief-evidence detail"), "waiting-detail");
+  attrs(panel, {"data-focus": "waiting-detail", "aria-label": detail.heading});
+  function fold(key, title, summary, nodes) {
+    return briefFold("queue/" + item.key + "/" + key, title, summary, nodes);
   }
-  var queued = queueNodes(detail.queued, "p", "detail-fact");
-  for (var q = 0; q < queued.length; q++) {
-    box.appendChild(queued[q]);
+  var question = item.kind === "question";
+  var credential = item.kind === "credential";
+  var heading = item.task || detail.heading;
+  var quote = detail.quote;
+  var longQuestion = quote && (quote.text.length > 220 || quote.text.split("\n").length > 3);
+  if (question) {
+    heading = quote && !longQuestion ? quote.text : detail.heading;
+  } else if (credential) {
+    heading = detail.findings.length ? "Check " + plural(detail.findings.length, "credential finding", "credential findings")
+                                    : item.subject;
+  }
+  var intro = el("div", "queue-intro", [
+    el("div", "queue-meta", [queueTag(item), el("strong", null, item.project),
+      item.age ? el("span", "num", queueAge(item)) : null, el("span", "grow"),
+      detail.runHref ? link(detail.runHref, "brief-go", "Open run →") : null]),
+    el("h2", question ? "as-written" : null, heading),
+    (question || credential) && item.task ? line(item.task, "queue-task") : null,
+    question && !quote ? line(item.detail, "detail-note") : null,
+    quote && quote.cut ? line(quote.cut, "detail-note") : null
+  ]);
+  if (many) {
+    var back = attrs(el("button", "queue-back", "View queue ↓"), {type: "button", "data-focus": "queue-back"});
+    back.addEventListener("click", function () { scrollToCard("selected-row"); });
+    append(intro, back);
+  }
+  append(panel, [intro, el("div", "queue-action" + (personal ? " personal" : ""), [
+    el("strong", null, group.title), line(detail.next, "queue-next")
+  ])]);
+  if (longQuestion) {
+    append(panel, fold("question", "Read question", el("span", "queue-excerpt", item.subject),
+                       [el("blockquote", "question", quote.text)]));
   }
   if (detail.findings.length) {
-    var findings = el("ol", "findings", null);
-    for (var n = 0; n < detail.findings.length; n++) {
-      var one = detail.findings[n];
-      findings.appendChild(el("li", "finding", [el("span", "finding-number num", String(one.number)),
-        el("span", "finding-body", [el("span", "mono finding-where", one.where), one.what ? el("span", "finding-what", one.what) : null])]));
+    append(panel, queueFindings(detail));
+  }
+  var primary = detail.commands[0];
+  var other = detail.commands.slice(1);
+  if (primary) {
+    var notes = [];
+    var alternatives = [];
+    if (question) {
+      if (primary.text.indexOf("$ANSWER_FILE") >= 0) {
+        notes.push(line("Replace $ANSWER_FILE with the path to a plain text file containing the answer.", "detail-note"));
+      }
+      if (primary.text.indexOf("$PROJECT_FOLDER") >= 0) {
+        notes.push(line("Replace $PROJECT_FOLDER with the path to the project folder.", "detail-note"));
+      }
+    } else {
+      detail.notes.forEach(function (note) {
+        if (note !== VALUE_NEVER_SHOWN && note !== detail.next) {
+          (detail.alternativeNotes && detail.alternativeNotes.indexOf(note) >= 0 ? alternatives : notes)
+            .push(line(note, "detail-note"));
+        }
+      });
     }
-    box.appendChild(findings);
-  }
-  if (detail.quote) {
-    box.appendChild(el("blockquote", "question", detail.quote.text));
-    if (detail.quote.cut) {
-      box.appendChild(el("p", "detail-note", detail.quote.cut));
+    if (credential && detail.facts[1] && detail.facts[1] !== detail.next) {
+      notes.push(line(detail.facts[1], "detail-fact"));
+    }
+    var hint = personal ? "Show command for your terminal" :
+               primary.whose === "controller" ? "Controller command" : "Show command";
+    append(panel, fold("primary", primary.title, hint, notes.concat([
+      commandNode(primary, null), line("Copy puts the command on your clipboard. Nothing runs here.", "queue-small")
+    ])));
+    if (other.length) {
+      var labels = other.map(function (cmd) { return cmd.title; });
+      append(panel, fold("other", "Other options", labels.join(SEP),
+        alternatives.concat(other.map(function (cmd) { return commandNode(cmd, null); }))));
     }
   }
-  for (var i = 0; i < detail.notes.length; i++) {
-    box.appendChild(el("p", "detail-note", detail.notes[i]));
+  var facts = detail.facts.map(function (fact) {
+    return el("p", "detail-fact", factParts(fact));
+  }).concat(queueNodes(detail.queued, "p", "detail-fact"));
+  if (item.kind === "overlap") {
+    append(panel, el("div", "queue-findings", facts));
+  } else if (facts.length && item.kind !== "skills") {
+    var summary = question ? "Run ID, harness and time" : item.kind === "moved" ? "Run ID and commits" : "Run ID and timing";
+    if (detail.queued) {
+      summary += SEP + "Organisation queues";
+    }
+    append(panel, fold("facts", "Run details", summary, facts));
   }
-  for (var c = 0; c < detail.commands.length; c++) {
-    box.appendChild(commandNode(detail.commands[c], detail.commands.length === 1 && detail.commands[0].whose === "person" ? "dark" : null));
-  }
-  if (detail.commands.length) {
-    box.appendChild(el("p", "detail-small", "Copy gives the one line Routemark printed."));
-  }
-  if (detail.afterword) {
-    box.appendChild(el("div", "detail-after", [el("p", "detail-after-head", "If it is a real secret"),
-                                               el("p", "detail-note", detail.afterword)]));
-  }
-  return box;
+  return panel;
 }
 
 // ---------------------------------------------------------------- runs
 
-function drawRuns(page) {
-  var out = [pageHead(null, {words: "Runs"}, [el("span", "page-lede", "Everything running now, and everything that finished.")]),
-             summaryTiles(page.tiles, ["running", "decisions", "finished", "failed", "sentBack"], "tiles-5")];
-  var running = page.running;
-  var runBody = !running.loaded ? [reading()] : [];
-  for (var r = 0; r < running.rows.length; r++) {
-    runBody.push(runningNode(running.rows[r], true));
+function runNotice(item) {
+  var who = item.owner === "person" ? " for you" : item.owner === "controller" ? " for the Controller" : "";
+  var review = item.reviewPending;
+  return link(item.href, "runs-alert" + ownerClass(item), [
+    el("span", "runs-meta", [el("strong", null, review ? "Review pending" : item.pill + who),
+                            item.age ? el("span", "runs-age", queueAge(item)) : null]),
+    el("span", "runs-ask", [el("strong", null, item.project), SEP, review && item.task ? item.task : item.summary]),
+    attrs(el("span", "runs-arrow", "→"), {"aria-hidden": true})
+  ]);
+}
+
+function runColumns(live) {
+  var labels = live ? ["Task and project", "Status", "Delegate", "Elapsed", "Last output"]
+                    : ["Task and project", "Outcome", "Delegate", "Attempt", "Finished"];
+  return attrs(el("div", "runs-grid runs-cols", labels.map(function (label) {
+    return el("span", null, label);
+  })), {"aria-hidden": true});
+}
+
+function runListRow(row, live) {
+  function cell(label, value, cls) {
+    return el("span", cls, [el("span", "delegates-caption", label + " "), value]);
   }
-  if (running.loaded) {
-    runBody.push(emptyLine(running.empty));
-    for (var u = 0; u < running.unreadable.length; u++) {
-      runBody.push(el("p", "unreadable", running.unreadable[u]));
+  var task = live ? row.task : row.kind;
+  var last = row.direct ? "—" : row.last || "None yet";
+  var entry = link(row.href, "runs-grid runs-row", [
+    el("span", "runs-name", [el("strong", null, task || row.run), el("small", null, row.project)]),
+    pill(row.pill),
+    cell(row.direct ? "Controller" : "Delegate", row.model, "runs-model"),
+    cell(live ? "Elapsed" : "Attempt", (live ? row.elapsed : row.position) || "—", "runs-figure num"),
+    cell(live ? "Last output" : "Finished", live ? last : row.at, "runs-time num"),
+    attrs(el("span", "runs-arrow", "→"), {"aria-hidden": true})
+  ]);
+  return attrs(entry, {"data-focus": (live ? "running/" : "finished/") + row.run});
+}
+
+function runActivity(page) {
+  var card = page.running;
+  var live = card.rows;
+  var decisions = page.tiles.decisions.figure;
+  var pending = decisions === undefined ? "Decisions unknown" : decisions === "1" ? "1 ended run needs a decision"
+              : decisions === "0" ? "No ended runs need a decision" : decisions + " ended runs need decisions";
+  var count = card.unreadable.length ? "Run count incomplete" : card.count || "Reading runs";
+  if (!card.unreadable.length && live.some(function (row) { return row.notAlive || row.pill.label === "Unknown"; })) {
+    count = plural(live.length, "open run", "open runs");
+  }
+  var main = el("section", "brief-evidence runs-live", [
+    el("div", "brief-line runs-head", [
+      el("h1", null, "Runs"),
+      el("div", "runs-stats", [live.length ? liveDot() : null, el("strong", null, count),
+                               el("span", null, "·"), el("span", null, pending)]),
+      link("waiting", "brief-go", "Open queue →")
+    ])
+  ]);
+  if (!page.settled || card.unreadable.length || decisions === undefined) {
+    append(main, line("Some activity could not be read. Counts may be incomplete.", "runs-notice"));
+  }
+  var items = page.items;
+  if (items.length) {
+    append(main, el("div", "runs-alerts" + (items.length > 1 ? " pair" : ""), items.slice(0, 2).map(runNotice)));
+  }
+  if (items.length > 2) {
+    append(main, briefFold("runs/queue", "More in the queue", plural(items.length - 2, "other item", "other items"),
+                           items.slice(2).map(runNotice)));
+  }
+  if (!card.loaded) {
+    append(main, reading());
+  } else if (!live.length) {
+    append(main, el("div", "runs-empty", card.unreadable.length ? "No active runs in the readable records."
+                                                              : "Nothing running right now."));
+  } else {
+    append(main, runColumns(true));
+    live.forEach(function (row) { append(main, runListRow(row, true)); });
+  }
+  if (live.length || card.unreadable.length) {
+    var detail = [];
+    var running = page.tiles.running;
+    if (live.length) {
+      detail.push(line(running.line + (running.side ? SEP + running.side : ""), "brief-note"));
+      live.forEach(function (row) { detail.push(runningNode(row, true)); });
+    }
+    card.unreadable.forEach(function (words) { detail.push(line(words, "unreadable")); });
+    append(main, briefFold("runs/live", "Run details", "Run IDs, start times and process status", detail));
+  }
+  return main;
+}
+
+// Filter the full list before taking the newest five. Keep both choices through the next poll.
+var runFilters = {project: "", outcome: ""};
+
+function finishedRuns(finished, totals) {
+  var rows = finished.rows;
+  var body = el("div", "runs-list");
+  var count = attrs(el("span", "machine-note"), {"aria-live": "polite"});
+  var filters = el("div", "window-bar delegates-select runs-filters");
+  function picker(key, label, all, valueOf) {
+    var values = [];
+    rows.forEach(function (row) {
+      var value = valueOf(row);
+      if (values.indexOf(value) < 0) {
+        values.push(value);
+      }
+    });
+    if (values.length < 2 || values.indexOf(runFilters[key]) < 0) {
+      runFilters[key] = "";
+    }
+    if (values.length < 2) {
+      return;
+    }
+    var select = attrs(el("select", null, [""].concat(values).map(function (value) {
+      return attrs(el("option", null, value || all), {value: value});
+    })), {"aria-label": label, "data-focus": "runs/" + key});
+    select.value = runFilters[key];
+    select.addEventListener("change", function () {
+      runFilters[key] = select.value;
+      rememberOpened(body);
+      show();
+      openRemembered(body);
+    });
+    append(filters, el("label", "window-pick", select));
+  }
+  function entry(row) {
+    return runListRow(row, false);
+  }
+  function show() {
+    var selected = rows.filter(function (row) {
+      return (!runFilters.project || row.project === runFilters.project) &&
+             (!runFilters.outcome || row.pill.label === runFilters.outcome);
+    });
+    body.replaceChildren();
+    count.textContent = (selected.length === rows.length ? "" : selected.length + " of ") + rows.length + " listed";
+    if (!selected.length) {
+      append(body, el("div", "runs-empty", rows.length ? "No finished runs match these filters." : finished.empty));
+      return;
+    }
+    append(body, runColumns(false));
+    append(body, selected.slice(0, 5).map(entry));
+    if (selected.length > 5) {
+      var earlier = selected.slice(5).map(entry);
+      if (selected.length === rows.length) {
+        earlier.push(line("All " + totals.figure + " listed runs" + SEP + totals.line, "brief-note"));
+      }
+      append(body, briefFold("runs/earlier", "Earlier runs", plural(selected.length - 5, "more run", "more runs"), earlier));
+    }
+    var notes = selected.filter(function (row) { return row.failure || row.queued; });
+    if (notes.length) {
+      append(body, briefFold("runs/notes", "Run notes", "Attribution and queue updates", notes.map(function (row) {
+        return el("div", "runs-note", [
+          link(row.href, "strong", [row.kind || row.run, SEP, row.project, SEP, row.at]),
+          failureNode(row.failure, "row-failure")
+        ].concat(queueNodes(row.queued, "p", "row-queue")));
+      })));
     }
   }
-  out.push(jumpTarget(card("card-running", cardHead("Running now", running.count, null, null), runBody), "running"));
-  if (page.decisions.length) {
-    var decisions = [];
-    for (var d = 0; d < page.decisions.length; d++) {
-      decisions.push(waitingRowNode(page.decisions[d], true));
-    }
-    out.push(card("card-waiting", cardHead("Waiting for a decision", page.decisions.length + " waiting", null,
-                                           {href: "waiting", label: "Open the queue"}), decisions));
+  if (finished.loaded) {
+    picker("project", "Filter by project", "All projects", function (row) { return row.project; });
+    picker("outcome", "Filter by outcome", "All outcomes", function (row) { return row.pill.label; });
+    show();
+  } else {
+    append(body, reading());
   }
-  var finished = page.finished;
-  var body = !finished.loaded ? [reading()] : finished.rows.length ? [finishedTable(finished.rows)] : [emptyLine(finished.empty)];
-  if (finished.more > 0) {
-    body.push(el("p", "card-foot", "And " + finished.more + " more, older, that the console does not list."));
+  return el("section", "brief-evidence delegates-compare runs-finished", [
+    el("div", "machine-line", [el("h2", null, "Finished runs"), el("span", "runs-scope", "All dates"), count, filters]), body,
+    finished.more ? line(plural(finished.more, "older run", "older runs") + " outside this list.", "runs-notice") : null
+  ]);
+}
+
+var shownHistory = null;
+
+function drawRuns(host, page, bar) {
+  // Leave the date inputs mounted when the live records refresh.
+  var results = host.querySelectorAll("[data-run-results]")[0];
+  if (!results) {
+    results = attrs(el("div"), {"data-run-results": ""});
+    shownHistory = null;
+    host.replaceChildren(el("div", "brief-stack", [el("div"), el("div")]), el("section", "brief-results runs-report", [
+      el("div", "brief-line", [el("h2", null, "Attempt outcomes"), attrs(el("span"), {"data-run-date": ""}), bar]),
+      results
+    ]));
   }
+  var stack = host.children[0];
+  stack.children[0].replaceChildren(runActivity(page));
+  // An elapsed-time tick must not close a native filter menu. Rebuild on new records or new link dates.
+  var history = JSON.stringify([page.finished, addressTail]);
+  if (history !== shownHistory) {
+    stack.children[1].replaceChildren(finishedRuns(page.finished, page.tiles.finished));
+    shownHistory = history;
+  }
+  var date = host.querySelectorAll("[data-run-date]")[0];
+  date.replaceChildren();
+  append(date, windowNode(page.period));
+  var failed = page.tiles.failed;
+  var back = page.tiles.sentBack;
+  if (!failed.loaded) {
+    results.replaceChildren(reading());
+    return;
+  }
+  var notes = [
+    line("Dates apply to these counts. The live queue and finished runs above stay visible across dates.", "brief-note"),
+    line("Attempt shows this run’s position when the full sequence is known. One task can have several runs. " +
+         "A review can send an attempt back for changes and a later attempt can merge.", "brief-note")
+  ];
+  back.notes.forEach(function (words) { notes.push(line(words, "brief-note")); });
   if (page.direct) {
-    body.push(factNode(page.direct, "card-foot"));
+    notes.push(factNode(page.direct, "brief-note"));
   }
-  out.push(jumpTarget(card("card-finished", cardHead("Finished", finished.loaded ? finished.rows.length + " finished" : null,
-                                                     "Newest first, as the records give them", null), body), "finished"));
-  return out;
+  results.replaceChildren(el("div", "runs-metrics", [
+    resultCell(failed.label, failed.figure, null, failed.line, null, +failed.figure ? "delegates-failed" : "", "h3"),
+    resultCell(back.label, back.figure, null, back.line, null, +back.figure ? "runs-sent" : "", "h3")
+  ]), briefFold("runs/outcomes", "How attempts are counted", "Failures, reviews and direct work", notes));
 }
 
 // ---------------------------------------------------------------- one run: its attempts as stations
@@ -6987,9 +7853,6 @@ function terminusNode(end) {
       body.push(el("p", "terminus-line", end.lines[l]));
     }
   }
-  if (end.command) {
-    body.push(commandNode(end.command, null));
-  }
   return el("li", "station terminus tone-edge-" + end.tone, body);
 }
 
@@ -7021,20 +7884,200 @@ function squaresNode(squares) {
   return box;
 }
 
-function drawRun(page) {
-  var extra = [page.status ? el("span", "pill pill-lg tone-" + page.status.tone, page.status.label) : null];
-  var head = pageHead(page.crumbs, {words: page.title, className: page.isKind ? "is-kind" : null}, extra);
-  if (page.sub) {
-    head.appendChild(el("p", "page-sub", page.sub));
+function runFold(page, key, title, note, children) {
+  return briefFold("run/" + page.id + "/" + key, title, note, children);
+}
+
+function attemptRequest(item) {
+  var who = item.owner === "person" ? " for you" : item.owner === "controller" ? " for the Controller" : "";
+  var title = item.reviewPending ? "Next step" : item.pill + who;
+  var words = item.reviewPending ? "The Controller can now review this attempt." : item.summary;
+  var action = item.reviewPending ? "Open review" : item.kind === "question" ? "Open question" : "Open queue item";
+  return link(item.href, "attempt-call" + ownerClass(item), [
+    el("div", null, [
+      el("div", "attempt-action-label", [el("strong", null, title), item.age ? el("span", null, queueAge(item)) : null]),
+      el("div", "attempt-request", words)
+    ].concat(queueNodes(item.queued, "p", null))),
+    el("strong", "attempt-go", action + " →")
+  ]);
+}
+
+function attemptMetrics(page, leg) {
+  var cells = [];
+  function add(label, value, tone) {
+    cells.push(el("div", "attempt-cell" + (tone ? " attempt-" + tone : ""), [
+      el("span", null, label), el("strong", "num", value || "—")
+    ]));
   }
-  if (page.position) {
-    head.appendChild(el("p", "page-sub", page.position.href
-        ? [page.position.words + " ", link(page.position.href, "mono", page.position.run), "."] : page.position.words));
+  var live = page.live;
+  if (!live || !live.direct) {
+    add("Delegate", page.delegate);
   }
-  var out = [head];
+  if (live) {
+    add("Controller", page.controllerLabel || live.controller);
+    add("Elapsed", live.elapsed);
+    if (!live.direct) {
+      add("Last output", page.lastOutput || "None yet");
+    }
+  } else if (page.route.note) {
+    add("Controller", page.controllerLabel || page.controller);
+  } else {
+    if (leg.judged) {
+      var n = leg.checks.length;
+      var passed = leg.checks.filter(function (check) { return check.passed; }).length;
+      add("Checks passed", n ? passed + " of " + n : "None run", n ? passed === n ? "green" : "red" : null);
+      var pending = leg.status.label === "Review pending";
+      add("Review", leg.review ? sentence(verdictWords(leg.review)) : pending ? "Pending" : "Not recorded",
+          pending || leg.review === "fail" ? "gold" : leg.review ? "green" : null);
+    } else {
+      add("Checks", "Not judged");
+    }
+    if (leg.working) {
+      add("Working time", leg.working);
+    }
+    if (!leg.judged && leg.tokens) {
+      add("Delegate tokens", leg.tokens);
+    }
+  }
+  return el("div", "attempt-metrics", cells);
+}
+
+function attemptSummary(page, leg, last) {
+  var lead = waitingLead(page.waiting.filter(function (item) { return item.run === page.id; }));
+  var status = lead && lead.owner === "controller" && page.status.tone === "waiting"
+      ? {tone: "route", label: page.status.label} : page.status;
+  var head = pageHead(page.crumbs, {words: page.title}, [pill(status)]);
+  var section = el("section", "brief-evidence attempt-top", head);
+  var end = page.route && page.route.end;
+  if (leg && leg === last && end.tone === "merged") {
+    append(head, el("div", "attempt-context", [
+      end.branch ? "Merged into " : "Merged", end.branch ? el("strong", null, end.branch) : null,
+      end.at ? SEP + end.at : null,
+      page.accepted ? SEP + plural(page.accepted, "review finding", "review findings") + " accepted at merge" : null
+    ]));
+  } else if (page.live) {
+    append(head, el("div", "attempt-context", ["Started " + page.live.started,
+           page.live.finishing ? SEP + page.live.finishing : null]));
+  } else if (leg && (page.ended || leg.at || leg.when)) {
+    append(head, el("div", "attempt-context", page.ended || leg.at ? "Ended " + (page.ended || leg.at) : leg.when));
+  }
+
+  if (lead) {
+    append(section, attemptRequest(lead));
+  }
+  var others = page.waiting.filter(function (item) { return item !== lead; });
+  if (others.length) {
+    append(section, runFold(page, "more", "More waiting", plural(others.length, "item", "items") + " across this task",
+                            others.map(function (item) { return waitingRowNode(item, false); })));
+  }
+  if (page.live && page.live.waitingOn) {
+    append(section, line(page.live.waitingOn, "attempt-warning"));
+  }
+  if (leg && leg.why && leg.why.text) {
+    append(section, el("div", "attempt-cause" + (leg.status.tone === "failed" ? " red" : ""), [
+      el("strong", null, leg.why.by ? "Recorded by " + leg.why.by : "Recorded reason"), el("span", null, leg.why.text + ".")
+    ]));
+  }
+  if (leg && last !== leg) {
+    var later = end.tone === "merged" ? "A later attempt merged" + (end.branch ? " into " + end.branch : "") + "."
+                                     : "This task continued in a later attempt.";
+    append(section, link(last.href, "attempt-next", [
+      el("span", null, later), el("strong", "attempt-go", "View latest attempt →")
+    ]));
+  }
   if (page.unsaid.length) {
-    out.push(unsaidBlock(page.unsaid));
+    append(section, unsaidBlock(page.unsaid));
   }
+  append(section, line(page.onlyWaiting || (page.route && page.route.note), "attempt-warning"));
+  if (leg) {
+    append(section, attemptMetrics(page, leg));
+  }
+  return section;
+}
+
+function attemptHistory(page, last) {
+  var legs = page.route.legs;
+  var end = page.route.end;
+  var totals = [page.numbered ? plural(legs.length, "attempt", "attempts") : legs.length + " attempts shown",
+                page.numbered && page.totalTime ? page.totalTime + " working" : null,
+                page.spend && page.spend.total ? page.spend.total + " delegate tokens" : null];
+  var rows = legs.map(function (leg) {
+    var event = leg.when;
+    if (leg.here && leg.why && leg.steps && leg.working) {
+      event = leg.steps + SEP + leg.working + " working";
+    } else if (leg.why && leg.why.text) {
+      event = (leg.why.by ? leg.why.by + " reported" + SEP : "") + leg.why.text + ".";
+    } else if (leg === last && end.branch) {
+      event = "Merged into " + end.branch + " at " + end.commit;
+    } else if (leg.review) {
+      event = leg.verdict.label + SEP + leg.verdict.by;
+    } else if (leg.judged) {
+      event = "Judged" + (leg.checks.length ? SEP + plural(leg.checks.length, "check", "checks") : "");
+    }
+    var row = link(leg.here ? null : leg.href, "attempt-leg" + (leg.here ? " attempt-selected" : ""), [
+      el("span", "attempt-point tone-bg-" + leg.status.tone),
+      el("span", "attempt-id", [el("strong", null, page.numbered ? leg.name : leg.run),
+                                 leg.here ? el("small", null, "This run") : null]),
+      pill(leg.status), el("span", "attempt-event", event), el("span", "attempt-ts num", leg.at),
+      leg.here ? null : attrs(el("span", "runs-arrow", "→"), {"aria-hidden": true})
+    ]);
+    return attrs(row, leg.here ? {"aria-current": "step"} : {"data-focus": "attempt/" + leg.run});
+  });
+  return el("section", "brief-evidence attempt-history", [
+    el("div", "attempt-label", [el("h2", null, "Task history"), el("span", "num", totals.filter(Boolean).join(SEP))]),
+    el("div", null, rows)
+  ]);
+}
+
+function attemptEvidence(page, leg, last) {
+  function field(label, value) {
+    return el("div", "attempt-tech", [el("strong", null, label), el("span", "mono", value)]);
+  }
+  var evidence = [field("Run ID", page.id), field("Controller", page.controller)];
+  if (!page.live || !page.live.direct) {
+    evidence.push(line(page.delegate + SEP + page.provider, "brief-note"));
+  }
+  var end = page.route.end;
+  if (leg === last && end.commit) {
+    evidence.push(field("Commit", end.commit + " on " + end.branch));
+  }
+  if (leg.verdict && leg.verdict.by && !page.live) {
+    evidence.push(line(leg.verdict.by, "brief-note"));
+  }
+  evidence.push(line(leg.when, "brief-note"), line(leg.shape, "brief-note"));
+  leg.facts.forEach(function (fact) {
+    if (fact.label !== "said" && fact.label !== "checks" && fact.label !== "working" && fact.label !== "moved") {
+      evidence.push(field(sentence(fact.label), fact.value));
+    }
+  });
+  leg.checks.forEach(function (check) {
+    evidence.push(el("div", "attempt-check", [
+      el("strong", null, check.name), pill(check.passed ? {tone: "merged", label: "Passed"} : {tone: "failed", label: "Failed"}),
+      el("span", "num", check.said)
+    ]));
+  });
+  if (leg.stops.length) {
+    evidence.push(stopsNode(leg.stops));
+  }
+  if (leg.why) {
+    evidence.push(failureNode(leg.why, "station-why"));
+  }
+  if (page.live) {
+    evidence.push(runningNode(page.live, true));
+  }
+  if (leg === last) {
+    end.lines.forEach(function (words) {
+      if (!(page.live && words === "Still going")) {
+        evidence.push(line(words, "brief-note"));
+      }
+    });
+  }
+  var note = page.live ? "Process status, run ID and Controller" : page.route.note ? "Available records and run ID"
+           : leg.judged ? "Checks, review, timestamps and run ID" : "Timing, exit code and run ID";
+  return runFold(page, "record", page.live ? "Live run details" : "Run evidence", note, evidence);
+}
+
+function taskTimeline(page) {
   var facts = el("section", "facts" + (page.facts.length ? "" : " is-empty"), null);
   facts.setAttribute("aria-label", "Facts");
   for (var f = 0; f < page.facts.length; f++) {
@@ -7043,58 +8086,19 @@ function drawRun(page) {
                                          el("p", "fact-value num" + (fact.mono ? " mono" : ""), [fact.value, fact.squares ? squaresNode(fact.squares) : null]),
                                          el("p", "fact-sub", fact.sub)]));
   }
-  out.push(facts);
-  if (page.claude) {
-    var used = [el("p", "claude-line num", page.claude.line), line(page.claude.why, "card-note"),
-                line(page.claude.models, "card-note num")];
-    for (var cn = 0; cn < page.claude.notes.length; cn++) {
-      used.push(el("p", "card-note", page.claude.notes[cn]));
-    }
-    out.push(card("card-claude", cardHead(page.claude.title, null,
-                                          "Read from the Controller's session. Cache reads are beside the figure, never in it.",
-                                          null), used));
-  }
-  if (page.waiting.length) {
-    var items = [];
-    for (var w = 0; w < page.waiting.length; w++) {
-      items.push(waitingRowNode(page.waiting[w], false));
-    }
-    out.push(card("card-waiting", cardHead("Waiting on you", page.waiting.length + " waiting on you", null,
-                                           {href: "waiting", label: "Open the queue"}), items));
-  }
-  if (page.live) {
-    var liveBody = [runningNode(page.live, true)];
-    if (page.stop) {
-      liveBody.push(commandNode(page.stop, null));
-    }
-    out.push(card("card-running", cardHead("Running now", "1 running", null, null), liveBody));
-  }
-  if (page.onlyWaiting) {
-    out.push(el("section", "card", [el("p", "detail-note", page.onlyWaiting)]));
-  }
-  if (page.route) {
-    var routeBody = [el("div", "stations-scroll", stationsNode(page.route)), stopLegendNode(page.route.legend)];
-    if (page.route.note) {
-      routeBody.push(el("p", "card-foot note-line", page.route.note));
-    }
-    out.push(card("card-route", cardHead("The route this task took", plural(page.route.legs.length, "attempt", "attempts"),
-                                         page.route.caption, null), routeBody));
-  }
-  if (page.questions.length) {
-    var qs = [];
-    for (var q = 0; q < page.questions.length; q++) {
-      var one = page.questions[q];
-      qs.push(el("div", "qa", [
-        el("p", "qa-head", ["Attempt " + one.attempt + ", question " + one.number + ", asked " + one.at]),
-        one.question ? el("blockquote", "question", one.question) : null,
-        one.answer ? el("p", "qa-answer", ["Answered " + (one.answeredAt || "") + ": ", el("span", "as-written", one.answer)])
-                   : el("p", "qa-answer muted", "No answer is recorded.")
-      ]));
-    }
-    out.push(card("card-questions", cardHead("Questions it asked", plural(page.questions.length, "question", "questions"), null, null), qs));
-  }
+  return runFold(page, "timeline", "Full timeline", "Events and checks for every attempt", [
+    facts, el("div", "stations-scroll", stationsNode(page.route)), stopLegendNode(page.route.legend)
+  ]);
+}
+
+function runUsage(page, leg) {
   var lower = [];
-  if (page.spend) {
+  var moved = leg && leg.tokens;
+  var total = page.spend && page.spend.total;
+  var hasUsage = page.spend && (total || page.spend.usage || page.spend.rows.some(function (row) {
+    return row.usage || row.label !== "—";
+  }));
+  if (hasUsage) {
     var spend = [];
     for (var s = 0; s < page.spend.rows.length; s++) {
       var row = page.spend.rows[s];
@@ -7117,6 +8121,22 @@ function drawRun(page) {
     lower.push(card("card-spend", cardHead("What the delegate spent", null,
                                            "Its harness's own counts. Cache reads are shown beside the figure, never in it.", null), spend));
   }
+  if (page.claude) {
+    var used = [el("p", "claude-line num", page.claude.line), line(page.claude.why, "card-note"),
+                line(page.claude.models, "card-note num")];
+    for (var cn = 0; cn < page.claude.notes.length; cn++) {
+      used.push(el("p", "card-note", page.claude.notes[cn]));
+    }
+    lower.push(card("card-claude", cardHead(page.claude.title, null,
+                                          "Read from the Controller's session. Cache reads are beside the figure, never in it.",
+                                          null), used));
+  }
+  var note = moved ? moved + " delegate tokens this attempt" : total ? total + " delegate tokens across the task"
+           : hasUsage ? "Delegate usage across the task" : "Controller usage across the task";
+  return lower.length ? runFold(page, "usage", "Token breakdown", note, lower) : null;
+}
+
+function runCommands(page, leg, last) {
   var reads = [];
   for (var c = 0; c < page.commands.length; c++) {
     reads.push(commandNode(page.commands[c], null));
@@ -7124,107 +8144,393 @@ function drawRun(page) {
   if (page.readGone) {
     reads.push(el("p", "card-note", page.readGone));
   }
-  lower.push(card("card-read", cardHead("Read more", null, "Commands that only read. Nothing here changes a run.", null), reads));
-  out.push(el("div", "grid-6-5", lower));
+  var next = leg && leg === last ? page.route.end.command : null;
+  var note = page.stop ? "Read progress or stop this run" : next ? "Next step and read commands" : "Read progress and inspect records";
+  return runFold(page, "commands", "Commands", note, [
+    commandNode(next, null),
+    card("card-read", cardHead("Read more", null, "Commands that only read. Nothing here changes a run.", null), reads),
+    commandNode(page.stop, null)
+  ]);
+}
+
+function drawRun(page) {
+  var legs = page.route ? page.route.legs : [];
+  var leg = page.selected === null ? null : legs[page.selected];
+  var last = legs[legs.length - 1];
+  var out = [attemptSummary(page, leg, last)];
+  if (legs.length > 1) {
+    out.push(attemptHistory(page, last));
+  }
+  var details = el("section", "brief-evidence attempt-detail", [
+    el("div", "attempt-label", el("h2", null, "Details")),
+    leg ? attemptEvidence(page, leg, last) : null
+  ]);
+  if (page.questions.length) {
+    var qs = [];
+    for (var q = 0; q < page.questions.length; q++) {
+      var one = page.questions[q];
+      qs.push(el("div", "qa", [
+        el("p", "qa-head", ["Attempt " + one.attempt + ", question " + one.number + ", asked " + one.at]),
+        one.question ? el("blockquote", "question", one.question) : null,
+        one.answer ? el("p", "qa-answer", ["Answered " + (one.answeredAt || "") + ": ", el("span", "as-written", one.answer)])
+                   : el("p", "qa-answer muted", "No answer is recorded.")
+      ]));
+    }
+    append(details, runFold(page, "questions", "Questions and answers",
+                            plural(page.questions.length, "question", "questions") + " across this task", qs));
+  }
+  append(details, [runUsage(page, leg), legs.length > 1 ? taskTimeline(page) : null, runCommands(page, leg, last)]);
+  out.push(details);
   return out;
 }
 
 // ---------------------------------------------------------------- projects
 
-function drawProjects(page) {
-  return [pageHead(null, {words: "Projects"}, [el("span", "page-lede", "A project is one that has a run.")]),
-          summaryTiles(page.tiles, ["projects", "merged", "failed", "disk"], "tiles-4"),
-          jumpTarget(projectsCard(page.table, true), "projects")];
-}
-
-function dotsNode(dots) {
-  var box = el("span", "dots", null);
-  for (var i = 0; i < dots.length; i++) {
-    var dot = el("span", "dot-sm tone-dot-" + dots[i].tone, null);
-    dot.setAttribute("title", dots[i].title);
-    box.appendChild(dot);
-  }
-  return box;
-}
-
-function tasksTable(rows, withProject) {
-  var built = [];
-  for (var i = 0; i < rows.length; i++) {
-    var r = rows[i];
-    built.push({href: r.href, cells: [
-      el("span", r.hasKind ? "strong" : "muted", r.kind),
-      withProject ? el("span", "strong", r.project) : el("span", "mono small", r.model),
-      dotsNode(r.dots), pill(r.outcome), el("span", "strong", r.moved), r.at
-    ]});
-  }
-  return table("t-tasks", [
-    {label: "Task", lead: true}, {label: withProject ? "Project" : "Delegate"}, {label: "Attempts"},
-    {label: "Outcome"}, {label: "Delegate spent", cls: "right"}, {label: "Finished", cls: "right muted"}
-  ], built);
-}
-
-function dotsLegend() {
-  return el("div", "legend legend-foot", [
-    el("span", "legend-item", [el("span", "dot-sm tone-dot-failed"), "An attempt that failed"]),
-    el("span", "legend-item", [el("span", "dot-sm tone-dot-carried"), "An attempt carried on"]),
-    el("span", "legend-item", [el("span", "dot-sm tone-dot-merged"), "The attempt that merged"]),
-    el("span", "legend-item", [el("span", "dot-sm tone-dot-abandoned"), "The last attempt, abandoned"])
+function projectMetrics(page) {
+  var range = page.table.window;
+  var tasks = range ? "Closed tasks" : "Delegated tasks";
+  var running = page.running === null ? "Run count unavailable" : !page.running ? "No active runs"
+      : page.active ? "In " + plural(page.active, "project", "projects") : null;
+  return el("div", "delegates-metrics", [
+    resultCell("Tasks merged", page.merged === null ? "—" : page.merged, page.total ? "of " + page.total : null,
+               page.total === 0 ? (range ? "No tasks in range" : "No delegated tasks") : tasks, null, "tile-merged"),
+    resultCell("Delegate tokens", page.moved.figure || "—", null, page.coverage, null, ""),
+    resultCell("Failed attempts", page.failed === null ? "—" : page.failed, null, "Across all projects", null,
+               page.failed > 0 ? "delegates-failed" : ""),
+    resultCell("Running now", page.running === null ? "—" : page.running, null, running, null, "projects-live")
   ]);
 }
 
-function smallTile(label, fig, lineWords, picture, tone, window) {
-  return tile(label, null, "tile-sm", [figure(fig, tone || null)], picture || null, [line(lineWords)], window);
+function projectQueue(page) {
+  var lead = page.lead;
+  if (!lead) {
+    return null;
+  }
+  var action = page.queue > 1 ? "Open queue" : lead.kind === "question" ? "View question" : "View item";
+  return link(page.queue > 1 ? "waiting" : lead.href, "projects-queue" + ownerClass(lead), [
+    el("strong", null, page.owners || plural(page.queue, "item", "items") + " in the queue"),
+    el("span", "projects-subject", [el("b", null, lead.project), SEP + lead.summary]),
+    el("span", "brief-go", action + " →")
+  ]);
 }
 
-function drawProject(page) {
-  var head = pageHead([{label: "Projects", href: "projects"}, {label: page.name, href: null}],
-                      {words: page.name}, [el("span", "mono page-path", page.path),
-                                           el("span", "page-lede", page.spanWindow
-                                                  ? [windowNode(page.spanWindow), " ", page.span] : page.span)]);
+function projectLine(row, settled) {
+  var state = el("span", "projects-state", [
+    row.queued ? el("span", "projects-wait" + ownerClass(row), row.queued + " in queue") : null,
+    row.running ? el("span", "projects-running", [liveDot(), row.running + " running"]) : null,
+    row.queued || row.running ? null : settled ? "Idle" : "Unknown"
+  ]);
+  var task = row.task ? (row.running ? "Now" : "Last") + SEP + row.task : null;
+  return link(row.href, "projects-grid projects-row", [
+    el("span", "projects-name", [el("strong", null, row.name), task ? el("small", "projects-task", task) : null]),
+    state,
+    el("span", "projects-merge", [
+      el("span", "delegates-caption", "Tasks merged "),
+      el("b", "num", row.total ? row.merged + " of " + row.total : "—"),
+      row.total ? barTrack(row.merged / row.total, "merged", 5) : null
+    ]),
+    el("span", "projects-tokens", [
+      el("span", "delegates-caption", "Delegate tokens "), el("b", "num", row.moved),
+      el("small", null, row.coverage)
+    ]),
+    attrs(el("span", "projects-arrow", "→"), {"aria-hidden": "true"})
+  ]);
+}
+
+// As on Delegates, keep the list selection across refreshes and visits to a detail page.
+// Totals and the queue above it always describe all projects.
+var projectsFilter = "all";
+
+function projectList(page) {
+  var rows = page.table.rows;
+  var groups = [
+    {key: "all", name: "All projects", rows: rows},
+    {key: "queue", name: "In the queue", rows: rows.filter(function (r) { return r.queued; })},
+    {key: "live", name: "Running now", rows: rows.filter(function (r) { return r.running; })},
+    {key: "merged", name: "With merges", rows: rows.filter(function (r) { return r.merged; })}
+  ];
+  var body = el("div", "projects-body");
+  var select = attrs(el("select"), {"aria-label": "Filter projects", "data-focus": "projects/filter"});
+  var chosen = groups[0];
+  groups.forEach(function (group) {
+    if (rows.length > 1 && group.key === projectsFilter) {
+      chosen = group;
+    }
+    select.appendChild(attrs(el("option", null, group.name + " (" + group.rows.length + ")"), {value: group.key}));
+  });
+  function show(group) {
+    projectsFilter = group.key;
+    body.replaceChildren();
+    if (!group.rows.length) {
+      append(body, el("div", "brief-empty", "No projects match this filter."));
+    }
+    group.rows.forEach(function (row) { append(body, projectLine(row, page.settled)); });
+  }
+  select.value = chosen.key;
+  select.addEventListener("change", function () { show(groups[select.selectedIndex] || groups[0]); });
+  show(chosen);
+  var labels = ["Project", "Now", "Tasks merged", "Delegate tokens"];
+  return el("section", "brief-evidence delegates-compare projects-list", [
+    el("div", "machine-line", [
+      el("h2", null, "By project"), windowNode(page.table.window),
+      rows.length > 1 ? el("div", "window-bar delegates-select", [el("label", "window-pick", select)]) : null
+    ]),
+    attrs(el("div", "projects-grid delegates-cols", labels.map(function (word) {
+      return el("span", null, word);
+    })), {"aria-hidden": "true"}),
+    body
+  ]);
+}
+
+function projectDetails(page) {
+  var held = (page.disk ? page.disk + " kept" + SEP : "") + WHOLE_RECORD;
+  var folders = page.table.rows.map(function (row) {
+    var node = link(row.href, "projects-storage", [
+      el("span", null, row.path), el("b", "num", row.disk),
+      el("span", null, row.failed === null ? "—" : plural(row.failed, "failed attempt", "failed attempts"))
+    ]);
+    node.setAttribute("data-focus", "storage:" + row.href);
+    return node;
+  });
+  return el("section", "brief-evidence machine-details projects-details", [
+    briefFold("projects/storage", "Folders, storage and failed attempts", held, folders),
+    briefFold("projects/figures", "How these figures are counted", "Dates, task outcomes and token readings", [
+      el("p", null, "A date range includes only tasks that closed in that period and their attempts. " +
+         "The whole record also includes open tasks. The queue and running work stay visible across dates."),
+      el("p", null, "Each bar shows the share of delegated tasks merged in that project. " +
+         "A failed attempt can belong to a task that later merged. Select a project to see its tasks and attempts."),
+      el("p", null, (page.moved.exact ? page.moved.exact + " " : "") +
+         "Delegate tokens are approximate and include only merged tasks with readings. " +
+         "Cache reads and the Controller’s own usage are separate."),
+      page.moved.cache ? el("p", null, page.moved.cache) : null
+    ])
+  ]);
+}
+
+function drawProjects(host, page, bar) {
+  var table = page.table;
+  var result = !table.loaded ? reading() : table.empty
+      ? el("div", "brief-empty", "Projects appear here after their first run.") : projectMetrics(page);
+  var lower = machineResults(host, "project", "Projects", bar, table.window, [result]);
+  // A pending date request must not hide a question that can be opened now.
+  append(lower, projectQueue(page));
+  if (table.loaded && !table.empty) {
+    append(lower, [page.settled ? null : line("Some current activity may be missing.", "machine-note"),
+                   projectList(page), projectDetails(page)]);
+  }
+}
+
+function projectSummary(page) {
+  var row = page.project;
+  var first = page.firstMerges;
+  var retries = first === null ? null : row.merged - first;
+  var status = [row.abandoned ? row.abandoned + " abandoned" : null, row.inFlight ? row.inFlight + " open" : null]
+      .filter(Boolean).join(SEP);
+  var activity = !page.current ? "Activity incomplete"
+      : page.waiting.length ? page.waiting.length + " in the queue" : "Nothing in the queue";
+  return el("div", "delegates-metrics", [
+    resultCell("Tasks merged", row.merged, row.total ? "of " + row.total : null,
+               status || (row.total ? "All tasks merged" : page.tasks.window ? "No tasks in range" : "No delegated tasks"),
+               null, "tile-merged"),
+    resultCell("First-attempt merges", first === null ? "—" : first, first === null ? null : "of " + row.merged,
+               !row.merged ? "No merges" : first === null ? "Attempts unavailable"
+               : retries ? retries + " merged after retries" : "No retries needed", null, ""),
+    resultCell("Delegate tokens", row.moved, null, row.coverage, null, ""),
+    resultCell("Running now", page.runsRead ? page.running.length : "—", null, activity, null, "projects-live")
+  ]);
+}
+
+function projectActivity(page, key) {
+  var lead = waitingLead(page.waiting);
+  var live = page.running[0];
+  for (var i = 0; lead && lead.run && i < page.running.length; i++) {
+    if (page.running[i].run === lead.run) {
+      live = page.running[i];
+      break;
+    }
+  }
+  if (!lead && !live) {
+    return null;
+  }
+  var focus = null;
+  var run = null;
+  if (lead) {
+    var owner = lead.owner === "person" ? " for you" : lead.owner === "controller" ? " for the Controller" : "";
+    focus = link(lead.href, "detail-focus" + ownerClass(lead), [
+      el("span", "detail-activity-title", [
+        el("strong", null, lead.pill + owner),
+        el("span", "brief-go", lead.kind === "question" ? "View question →" : "View item →")
+      ]),
+      el("span", "detail-text", lead.summary)
+    ].concat(queueNodes(lead.queued, "span", null)));
+  }
+  if (live) {
+    var status = live.finishing ? "Finishing checks" : live.notAlive ? live.alive
+        : live.outputAge ? "Last output " + live.outputAge + " ago" : live.said;
+    run = link(live.href, "detail-live", [
+      el("span", "detail-activity-title", [
+        el("strong", null, [liveDot(), live.task || live.run]), el("span", "brief-go", "View run →")
+      ]),
+      el("span", "detail-text", [live.elapsed ? live.elapsed + " elapsed" : null, status].filter(Boolean).join(SEP))
+    ].concat(queueNodes(live.queued, "span", null)));
+  }
+  var more = null;
+  if (page.waiting.length > 1 || page.running.length > 1) {
+    var items = page.waiting.map(function (item) { return waitingRowNode(item, false); });
+    var runs = page.running.map(function (row) { return runningNode(row, false); });
+    more = briefFold(key + "activity", "All current activity",
+                     page.waiting.length + " in queue" + SEP + page.running.length + " running", items.concat(runs));
+  }
+  return el("section", "brief-evidence", [
+    el("div", "detail-now" + (focus && run ? " detail-two" : ""), [focus, run]), more
+  ]);
+}
+
+function finishedTask(row) {
+  function number(label, value) {
+    return el("span", "detail-number num", [el("small", "delegates-caption", label + " "), value]);
+  }
+  return link(row.href, "detail-task detail-grid", [
+    el("span", "detail-name", [el("strong", null, row.kind), el("small", null, row.project || row.model)]),
+    pill(row.outcome), number("Attempts", row.attempts === null ? "—" : row.attempts),
+    number("Delegate tokens", row.moved), el("span", "detail-time num", row.at),
+    attrs(el("span", "projects-arrow", "→"), {"aria-hidden": "true"})
+  ]);
+}
+
+// History filters stay local to one page. Totals and current activity stay unfiltered.
+var historyFilters = Object.create(null);
+var RECENT_TASKS = 5;
+
+function taskHistory(page, key) {
+  var delegate = page.kind === "delegate";
+  var rows = page.tasks.rows;
+  var groups = [
+    {id: "all", label: "All outcomes", rows: rows},
+    {id: "merged", label: "Merged", rows: rows.filter(function (r) { return r.status === "merged"; })},
+    {id: "abandoned", label: "Abandoned", rows: rows.filter(function (r) { return r.status === "abandoned"; })}
+  ];
+  return historyList(key, groups, {
+    title: delegate ? "Recent tasks" : "Finished tasks", earlier: "Earlier tasks", filter: "Filter finished tasks",
+    window: page.tasks.window, draw: finishedTask,
+    labels: [delegate ? "Task and project" : "Task and delegate", "Outcome", "Attempts", "Delegate tokens", "Finished"]
+  });
+}
+
+function historyList(key, groups, options) {
+  var body = el("div", "detail-body");
+  var filter = null;
+  var chosen = groups[0];
+  function show(group) {
+    body.replaceChildren();
+    if (!group.rows.length) {
+      append(body, el("div", "brief-empty", options.window ? "No tasks finished in these dates."
+                                                              : "No tasks have finished yet."));
+      return;
+    }
+    append(body, attrs(el("div", "detail-grid detail-cols", options.labels.map(function (label) {
+      return el("span", null, label);
+    })), {"aria-hidden": "true"}));
+    append(body, group.rows.slice(0, RECENT_TASKS).map(options.draw));
+    var older = group.rows.slice(RECENT_TASKS);
+    if (older.length) {
+      append(body, briefFold(key + "earlier/" + group.id, options.earlier,
+                             plural(older.length, "more task", "more tasks"), older.map(options.draw)));
+    }
+  }
+  if (groups.slice(1).filter(function (group) { return group.rows.length; }).length > 1) {
+    var select = attrs(el("select"), {"aria-label": options.filter, "data-focus": key + "filter"});
+    groups.forEach(function (group) {
+      if (group.id === historyFilters[key]) {
+        chosen = group;
+      }
+      select.appendChild(attrs(el("option", null, group.label + " (" + group.rows.length + ")"), {value: group.id}));
+    });
+    select.value = chosen.id;
+    select.addEventListener("change", function () {
+      var group = groups[select.selectedIndex] || groups[0];
+      historyFilters[key] = group.id;
+      rememberOpened(body);
+      show(group);
+      openRemembered(body);
+    });
+    filter = el("div", "window-bar delegates-select", el("label", "window-pick", select));
+  }
+  show(chosen);
+  return el("section", "brief-evidence delegates-compare detail-history", [
+    el("div", "machine-line", [
+      el("h2", null, options.title), windowNode(options.window), filter
+    ]), body
+  ]);
+}
+
+function projectFailures(page, key) {
+  var tile = page.tiles.failed;
+  var rows = page.failures.rows.map(function (one) {
+    var node = link(one.href, "detail-failure", [
+      el("b", null, one.whose), el("span", null, one.why), el("small", null, one.at),
+      attrs(el("span", "projects-arrow", "→"), {"aria-hidden": "true"})
+    ]);
+    node.setAttribute("data-focus", "failure:" + one.run);
+    return node;
+  });
+  if (rows.length) {
+    rows.unshift(line("The Controller assigns a cause when one is known. A task may merge after a failed attempt.", "brief-note"));
+    if (tile.split.length) {
+      rows.unshift(line(tile.line, "brief-note"));
+    }
+  } else {
+    var empty = tile.figure === "0" ? page.failures.empty : "No failure details available.";
+    rows.push(line(empty, "brief-note"));
+  }
+  if (page.failures.more) {
+    rows.push(line(page.failures.more + " more attempts in the record.", "brief-note"));
+  }
+  var count = tile.figure === "—" ? "Not recorded" : tile.figure;
+  var scope = tile.window ? windowNode(tile.window) : WHOLE_RECORD;
+  return briefFold(key + "failures", "Failed attempts", [count + SEP, scope], rows);
+}
+
+function projectAccounting(page, key) {
   var t = page.tiles;
-  var tiles = el("section", "tiles tiles-5", [
-    smallTile("Tasks", t.tasks.figure, t.tasks.line, null, null, t.tasks.window),
-    smallTile("Attempts", t.attempts.figure, t.attempts.line, null, null, t.attempts.window),
-    smallTile("Failed attempts", t.failed.figure, t.failed.line,
-              t.failed.split.length ? splitBar(t.failed.split.map(function (r) { return {count: r.n, tone: r.tone}; }), 8, null) : null,
-              null, t.failed.window),
-    smallTile("The delegates spent", t.moved.figure, t.moved.line, null, null, t.moved.window),
-    tile("Disk", null, "tile-sm", [figure(t.disk.figure)], null, [line(t.disk.line), line(t.disk.note, "tile-small")])
+  var attempts = t.attempts.figure === "—" ? "Attempts unavailable"
+      : plural(Number(t.attempts.figure), "attempt", "attempts") + " on " +
+        plural(page.tasks.rows.length, "finished task", "finished tasks");
+  return briefFold(key + "counts", "Attempts and token counts",
+                   [attempts, page.tasks.window ? " " : null, windowNode(page.tasks.window)], [
+    line(t.tasks.line, "brief-note"), line(t.attempts.line, "brief-note"),
+    line("First-attempt merges count merged tasks that took one attempt. Open tasks are excluded from the attempt total.", "brief-note"),
+    line(t.moved.line, "brief-note"),
+    line("Delegate tokens are approximate. Cache reads and the Controller’s own usage are separate.", "brief-note"),
+    line("Select a task to see its attempts and recorded usage.", "brief-note")
   ]);
-  var out = [head, tiles];
-  if (page.waiting.length) {
-    var items = [];
-    for (var w = 0; w < page.waiting.length; w++) {
-      items.push(waitingRowNode(page.waiting[w], false));
+}
+
+function drawProject(host, page, bar) {
+  var key = "project/" + page.key + "/";
+  var title = [link("projects", "detail-back", "Projects"), attrs(el("span", "detail-slash", "/"), {"aria-hidden": "true"}),
+               el("span", null, page.name)];
+  var lower = machineResults(host, "detail", title, bar, page.tasks.window, [page.loaded ? projectSummary(page) : reading()]);
+  append(lower, projectActivity(page, key));
+  var details = [];
+  if (page.loaded) {
+    append(lower, taskHistory(page, key));
+    if (page.open.length) {
+      details.push(briefFold(key + "open", "Other open tasks", String(page.open.length), page.open.map(function (task) {
+        return link(task.href, "detail-open", task.kind + " →");
+      })));
     }
-    out.push(card("card-waiting", cardHead("Waiting on you", page.waiting.length + " waiting on you", null, {href: "waiting", label: "Open the queue"}), items));
   }
-  if (page.running.length) {
-    var runs = [];
-    for (var r = 0; r < page.running.length; r++) {
-      runs.push(runningNode(page.running[r], false));
-    }
-    out.push(card("card-running", cardHead("Running now", page.running.length + " running", null, null), runs));
+  details.push(projectFailures(page, key));
+  if (page.loaded) {
+    details.push(projectAccounting(page, key));
   }
-  out.push(card("card-tasks", cardHead("Tasks", plural(page.tasks.rows.length, "task", "tasks"), "Newest first, as the report gives them", null,
-                                       page.tasks.window),
-                page.tasks.rows.length ? [tasksTable(page.tasks.rows, false), dotsLegend()] : [emptyLine(page.tasks.empty)]));
-  var failed = [];
-  for (var f = 0; f < page.failures.rows.length; f++) {
-    var one = page.failures.rows[f];
-    failed.push(link(one.href, "failure-row", [el("span", "pill tone-" + (one.tone === "failed" ? "failed" : "neutral"), one.whose),
-                                               el("span", "failure-at num", one.at),
-                                               el("span", "failure-why clamp-3", one.why)]));
-  }
-  if (page.failures.more > 0) {
-    failed.push(el("p", "card-foot", "And " + page.failures.more + " more."));
-  }
-  out.push(card("card-failures", cardHead("Failed attempts, in your Controller's words",
-                                          page.failures.rows.length ? plural(page.failures.rows.length + page.failures.more, "failed attempt", "failed attempts") : null,
-                                          "Routemark states what happened; the Controller says why", null,
-                                          page.failures.window),
-                failed.length ? failed : [emptyLine(page.failures.empty)]));
-  return out;
+  var disk = page.tiles.disk;
+  var held = !page.diskRead ? "Unavailable" : disk.figure === "—" ? "Nothing kept" : disk.figure + " kept";
+  details.push(briefFold(key + "storage", "Project folder and storage", held, [
+    el("code", "detail-path", page.path), page.diskRead ? line(disk.line, "brief-note") : null, line(disk.note, "brief-note")
+  ]));
+  append(lower, el("section", "brief-evidence machine-details detail-more", details));
 }
 
 // ---------------------------------------------------------------- delegates
@@ -7316,7 +8622,7 @@ function versionsSaid(harness) {
 // page's own line for each question that went unanswered, and its providers.
 function harnessBody(page, harness) {
   var body = [];
-  if (harness.executable) {
+  if (page !== "machine" && harness.executable) {
     body.push(el("p", "harness-where mono", harness.executable));
   }
   if (harness.logins) {
@@ -7337,93 +8643,351 @@ function harnessBody(page, harness) {
   return body;
 }
 
-function drawDelegates(page) {
-  var out = [pageHead([{label: "This machine", href: "machine"}, {label: "Delegates", href: null}], {words: "Delegates"},
-                      [el("span", "page-lede", "Each harness on this machine, the providers and models it lists, " +
-                                               "and which of them were used here.")]),
-             askedNode(page.asked), unsaidBlock(page.unsaid),
-             summaryTiles(page.tiles, ["harnesses", "providers", "models", "tasks", "failed", "sentBack"], "tiles-6")];
-  var cards = jumpTarget(el("div", "harness-cards", null), "harnesses");
-  var i;
-  for (i = 0; i < page.harnesses.length; i++) {
-    var harness = page.harnesses[i];
-    cards.appendChild(card("card-harness", cardHead(harness.name, versionsSaid(harness),
-                                                    partsNode(harness.summaryParts, harness.summary), null, harness.window),
-                           harnessBody("delegates", harness)));
+function resultAttribution(tile, none) {
+  if (tile.figure === "0") {
+    return none;
   }
-  for (i = 0; i < page.gone.length; i++) {
-    cards.appendChild(card("card-harness card-gone", cardHead(page.gone[i].name, null, page.gone[i].summary, null),
-                           harnessBody("delegates", page.gone[i])));
+  var rows = tile.split.filter(function (r) { return r.n > 0; });
+  if (rows.length !== 1 || String(rows[0].n) !== tile.figure) {
+    return rows.length ? tile.line : "Not yet attributed";
   }
-  if (page.empty) {
-    cards.appendChild(el("section", "card", [emptyLine(page.empty)]));
-  }
-  out.push(cards);
-  out.push(jumpTarget(delegatesCard(page.table, true), "track"));
-  if (page.basis) {
-    out.push(foldNode("delegates/basis", "basis", "How the track record is counted", [el("p", null, page.basis)]));
-  }
-  if (page.asked.at) {
-    out.push(el("p", "asked-at", page.asked.at));
-  }
-  return out;
+  var owner = rows[0];
+  return owner.key === "unattributed" ? owner.label
+       : "Attributed to " + (owner.key === "routemark" ? owner.label : owner.label.toLowerCase());
 }
 
-function drawDelegate(page) {
-  var head = pageHead([{label: "Delegates", href: "delegates"}, {label: page.provider, href: null}, {label: page.model, href: null, mono: true}],
-                      {words: page.model, className: "mono"},
-                      [el("span", "page-lede", "from " + page.provider + ", through " + page.harness),
-                       page.lastUsed ? el("span", "page-lede muted", page.lastUsed) : null]);
-  var out = [head];
-  var w = page.window;
-  if (page.tiles) {
-    var t = page.tiles;
-    out.push(el("section", "tiles tiles-6", [
-      smallTile("Tasks", t.tasks.figure, t.tasks.line, null, null, w),
-      smallTile("Merged", t.merged.figure, t.merged.line, null, "merged", w),
-      smallTile(ATTEMPTS_PER_FINISHED_TASK, t.attempts.figure, t.attempts.line, null, null, w),
-      smallTile("Failed attempts", t.failed.figure, t.failed.line,
-                t.failed.split.length ? splitBar(t.failed.split.map(function (r) { return {count: r.n, tone: r.tone}; }), 8, null) : null,
-                null, w),
-      smallTile(SENT_BACK, t.sentBack.figure, t.sentBack.line,
-                t.sentBack.split.length ? splitBar(t.sentBack.split.map(function (r) { return {count: r.n, tone: r.tone}; }), 8, null) : null,
-                null, w),
-      smallTile("This delegate spent", t.moved.figure, t.moved.line, null, null, w)
-    ]));
-  } else {
-    out.push(el("section", "card", [windowNode(w),
-                                    emptyLine(page.noRecord ||
-                                              "The report has no track record for it: it has been used, and no task it did is counted.")]));
+function delegateResults(page) {
+  var m = page.merged;
+  var usage = page.moved;
+  var t = page.tiles;
+  if (!m.loaded) {
+    return [reading()];
   }
-  if (page.kinds.length) {
-    var rows = [];
-    for (var i = 0; i < page.kinds.length; i++) {
-      var k = page.kinds[i];
-      var pips = el("span", "pips", null);
-      for (var p = 0; p < k.pips.length; p++) {
-        pips.appendChild(el("span", "pip tone-dot-" + (k.pips[p] === "failed" ? "failed" : k.pips[p] === "sent" ? "sent" : "carried"),
-                            null));
-      }
-      if (k.morePips) {
-        pips.appendChild(el("span", "muted small", "+" + k.morePips));
-      }
-      rows.push({href: null, cells: [
-        el("span", "kind-cell", [el("span", k.hasKind ? "mono strong" : "muted", k.kind), k.tooFew ? el("span", "few", "too few to compare") : null]),
-        String(k.tasks), pips, String(k.failed), String(k.sentBack), k.whose, el("span", "strong", k.moved)
-      ]});
+  if (!page.totalsKnown) {
+    return [el("div", "brief-empty", "The report did not give task totals.")];
+  }
+  if (page.firstDelegate) {
+    return [el("div", "brief-start delegates-start", [
+      el("h2", null, "Set up your first delegate"),
+      el("p", null, "Routemark found no harness on this machine. Ask your Controller to help you choose one."),
+      el("blockquote", null, "“Which delegate would you suggest for my next task, and what do I need to set it up?”"),
+      link("machine", "brief-go", "Review your setup →")
+    ])];
+  }
+  if (m.empty) {
+    return [el("div", "brief-empty", [el("strong", null, m.empty),
+      line(page.table.window ? "Try another date range." : "Once you delegate work, its results will appear here.", "brief-note")
+    ])];
+  }
+  function detail(title, words) {
+    return el("div", null, [el("strong", null, title), el("p", null, words)]);
+  }
+  return [
+    el("div", "delegates-metrics", [
+      resultCell("Tasks merged", m.merged + " of " + m.total, null, null, m.firsts || m.line, "tile-merged"),
+      resultCell("Delegate tokens", usage.figure || "—", null, null,
+                 usage.side ? sentence(usage.side) : "No usage figure recorded", "delegates-usage"),
+      resultCell("Failed attempts", t.failed.figure, null, null, resultAttribution(t.failed, "No failures recorded"),
+                 Number(t.failed.figure) > 0 ? "delegates-failed" : ""),
+      resultCell("Sent back by review", t.sentBack.figure, null, null,
+                 resultAttribution(t.sentBack, "No attempts sent back"), "")
+    ]),
+    briefFold("delegates/account", "Result details", "Task outcomes, attribution and token counts", [
+      el("div", "delegates-explain", [
+        detail("Delegated tasks", t.tasks.line),
+        detail("Failed attempts", t.failed.line),
+        detail("Sent back by review", [t.sentBack.line].concat(t.sentBack.notes).join(MID)),
+        detail("Delegate tokens", [usage.exact || usage.empty, usage.cache].filter(Boolean).join(" "))
+      ])
+    ])
+  ];
+}
+
+function comparisonRow(row, minimum) {
+  function stat(label, value, cls) {
+    return el("div", "delegates-stat " + cls, [
+      el("span", "delegates-caption", label), el("span", "num", value === null ? "—" : String(value))
+    ]);
+  }
+  var sample = "Too few to compare" + (minimum ? MID + "Minimum " + minimum + " tasks" : "");
+  var node = link(row.href, "delegates-grid delegates-row", [
+    el("div", "delegates-identity", [
+      el("span", "delegates-name", [row.model, row.effort ? MID + row.effort : null]),
+      el("span", "delegates-by", row.provider + MID + row.harness),
+      row.tooFew ? el("span", "delegates-sample", sample) : null
+    ]),
+    el("div", "delegates-outcome", [
+      el("span", "num", [row.merged, el("span", "delegates-caption", " merged")]),
+      row.share !== null ? barTrack(row.share, "merged", 7) : null
+    ]),
+    stat("Failed attempts", row.failed, row.failed > 0 ? "delegates-failed" : ""),
+    stat("Sent back", row.sentBack, ""),
+    stat("Delegate tokens", row.tokens, "delegates-tokens"),
+    row.href ? attrs(el("span", "delegates-arrow", "→"), {"aria-hidden": "true"}) : null
+  ]);
+  // The same link also appears in the full record and the harness list.
+  if (row.href) {
+    node.setAttribute("data-focus", "comparison:" + row.href);
+  }
+  return node;
+}
+
+// Local to the comparison. A return from a model keeps the selection for this tab.
+// The date picker, the full track record and the totals always include every kind.
+var comparisonKind = "";
+
+function delegateComparison(page) {
+  var groups = page.groups;
+  var count = attrs(el("span", "machine-note"), {"aria-live": "polite"});
+  var body = el("div", "delegates-body");
+  var select = attrs(el("select", null), {"aria-label": "Filter models by task type", "data-focus": "delegates/kind"});
+  var chosen = groups[0];
+  for (var i = 0; i < groups.length; i++) {
+    var group = groups[i];
+    if (group.kind === comparisonKind) {
+      chosen = group;
     }
-    out.push(card("card-kinds", cardHead("By kind of task", plural(page.kinds.length, "kind", "kinds"), "Named by your Controller when it delegated", null, w), [
-      table("t-kinds", [{label: "Kind", lead: true}, {label: "Tasks", cls: "right"}, {label: "Attempts"}, {label: "Failed", cls: "right"},
-                        {label: "Sent back", cls: "right"}, {label: "Whose"}, {label: "Delegate spent", cls: "right"}], rows),
-      el("div", "legend legend-foot", [el("span", "legend-item", [el("span", "pip tone-dot-failed"), "A failed attempt"]),
-                                       el("span", "legend-item", [el("span", "pip tone-dot-sent"), "An attempt sent back by review"]),
-                                       el("span", "legend-item", [el("span", "pip tone-dot-carried"), "Another attempt"])]),
-      el("p", "card-foot", page.note)
+    select.appendChild(attrs(el("option", null, group.kind || "All task types"), {value: group.kind}));
+  }
+  function show(group) {
+    comparisonKind = group.kind;
+    count.textContent = plural(group.rows.length, "delegate", "delegates");
+    var labels = ["Model and provider", "Tasks merged", "Failed attempts", "Sent back", "Delegate tokens", ""];
+    var head = attrs(el("div", "delegates-grid delegates-cols", labels.map(function (label) {
+      return el("span", null, label);
+    })), {"aria-hidden": "true"});
+    body.replaceChildren();
+    if (group.kind) {
+      body.appendChild(el("p", "delegates-hint", "Showing “" + group.kind + "” only. The totals above cover all task types."));
+    }
+    body.appendChild(head);
+    for (var r = 0; r < group.rows.length; r++) {
+      body.appendChild(comparisonRow(group.rows[r], page.tooFewUnder));
+    }
+  }
+  select.value = chosen.kind;
+  select.addEventListener("change", function () {
+    show(groups[select.selectedIndex] || groups[0]);
+  });
+  show(chosen);
+  return el("section", "brief-evidence machine-details delegates-compare", [
+    el("div", "machine-line", [
+      el("h2", null, "Track record by model"), count, windowNode(page.table.window),
+      groups.length > 1 ? el("div", "window-bar delegates-select", [
+        el("label", "window-pick", [el("span", "label", "Task type"), select])
+      ]) : null
+    ]),
+    body,
+    briefFold("delegates/all", "Full track record", "Attempts per finished task, effort, tasks set aside and last use",
+              [delegatesCard(page.table, true)])
+  ]);
+}
+
+function delegateInventory(page) {
+  var tiles = page.tiles;
+  var totals = [];
+  function total(tile, one, many) {
+    if (tile.figure !== undefined) {
+      totals.push(plural(Number(tile.figure), one, many));
+    }
+  }
+  total(tiles.harnesses, "harness found", "harnesses found");
+  total(tiles.providers, "provider used", "providers used");
+  total(tiles.models, "model used", "models used");
+  var warnings = tiles.harnesses.notes.slice();
+  if (tiles.models.empty && tiles.models.empty !== page.empty) {
+    warnings.push(tiles.models.empty);
+  }
+  if (page.unlisted) {
+    warnings.push("Open the harness for checks on previously used models.");
+  }
+  var content = [
+    el("div", "machine-line", [el("h2", null, "Harnesses and providers"),
+      page.checked ? el("span", "machine-note", "Checked " + page.checked) : null]),
+    totals.length ? el("p", "delegates-intro", [totals.join(MID), page.table.window ? " · Whole record" : null]) : null,
+    warnings.length ? el("p", "delegates-warn", warnings.join(" ")) : null
+  ];
+  var harnesses = page.harnesses.concat(page.gone);
+  for (var i = 0; i < harnesses.length; i++) {
+    var h = harnesses[i];
+    var gone = i >= page.harnesses.length;
+    var flagged = h.unread || gone || h.loginsUnread || h.noVersion;
+    var facts = [versionsSaid(h), gone ? h.summary : h.listSummary].filter(Boolean).join(MID);
+    var title = el("span", "brief-title", h.name);
+    var info = el("div", "delegates-harness", [
+      windowNode(h.window), el("p", "card-sub", partsNode(h.summaryParts, h.summary))
+    ].concat(harnessBody("delegates", h)));
+    content.push(foldNode("delegates/harness/" + h.key, "brief-fold" + (flagged ? " delegates-warning" : ""),
+                          [title, el("span", "brief-summary", facts)], [info]));
+  }
+  if (page.empty) {
+    content.push(emptyLine(page.empty));
+  }
+  if (list(tiles.providers.notes).length || list(tiles.models.notes).length) {
+    content.push(briefFold("delegates/listed", "Lists and usage", "Providers and models listed today", [
+      line(tiles.providers.notes.join(" "), "brief-note"), line(tiles.models.notes.join(" "), "brief-note")
     ]));
   }
-  out.push(card("card-tasks", cardHead("Its tasks", plural(page.tasks.rows.length, "task", "tasks"), "Newest first, as the report gives them", null, w),
-                page.tasks.rows.length ? [tasksTable(page.tasks.rows, true), dotsLegend()] : [emptyLine(page.tasks.empty)]));
-  return out;
+  return el("section", "brief-evidence machine-details delegates-inventory", content);
+}
+
+// Mount the date controls once. Incoming reports must not interrupt a partially typed date.
+function machineResults(host, key, title, bar, dates, children, subtitle) {
+  var target = "data-" + key + "-results";
+  var results = host.querySelectorAll("[" + target + "]")[0];
+  var below = "data-" + key + "-lower";
+  if (!results) {
+    results = el("div", null);
+    results.setAttribute(target, "");
+    var stack = el("div", "brief-stack");
+    stack.setAttribute(below, "");
+    var name = attrs(el("h1"), {"data-results-title": ""});
+    if (subtitle) {
+      name = el("div", "model-title", [name, attrs(el("p"), {"data-results-subtitle": ""})]);
+    }
+    host.replaceChildren(el("section", "brief-results " + key + "s-summary", [
+      el("div", "brief-line", [
+        name, attrs(el("span"), {"data-period": ""}), bar
+      ]), results
+    ]), stack);
+  }
+  // Titles and back links can change while the date controls stay mounted.
+  if (subtitle) {
+    var description = host.querySelectorAll("[data-results-subtitle]")[0];
+    description.replaceChildren();
+    append(description, subtitle);
+  }
+  var heading = host.querySelectorAll("[data-results-title]")[0];
+  if (Array.isArray(title) || heading.textContent !== title) {
+    heading.replaceChildren();
+    append(heading, title);
+  }
+  var period = host.querySelectorAll("[data-period]")[0];
+  period.hidden = !dates;
+  period.replaceChildren();
+  append(period, windowNode(dates));
+  results.replaceChildren.apply(results, children);
+  var lower = host.querySelectorAll("[" + below + "]")[0];
+  lower.replaceChildren();
+  return lower;
+}
+
+function drawDelegates(host, page, bar) {
+  var lower = machineResults(host, "delegate", "Delegates", bar, page.table.window, delegateResults(page));
+  append(lower, [
+    page.table.rows.length ? delegateComparison(page) : null,
+    unsaidBlock(page.unsaid), askedNode(page.asked),
+    page.firstDelegate ? null : delegateInventory(page),
+    page.basis && (page.table.rows.length || page.exceptions.length) ? el("section", "brief-evidence machine-details", [
+      briefFold("delegates/basis", "How results are counted", "Task exclusions, model names and token reporting", [
+        page.exceptions.length ? el("p", "delegates-copy", [windowNode(page.table.window), " ", page.exceptions.join(" ")]) : null,
+        el("p", "delegates-copy", page.basis)
+      ])
+    ]) : null
+  ]);
+}
+
+function delegateResultsSummary(page, key) {
+  if (!page.loaded) {
+    return [reading()];
+  }
+  var t = page.tiles;
+  if (!t) {
+    var empty = page.window && !page.tasks.rows.length;
+    return [el("div", "model-empty", [
+      el("h2", null, empty ? "No finished tasks in these dates" : "No track record for comparison yet"),
+      page.window ? attrs(el("a", "brief-go", "View whole record →"),
+                          {href: addressFor("delegate-" + page.key, null)}) : null
+    ])];
+  }
+  var outcomes = el("span", "model-split", [
+    el("span", t.failed.figure ? "model-failed" : null, plural(t.failed.figure, "failed attempt", "failed attempts")),
+    el("span", null, "·"), el("span", null, t.sentBack.figure + " sent back by review")
+  ]);
+  var explanation = el("div", "model-outcomes", [
+    el("div", null, [el("strong", null, "Failed attempts"), line(t.failed.line, "brief-note")]),
+    el("div", null, [el("strong", null, SENT_BACK), line(t.sentBack.line, "brief-note")]),
+    line("Attribution comes from the Controller’s record. A task can still merge after a failed attempt or a review return.",
+         "brief-note")
+  ]);
+  return [
+    el("div", "model-metrics", [
+      resultCell("Tasks merged", t.merged.figure, "of " + t.tasks.figure, t.merged.line, null, "tile-merged", "h2"),
+      resultCell(ATTEMPTS_PER_FINISHED_TASK, t.attempts.figure, null, [t.attempts.line, t.attempts.over], null, "", "h2"),
+      resultCell("Delegate tokens", t.moved.figure, null, t.moved.coverage, null, "", "h2")
+    ]),
+    page.tooFew ? line("Too few finished tasks to compare this delegate yet.", "model-limited") : null,
+    briefFold(key + "outcomes", "Attempt outcomes", outcomes, [explanation])
+  ].filter(Boolean);
+}
+
+function delegateKinds(page, key) {
+  var labels = ["Task type", "Merged", "Attempts", "Failed", "Sent back", "Delegate tokens"];
+  var few = 0;
+  var rows = page.kinds.map(function (kind) {
+    if (kind.tooFew) {
+      few++;
+    }
+    var title = attrs(el("th", null, [
+      el("strong", null, kind.kind), kind.tooFew ? el("small", null, "Too few to compare") : null,
+      kind.failedBy ? el("small", null, "Failed · " + kind.failedBy) : null,
+      kind.sentBackBy ? el("small", null, "Sent back · " + kind.sentBackBy) : null
+    ]), {scope: "row"});
+    var values = [kind.merged, kind.attempts, kind.failed, kind.sentBack, kind.moved];
+    return el("tr", null, [title].concat(values.map(function (value, index) {
+      return el("td", "num", [attrs(el("span", "model-key", labels[index + 1]), {"aria-hidden": "true"}), value]);
+    })));
+  });
+  var summary = plural(rows.length, "type", "types") + (few ? " · " + few + " with too few tasks to compare" : "");
+  return briefFold(key + "kinds", "By task type", summary, [
+    attrs(el("table", "model-types", [
+      el("thead", null, el("tr", null, labels.map(function (label) {
+        return attrs(el("th", null, label), {scope: "col"});
+      }))), el("tbody", null, rows)
+    ]), {"aria-label": "Performance by task type"}),
+    line("Task types come from the Controller. Only tasks with a recorded type appear here.", "brief-note")
+  ]);
+}
+
+function drawDelegate(host, page, bar) {
+  var key = "delegate/" + page.key + "/";
+  var title = [link("delegates", "detail-back", "Delegates"), attrs(el("span", "detail-slash", "/"), {"aria-hidden": "true"}),
+               el("span", null, page.model)];
+  var subtitle = [page.provider, " · via " + page.harness, page.effort ? " · Effort " + page.effort : null,
+                  page.lastUsed ? el("span", "model-used", "Last used " + page.lastUsed) : null];
+  var lower = machineResults(host, "model", title, bar, page.window, delegateResultsSummary(page, key), subtitle);
+  if (page.open.length) {
+    append(lower, el("section", "brief-evidence model-live", page.open.map(function (task) {
+      return link(task.href, null, [liveDot(), el("strong", null, "In flight"), el("span", null, task.kind + SEP + task.project),
+                                    el("span", "brief-go", "View run →")]);
+    })));
+  }
+  if (!page.loaded) {
+    return;
+  }
+  if (page.tasks.rows.length) {
+    append(lower, taskHistory(page, key));
+  }
+  if (page.tiles || page.tasks.rows.length) {
+    var basis = page.setAside ? page.setAside + " set aside" : "Task exclusions and token coverage";
+    append(lower, el("section", "brief-evidence machine-details detail-more model-more", [
+      el("div", "machine-line", [el("h2", null, "Details"), windowNode(page.window)]),
+      page.kinds.length ? delegateKinds(page, key) : null,
+      briefFold(key + "basis", "How results are counted", basis, [
+        el("div", "model-method", [
+          line("The merge count excludes open tasks, tasks set aside and tasks that changed delegates. " +
+               "The history can include tasks excluded from comparison.", "brief-note"),
+          line("Failed attempts and review returns count under the delegate that made each attempt. " +
+               "They can include work on tasks that are still open.", "brief-note"),
+          line(page.tiles ? "Delegate tokens · " + page.tiles.moved.line.replace(/\.$/, "") +
+               ". Missing readings appear as a dash." :
+               "Delegate tokens show the harness’s reported usage on measured merges.", "brief-note"),
+          line("Routemark counts work under the model it was asked to start, even if the harness used another model.",
+               "brief-note")
+        ])
+      ])
+    ]));
+  }
 }
 
 // ---------------------------------------------------------------- this machine
@@ -7443,12 +9007,147 @@ function factRow(label, said) {
   return kept.length ? el("div", "fact-row", [el("p", "label fact-key", label), el("div", "fact-said", kept)]) : null;
 }
 
-function controllerBody(c, whole) {
+function controllerSummary(page, count) {
+  var c = page.controller;
+  if (!page.loaded) {
+    return [reading()];
+  }
+  if (c.counts.merged === 0 && c.counts.direct === 0) {
+    return [el("div", "model-empty", [
+      el("h2", null, c.window ? "No completed work in these dates" : "No completed work recorded yet"),
+      c.window ? attrs(el("a", "brief-go", "View whole record →"), {href: addressFor("controller-" + c.key, null)}) : null
+    ])];
+  }
+  var u = c.usage;
+  var measured = u && u.hasLoop;
+  var coverage = c.counts.merged === 0 ? "No merges" : !measured ? (u ? "Full task readings only" : "No readings available")
+      : u.measured === null ? "Coverage unknown" : u.measured + " of " + c.counts.merged + " merges measured";
+  if (measured && u.approximate) {
+    coverage = "Approx." + MID + coverage;
+  }
+  return [el("div", "model-metrics", [
+    resultCell("Tasks merged", c.counts.merged, null, count && !page.missingProject ? "Across " + plural(count, "project", "projects") : null,
+               null, "tile-merged", "h2"),
+    resultCell("Avg. Controller cost per merge", measured ? u.figure : "—", measured ? "fresh tokens" : null,
+               coverage, null, "controller-cost", "h2"),
+    resultCell("Direct work", c.counts.direct, null, "Completed without delegation", null, "", "h2")
+  ])];
+}
+
+function controllerHistory(page, key, projects) {
+  var c = page.controller;
+  var tokens = c.usage && c.usage.hasLoop;
+  var label = tokens ? "Controller tokens" : "Attempts";
+  function number(title, value) {
+    return el("span", "detail-number num", [el("small", "delegates-caption", title + " "),
+                                           value === null ? "—" : grouped(value)]);
+  }
+  function merge(row) {
+    return link(row.href, "detail-task detail-grid", [
+      el("span", "detail-name", [el("strong", null, row.kind), el("small", null, row.project)]),
+      el("span", "controller-delegate", row.model), number(label, tokens ? row.tokens : row.attempts),
+      number("Delegate tokens", row.moved), el("span", "detail-time num", row.at),
+      attrs(el("span", "projects-arrow", "→"), {"aria-hidden": "true"})
+    ]);
+  }
+  var groups = [{id: "all", label: "All projects", rows: page.rows}];
+  Object.keys(projects).forEach(function (name) {
+    groups.push({id: "project-" + name, label: name, rows: projects[name]});
+  });
+  var history = historyList(key, groups, {
+    title: "Recent merges", earlier: "Earlier merges", filter: "Filter recent merges by project", window: c.window,
+    labels: ["Task and project", "Delegate", label, "Delegate tokens", "Merged"], draw: merge
+  });
+  history.classList.add("controller-history");
+  append(history, el("p", "controllers-note", (tokens ? "Controller tokens cover delegation only. " : "") +
+                     "Delegate tokens come from the delegate’s harness. A dash means no reading."));
+  return history;
+}
+
+function controllerDetails(page, key) {
+  var c = page.controller;
+  var u = c.usage;
+  var details = el("section", "brief-evidence machine-details detail-more model-more", [
+    el("div", "machine-line", [el("h2", null, "Details"), windowNode(c.window)])
+  ]);
+  function note(words) { return line(words, "brief-note"); }
+  function fold(id, title, summary, children) {
+    append(details, briefFold(key + id, title, summary, [el("div", "model-method", children)]));
+  }
+  if (page.rows.length) {
+    fold("measure", "How tokens are counted", u && u.hasLoop ? "Coverage and cache reads"
+         : u ? "Full task readings only" : "No readings available", [
+      note(!u ? c.usageNone : u.hasLoop
+          ? u.figure + " fresh tokens per measured merge for delegation. This includes input, output and cache writes."
+          : "There is no separate reading for delegation. The full task average is " + u.fullTask +
+            " fresh tokens and can include work outside delegation."),
+      u && u.hasLoop && u.withoutLoop ? note(plural(u.withoutLoop, "merge has", "merges have") +
+          " a full task reading only. The average excludes this work.") : null,
+      u && u.missing ? note(plural(u.missing, "merge has", "merges have") + " no Controller token reading.") : null,
+      note(u && u.cache), note(u && u.approximate)
+    ]);
+  }
+  var names = Object.keys(page.direct);
+  if (names.length) {
+    var summary = plural(c.counts.direct, "task", "tasks");
+    if (!page.missingDirect) {
+      summary += " across " + plural(names.length, "project", "projects");
+    }
+    fold("direct", "Direct work", summary, names.map(function (name) {
+      return el("div", "controller-direct", [el("strong", null, name),
+        el("span", "num", plural(page.direct[name], "task", "tasks"))]);
+    }));
+  }
+  if (page.rows.length || names.length) {
+    fold("models", "Controller models", c.models.length ? plural(c.models.length, "model recorded", "models recorded")
+         : "No models recorded", [note(c.models.length ? c.models.join(MID) : "These records don’t identify a Controller model."),
+      note("Includes models recorded for merged tasks and direct work in the selected dates.")]);
+  }
+  var version = c.version;
+  fold("versions", "Versions and terminal", "Across the whole record", [
+    el("div", "controller-install", [
+      el("div", null, [el("strong", null, "Last recorded version"),
+                       note(version.last ? [version.last, version.date].filter(Boolean).join(MID)
+                            : c.last ? "No version recorded" : READING),
+                       version.older ? note("Newer work has no recorded version.") : null]),
+      el("div", null, [el("strong", null, "Installed for the terminal"),
+                       note(version.terminal || c.terminal || (page.machine.state === "asking" ? READING : "Unavailable")),
+                       c.where ? el("p", "brief-note mono", c.where) : null])
+    ]), note("Recorded as " + c.recordedAs + ". " + DESKTOP_LIMIT), note(page.machine.said)
+  ]);
+  return details;
+}
+
+function drawController(host, page, bar) {
+  var c = page.controller;
+  var key = "controller/" + c.key + "/";
+  var projects = Object.create(null);
+  page.rows.forEach(function (row) {
+    if (!projects[row.project]) {
+      projects[row.project] = [];
+    }
+    projects[row.project].push(row);
+  });
+  var title = [link("controllers", "detail-back", "Controllers"), attrs(el("span", "detail-slash", "/"), {"aria-hidden": "true"}),
+               el("span", null, c.name)];
+  var subtitle = c.lastCompleted ? "Last completed work " + c.lastCompleted : "Recorded as " + c.recordedAs;
+  var lower = machineResults(host, "model", title, bar, c.window,
+                             controllerSummary(page, Object.keys(projects).length), [subtitle]);
+  if (page.open.length) {
+    append(lower, el("section", "brief-evidence model-live", page.open.map(function (row) {
+      var running = row.status.label === "Running";
+      return link(row.href, null, [running ? liveDot() : null, el("strong", null, running ? "Running now" : row.status.label === "Question" ? "Question for the Controller" : row.status.label),
+                                  el("span", null, row.task + SEP + row.project), el("span", "brief-go", "View run →")]);
+    })));
+  }
+  if (page.rows.length) {
+    append(lower, controllerHistory(page, key, projects));
+  }
+  append(lower, controllerDetails(page, key));
+}
+
+function controllerBody(c) {
   return [
-    // On the overview the two versions are on the line itself; opened, it adds what is under each.
-    factRow("Last task", [!whole ? null : c.last ? el("p", "controller-line", c.last) : reading()]),
-    factRow("In the terminal", [whole && c.terminal ? el("p", "controller-line", c.terminal) : null,
-                                c.where ? el("p", "harness-where mono", c.where) : null]),
     factRow("What it started", [c.started ? el("p", "controller-line num", c.started) : null,
                                 c.startedReading ? reading() : null]),
     factRow("Its cost of delegating", [
@@ -7467,41 +9166,219 @@ function othersNodes(others) {
   return out;
 }
 
-function drawControllers(page) {
-  var out = [pageHead([{label: "This machine", href: "machine"}, {label: "Controllers", href: null}], {words: "Controllers"},
-                      [el("span", "page-lede", "Each Controller on this machine: the version it did its last task as, " +
-                                               "the one in the terminal, and what it started.")]),
-             askedNode(page.asked), unsaidBlock(page.unsaid),
-             summaryTiles(page.tiles, ["controllers", "merged", "direct"], "tiles-3")];
-  var cards = jumpTarget(el("div", "harness-cards", null), "controllers");
-  for (var i = 0; i < page.controllers.length; i++) {
-    var c = page.controllers[i];
-    cards.appendChild(card("card-controller", cardHead(c.name, c.merged, "On the records as " + c.recordedAs, null, c.window),
-                           controllerBody(c, true)));
-  }
-  if (page.empty) {
-    cards.appendChild(el("section", "card", [emptyLine(page.empty)]));
-  }
-  out.push(cards);
-  if (page.others.length) {
-    var named = 0;
-    for (var o = 0; o < page.others.length; o++) {
-      named += page.others[o].name === null ? 0 : 1;
+function controllerResults(tiles) {
+  function cell(tile, tone) {
+    if (tile.figure === null) {
+      return el("div", "brief-cell", [el("h2", null, tile.label), tile.loaded ? emptyLine("Unknown") : reading()]);
     }
-    out.push(card("card-others", cardHead("Other names on the records", named ? plural(named, "name", "names") : null,
-                                          null, null), othersNodes(page.others)));
+    return resultCell(tile.label, tile.figure, null, tile.line, null, tone || "", "h2");
   }
-  out.push(el("p", "page-note", page.limit));
-  if (page.asked.at) {
-    out.push(el("p", "asked-at", page.asked.at));
-  }
-  return out;
+  return el("div", "controllers-metrics", [
+    cell(tiles.merged, "tile-merged"), cell(tiles.direct), cell(tiles.running)
+  ]);
 }
 
-function drawMachine(page) {
-  var out = [pageHead(null, {words: "This machine"}, [el("span", "page-lede", "Its harnesses and its Controllers, and what Routemark has used and kept here.")]),
-             askedNode(page.asked), unsaidBlock(page.unsaid),
-             summaryTiles(page.tiles, ["harnesses", "providers", "models", "controllers", "skills"], "tiles-5")];
+// The column headings are visible on wide screens. Keep each value labelled inside its summary
+// as well, for screen readers and for the stacked layout on narrow screens.
+function controllerField(label, value, note, style) {
+  return el("span", "controller-field" + (style ? " " + style : ""), [
+    el("span", "controller-caption", label), el("strong", "num", value),
+    note ? el("span", "machine-note", note) : null
+  ]);
+}
+
+function controllerWork(c, labels) {
+  var usage = c.usage;
+  var counts = c.counts;
+  var amount = counts.merged === READING ? READING
+             : counts.merged === 0 ? "No merges"
+             : usage && usage.hasLoop ? usage.figure + " fresh tokens" : "No figure";
+  var basis = null;
+  if (usage && usage.hasLoop && counts.merged !== 0) {
+    basis = usage.measured !== null && isNumber(counts.merged)
+        ? usage.measured + " of " + counts.merged + " measured" : "Coverage unknown";
+    if (usage.approximate) {
+      basis = "Approx." + MID + basis;
+    }
+  }
+  var detail = counts.merged === 0 ? "No merged tasks in this period."
+             : usage ? usage.exact || usage.figure : c.usageNone || READING;
+  var fold = foldNode("controllers/usage/" + c.key, "brief-fold controller-row", [
+    el("span", "controllers-grid controllers-work", [
+      el("span", "controller-caption controller-owner", c.name),
+      controllerField(labels[1], counts.merged),
+      controllerField(labels[2], counts.direct),
+      controllerField(labels[3], counts.running, null, isNumber(counts.running) && counts.running > 0 ? "controller-live" : ""),
+      controllerField(labels[4], amount, basis, "controller-tokens")
+    ])
+  ], [el("div", "controller-extra", [
+    el("div", null, [el("strong", null, "Models used"),
+                     el("p", null, c.models.length ? c.models.join(MID) : c.modelsSaid || READING)]),
+    el("div", null, [el("strong", null, "Cost of delegating"), el("p", null, detail),
+                     usage && usage.cache ? el("p", null, usage.cache) : null,
+                     usage && usage.approximate ? el("p", null, usage.approximate) : null])
+  ])]);
+  // Keep the link and disclosure separate so each has its own keyboard target.
+  return el("div", "controller-entry controllers-work", [
+    link(BARE.test(c.key) ? "controller-" + c.key : null, "brief-title controller-link", c.name), fold
+  ]);
+}
+
+function controllerVersions(c, labels) {
+  var version = c.version;
+  return foldNode("controllers/versions/" + c.key, "brief-fold controller-row", [
+    el("span", "controllers-grid controllers-versions", [
+      el("span", "brief-title", c.name),
+      controllerField(labels[1], version.last || (c.last ? "No version recorded" : READING),
+                      version.older ? "Newer work has no version" : version.date),
+      controllerField(labels[2], version.terminal || c.terminal || "Unavailable")
+    ])
+  ], [el("div", "controller-extra", [
+    el("div", null, [el("strong", null, "Recorded as " + c.recordedAs), el("p", null, c.last || READING)]),
+    el("div", null, [el("strong", null, "Terminal command"), el("p", c.where ? "mono" : null, c.where || c.terminal || "Unavailable")])
+  ])]);
+}
+
+function controllerPanel(page, versions) {
+  var labels = versions ? ["Controller", "Last recorded version", "Terminal now"]
+                        : ["Controller", "Merged", "Direct", "Running now", "Fresh tokens per merge"];
+  var heading = versions ? [el("h2", null, "Versions"), el("span", "machine-note", "Across the whole record")]
+      : [el("h2", null, "Work by Controller"), windowNode(page.tiles.merged.window), link("runs", "brief-go", "View runs →")];
+  var panel = el("section", "brief-evidence controllers-panel", [el("div", "machine-line", heading)]);
+  var quiet = page.tiles.merged.figure === "0" && page.tiles.direct.figure === "0";
+  if (!versions && quiet) {
+    append(panel, el("p", "controllers-note", page.tiles.merged.window
+        ? "No merged tasks or direct work in these dates. Running counts stay live."
+        : "After your first merge, you’ll see the Controller’s fresh token use here if a reading is available."));
+  }
+  if (page.controllers.length) {
+    var columns = "controllers-grid controllers-columns " + (versions ? "controllers-versions" : "controllers-work");
+    append(panel, attrs(el("div", columns, labels.map(function (label) {
+      return el("span", null, label);
+    })), {"aria-hidden": "true"}));
+    for (var i = 0; i < page.controllers.length; i++) {
+      var c = page.controllers[i];
+      append(panel, versions ? controllerVersions(c, labels) : controllerWork(c, labels));
+    }
+  } else {
+    append(panel, page.empty ? el("p", "controllers-note", page.empty) : reading());
+  }
+  if (versions) {
+    append(panel, el("p", "controllers-note", page.limit));
+  } else {
+    if (page.controllers.length && !quiet) {
+      append(panel, el("p", "controllers-note", "Cost is the Controller’s own token use for delegation. " +
+             "Select a name for recent merges or expand a row for usage details."));
+    }
+    if (page.others.length) {
+      var named = page.others.filter(function (other) { return other.name !== null; }).length;
+      append(panel, briefFold("controllers/others", "Other records", [
+        named ? plural(named, "name", "names") + MID : null, "Across the whole record"
+      ], othersNodes(page.others)));
+    }
+  }
+  return panel;
+}
+
+function drawControllers(host, page, bar) {
+  var lower = machineResults(host, "controller", "Controllers", bar, page.tiles.merged.window,
+                             [controllerResults(page.tiles)]);
+  append(lower, [
+    controllerPanel(page, false), unsaidBlock(page.unsaid), askedNode(page.asked),
+    page.controllers.length ? controllerPanel(page, true) : null,
+    page.asked.at ? el("p", "asked-at", page.asked.at) : null
+  ]);
+}
+
+function machineNotices(page) {
+  var brief = page.brief;
+  var items = [];
+  if (page.skills) {
+    var action = page.skills;
+    items.push(briefFold("machine/skills", action.title,
+                         action.command && action.command.whose === "controller" ? "Show the Controller’s command" : "View details",
+                         [el("p", null, action.said), action.command ? commandNode(action.command, null) : null]));
+  }
+  if (brief.checks) {
+    var checks = page.tiles.harnesses.notes.concat(brief.unlisted);
+    items.push(briefFold("machine/checks", "Check delegates", checks.length === 1 ? checks[0] : brief.checks, [
+      checks.length > 1 ? el("ul", null, checks.map(function (note) { return el("li", null, note); })) : null,
+      el("p", null, ["A model can still work if it isn’t listed. ", attrs(link("delegates", "brief-go", "See models and checks →"), {"data-focus": "machine/check-delegates"})])
+    ]));
+  }
+  return items.length ? el("section", "brief-evidence machine-notices", items) : null;
+}
+
+function setupLink(tile, title, note, cls) {
+  return link(tile.jump.href, "machine-item" + (cls ? " " + cls : ""), [
+    el("span", "machine-label", [tile.jump.label, attrs(el("span", "machine-arrow", "→"), {"aria-hidden": "true"})]),
+    el("strong", null, title || tile.empty || READING),
+    note ? el("span", "machine-note", note) : null
+  ]);
+}
+
+function machineSetup(page) {
+  var tiles = page.tiles;
+  var h = tiles.harnesses;
+  var s = tiles.skills;
+  var setup = page.skills && page.skills.setup;
+  var skillCount = s.figure ? plural(Number(s.figure), "skill", "skills") : null;
+  var skillNote = s.line || s.notes.join(MID) || (setup ? "View setup instructions" : null);
+  if (s.review) {
+    skillNote = [skillNote, el("span", "machine-review", plural(s.review, "skill", "skills") + " to review")];
+  }
+  return el("section", "brief-evidence machine-tools", [
+    setupLink(h, h.figure === "0" ? "No harness found" : h.line,
+              h.figure === "0" ? "Explore delegates" : h.figure ? plural(Number(h.figure), "harness found", "harnesses found") : null),
+    setupLink(tiles.controllers, tiles.controllers.line, page.brief.terminal),
+    setupLink(s, setup ? "Skills not copied yet" : skillCount, skillNote, "tile-skills")
+  ]);
+}
+
+function recentModels(page) {
+  var rows = page.brief.recent.map(function (row) {
+    return el("tr", null, [
+      attrs(el("th", null, link(row.href, null, row.model)), {scope: "row"}),
+      el("td", null, row.provider), el("td", null, row.harness), el("td", "num", row.lastUsed)
+    ]);
+  });
+  var models = page.tiles.models;
+  return el("section", "brief-evidence machine-recent", [
+    el("div", "machine-line", [
+      el("h2", null, "Recently used models"),
+      page.brief.total ? el("span", "machine-note", page.brief.total) : null,
+      attrs(link("delegates", "brief-go", "All delegates →"), {"data-focus": "machine/all-delegates"})
+    ]),
+    rows.length ? el("table", "machine-table", [
+      el("thead", null, el("tr", null, ["Model", "Provider", "Harness", "Last used"].map(function (label) {
+        return attrs(el("th", null, label), {scope: "col"});
+      }))),
+      el("tbody", null, rows)
+    ]) : el("p", "machine-zero", models.line || models.empty || READING)
+  ]);
+}
+
+// Leave the date inputs mounted across polls and report changes, as on Overview.
+function drawMachine(host, page, bar) {
+  var top = host.querySelectorAll("[data-machine-setup]")[0];
+  if (!top) {
+    top = attrs(el("div", "brief-stack"), {"data-machine-setup": ""});
+    host.replaceChildren(top, el("section", "brief-results machine-details", [
+      el("div", "brief-line", [el("h2", null, "Details"), bar]),
+      attrs(el("div", "brief-body"), {"data-machine-details": ""})
+    ]));
+  }
+  top.replaceChildren();
+  append(top, [
+    el("div", "machine-title", [el("h1", null, "Your setup"),
+      page.brief.checked ? el("span", "machine-note", "Tools checked " + page.brief.checked) : null]),
+    askedNode(page.asked), unsaidBlock(page.unsaid), machineNotices(page), machineSetup(page), recentModels(page)
+  ]);
+  var details = host.querySelectorAll("[data-machine-details]")[0];
+  details.replaceChildren.apply(details, machineDetails(page));
+}
+
+function machineDetails(page) {
   var i;
   var through = page.delegates;
   var harnessLines = [];
@@ -7513,7 +9390,8 @@ function drawMachine(page) {
       h.lastMerged ? el("span", "fold-version num", lastMergedSaid(h.lastMerged)) : null,
       windowNode(h.window),
       el("span", "grow"),
-      el("span", "fold-counts num", partsNode(h.summaryParts, h.summary))
+      el("span", "fold-counts num", partsNode(h.summaryParts, h.summary)),
+      h.executable ? el("span", "fold-sub mono", h.executable) : null
     ], [el("div", "fold-body", harnessBody("machine", h))]));
   }
   if (!harnessLines.length) {
@@ -7532,8 +9410,9 @@ function drawMachine(page) {
       el("span", "grow"),
       c.merged ? el("span", "fold-counts num", c.merged) : null,
       el("span", "fold-sub", c.last || READING),
-      c.terminal ? el("span", "fold-sub", c.terminal) : null
-    ], [el("div", "fold-body", controllerBody(c, false))]));
+      c.terminal ? el("span", "fold-sub", c.terminal) : null,
+      c.where ? el("span", "fold-sub mono", c.where) : null
+    ], [el("div", "fold-body", controllerBody(c))]));
   }
   if (!controllerLines.length) {
     controllerLines.push(cs.empty ? emptyLine(cs.empty) : reading());
@@ -7543,7 +9422,7 @@ function drawMachine(page) {
   var controllersBox = card("card-controllers", cardHead("Controllers", cs.count,
                                                          "The version each did its last task as, and the one in the terminal. Open a line for more.",
                                                          {href: "controllers", label: "Controllers, in full"}), controllerLines);
-  out.push(el("div", "grid-1-1", [delegatesBox, controllersBox]));
+  var versions = el("div", "grid-1-1", [delegatesBox, controllersBox]);
   var disk = page.disk;
   var diskRows = [];
   for (var d = 0; d < disk.rows.length; d++) {
@@ -7571,59 +9450,34 @@ function drawMachine(page) {
     !reviewers.loaded ? [reading()] : reviewerRows.length ? [table("t-reviewers", [{label: "Model", lead: true}, {label: "Harness"}, {label: "Reviews", cls: "right"},
                                                                                   {label: "Said fail", cls: "right"}, {label: "Adversarial", cls: "right"}], reviewerRows)]
                                                            : [emptyLine(reviewers.empty)]);
-  out.push(el("div", "grid-1-1", [diskCard, reviewersCard]));
-  var skills = page.skills;
+
   var about = [];
-  if (skills) {
-    about.push(el("p", "about-line", skills.said));
-    if (skills.command) {
-      about.push(commandNode(skills.command, null));
-    }
-  }
   for (var f = 0; f < page.facts.length; f++) {
     about.push(factNode(page.facts[f], "about-line"));
   }
-  if (!page.unsaid.length && skills) {
-    about.push(el("p", "about-line muted", "Everything the console reads could be read."));
-  }
-  out.push(card("card-about", cardHead("Skills and records", null, null, null), about.length ? about : [reading()]));
+  var records = [card("card-about", cardHead("Records", null, null, null), about.length ? about : [reading()])];
   if (page.definitions.length) {
     var defs = [];
     for (var n = 0; n < page.definitions.length; n++) {
       defs.push(foldNode("machine/definition/" + n, "basis", page.definitions[n].title, [el("p", null, page.definitions[n].text)]));
     }
-    out.push(card("card-definitions", cardHead("What the figures count", null, "In the report's own words", null), defs));
+    records.push(card("card-definitions", cardHead("What the figures count", null, "In the report's own words", null), defs));
   }
-  if (page.asked.at) {
-    out.push(el("p", "asked-at", page.asked.at));
-  }
-  return out;
+  var kept = disk.rows.length ? disk.total + " across " + plural(disk.rows.length, "project", "projects") : disk.empty;
+  var reviews = [reviewers.total || reviewers.empty, reviewers.leftOut, reviewers.window].filter(Boolean).join(MID);
+  return [
+    briefFold("machine/versions", "Versions and paths", "Compare installed versions with those used for work", [versions]),
+    briefFold("machine/disk", "Storage and cleanup", disk.loaded ? kept : READING, [diskCard]),
+    briefFold("machine/reviewers", "Reviewers", reviewers.loaded ? reviews : READING, [reviewersCard]),
+    briefFold("machine/records", "Records and definitions", "Direct work, excluded records and how figures are counted", records)
+  ];
 }
 
 // ---------------------------------------------------------------- this machine: its skills
 
-// One skill's line, and what it opens to: its description in full, what it adds to or what adds to it, its
-// files with their sizes, each Controller's state with the server's reason beside it, what the check found
-// in a skill made here, the way to its own page, and the words to say to the Controller.
-function skillNode(row) {
-  var summary = [el("span", "fold-title mono strong", row.name)];
+// Keep the reason for review ahead of the full description, files and request.
+function skillDetails(row) {
   var i;
-  for (i = 0; i < row.marks.length; i++) {
-    summary.push(el("span", "pill tone-neutral", row.marks[i]));
-  }
-  if (row.kindSaid) {
-    summary.push(el("span", "fold-version", row.kindSaid));
-  }
-  for (i = 0; i < row.exceptions.length; i++) {
-    summary.push(el("span", "pill tone-" + row.exceptions[i].tone, row.exceptions[i].said));
-  }
-  summary.push(el("span", "grow"));
-  if (row.where === "own") {
-    summary.push(row.changed ? el("span", "fold-counts num", "changed " + row.changed) : null);
-    summary.push(row.linkedSaid ? el("span", "fold-counts", row.linkedSaid) : null);
-  } else {
-    summary.push(row.description ? el("span", "fold-sub clamp-2", row.description) : null);
-  }
   var beside = [];
   for (i = 0; i < row.additions.length; i++) {
     beside.push(link(row.additions[i].href, "skill-kin mono", row.additions[i].name));
@@ -7654,7 +9508,19 @@ function skillNode(row) {
                                           failure.why ? el("p", "check-why", failure.why) : null]));
     }
   }
+  var controllerFacts = factRow("Controllers", links.concat([
+    row.links && !row.links.length && !row.notLinkedBecause ? el("p", "card-note", "It is linked into no Controller.") : null,
+    row.links ? null : el("p", "card-note", "Which Controllers it is linked into is not in the console's answer."),
+    row.notLinkedBecause ? el("p", "skill-why", row.notLinkedBecause) : null
+  ]));
+  var checkFacts = factRow("The check", check);
+  var failed = row.check && row.check.failures.length;
+  var apart = row.notLinkedBecause || row.exceptions.length;
   var body = [
+    failed ? checkFacts : null,
+    apart ? controllerFacts : null,
+    row.href ? link(row.href, "card-action", "Read full skill →") : null,
+    row.noPage ? el("p", "card-note", row.noPage) : null,
     factRow("What it is for", [el("p", "controller-line", row.description || "It has no description.")]),
     factRow("Additions here", beside),
     factRow("Adds to", [row.addsTo ? link(row.addsTo.href, "skill-kin mono", row.addsTo.name) : null]),
@@ -7662,62 +9528,222 @@ function skillNode(row) {
                       files && !row.files.length ? el("p", "card-note", "It holds no file.") : null,
                       files ? null : el("p", "card-note", "Its files are not in the console's answer."),
                       row.changed ? el("p", "card-note num", "Changed " + row.changed + ", by the date on its files.") : null]),
-    factRow("Controllers", links.concat([
-      row.links && !row.links.length && !row.notLinkedBecause ? el("p", "card-note", "It is linked into no Controller.") : null,
-      row.links ? null : el("p", "card-note", "Which Controllers it is linked into is not in the console's answer."),
-      row.notLinkedBecause ? el("p", "skill-why", row.notLinkedBecause) : null])),
-    factRow("The check", check),
-    row.href ? link(row.href, "card-action", "Read it →") : null,
-    row.noPage ? el("p", "card-note", row.noPage) : null,
+    apart ? null : controllerFacts,
+    failed ? null : checkFacts,
     sayNode(row.say)
   ];
-  return foldNode("skills/" + row.key, "fold-line fold-top", summary, [el("div", "fold-body", body)]);
+  return el("div", "fold-body", body);
 }
 
-function skillsCard(className, title, model, extra) {
-  var body = [];
-  if (!model.loaded) {
-    body.push(model.empty ? emptyLine(model.empty) : reading());
-  } else {
-    if (model.note && model.rows.length) {
-      body.push(el("p", "card-note", model.note));
-    }
-    for (var i = 0; i < model.rows.length; i++) {
-      body.push(skillNode(model.rows[i]));
-    }
-    body.push(emptyLine(model.empty));
+// Each row stays in the DOM when filtered, retaining the reader's open details. The
+// filter, like the open rows, lasts across reading a skill and returning to the list.
+var skillFilter = "all";
+var skillRequestOpen = false;
+
+function skillRequest(say) {
+  var prompt = attrs(el("div", "skills-prompt", sayNode(say)), {id: "skill-request"});
+  var button = attrs(el("button", "skills-request", "Request a new skill"), {
+    type: "button", "aria-controls": "skill-request", "data-focus": "skills-request"
+  });
+  function show(open) {
+    skillRequestOpen = open;
+    button.setAttribute("aria-expanded", String(open));
+    prompt.hidden = !open;
   }
-  return card(className, cardHead(title, model.count, model.sub, null), body.concat(extra || []));
+  button.addEventListener("click", function () { show(!skillRequestOpen); });
+  show(skillRequestOpen);
+  return el("section", "brief-results skills-summary", [
+    el("div", "brief-line", [el("h1", null, "Skills"), button]), prompt
+  ]);
+}
+
+function skillTotals(tiles) {
+  function cell(tile, unit, tone) {
+    if (!tile.figure) {
+      return el("div", "brief-cell", [el("h3", null, tile.label), line(tile.empty, "brief-sub"), line(tile.line, "brief-note")]);
+    }
+    return resultCell(tile.label, tile.figure, unit, tile.line, null, tone || "");
+  }
+  var totals = el("div", "skills-totals", [cell(tiles.shipped, null, "tile-merged"), cell(tiles.own)]);
+  for (var i = 0; i < tiles.controllers.length; i++) {
+    totals.appendChild(cell(tiles.controllers[i], "linked"));
+  }
+  return totals;
+}
+
+function skillStatus(row, controller) {
+  var links = row.links || [];
+  var state = row.notLinkedBecause ? "not linked" : "unknown";
+  for (var i = 0; i < links.length; i++) {
+    if (links[i].controller === controller) {
+      state = links[i].state;
+      break;
+    }
+  }
+  var tone = state === "linked" ? "linked" : state === "not linked" ? "gap" : "quiet";
+  return el("span", "skills-link", [
+    el("span", "skills-for", controller),
+    el("span", "skills-state " + tone, state.charAt(0).toUpperCase() + state.slice(1))
+  ]);
+}
+
+function skillNode(row, controllers) {
+  var identity = el("span", "skills-identity", el("span", "brief-title", row.name));
+  for (var i = 0; i < row.flags.length; i++) {
+    identity.appendChild(el("span", "skills-flag", row.flags[i]));
+  }
+  var fields = el("span", "skills-grid", [
+    el("span", "skills-main", [identity, el("span", "skills-desc", row.description || "No description")]),
+    el("span", "skills-from", [
+      row.where === "shipped" ? "Shipped" : row.addsTo ? "Addition" : "Made here",
+      row.addsTo ? el("span", "machine-note", "to " + row.addsTo.name) : null
+    ])
+  ]);
+  for (i = 0; i < controllers.length; i++) {
+    fields.appendChild(skillStatus(row, controllers[i].label));
+  }
+  return foldNode("skills/" + row.key, "brief-fold skills-item", [fields], [skillDetails(row)]);
+}
+
+function installInstructions(install) {
+  var body = [];
+  if (install) {
+    for (var i = 0; i < install.said.length; i++) {
+      body.push(el("p", "skills-copy", install.said[i]));
+    }
+    for (var j = 0; j < install.commands.length; j++) {
+      body.push(commandNode(install.commands[j], null));
+    }
+  }
+  return body;
+}
+
+// One shortcut per affected skill, even when it has several findings. The install
+// command is offered only for the reasons the console gives, never for a failed check.
+function skillReview(page, affected, openRow) {
+  var install = page.shipped.copied ? page.install : null;
+  if (!affected.length && !install) {
+    return null;
+  }
+  var reasons = [];
+  if (page.shipped.stale) {
+    reasons.push("Check the shipped version");
+  }
+  page.tiles.controllers.forEach(function (controller) {
+    if (controller.notLinked) {
+      reasons.push(controller.notLinked + " not linked to " + controller.label);
+    }
+    if (controller.leftAlone) {
+      reasons.push(controller.leftAlone + " left alone in " + controller.label);
+    }
+  });
+  var checks = 0;
+  var conflicts = 0;
+  var body = el("div", "skills-explain");
+  affected.forEach(function (entry) {
+    var row = entry.row;
+    if (row.check && row.check.failures.length) {
+      checks++;
+    }
+    if (row.notLinkedBecause) {
+      conflicts++;
+    }
+    var button = attrs(el("button", "skills-jump", row.name), {type: "button", "data-focus": "review:" + row.key});
+    button.addEventListener("click", function () { openRow(entry.node); });
+    var issues = row.flags.concat(row.exceptions.map(function (e) { return e.said; }));
+    body.appendChild(el("div", "skills-review-row", [button, el("span", "machine-note", issues.join(MID))]));
+  });
+  if (checks) {
+    reasons.push(plural(checks, "skill check failed", "skill checks failed"));
+  }
+  if (conflicts) {
+    reasons.push(plural(conflicts, "name conflict", "name conflicts"));
+  }
+  append(body, installInstructions(install));
+  var title = affected.length ? plural(affected.length, "skill to review", "skills to review") : "Review skill setup";
+  return el("section", "brief-evidence skills-review", [briefFold("skills/setup", title, reasons.join(MID), [body])]);
+}
+
+function skillNeedsReview(row) {
+  return Boolean(row.flags.length || row.exceptions.length);
+}
+
+function skillLibrary(page) {
+  var controllers = page.tiles.controllers;
+  var rows = page.shipped.rows.concat(page.own.rows);
+  var entries = rows.map(function (row) {
+    return {row: row, node: skillNode(row, controllers), review: skillNeedsReview(row)};
+  });
+  var affected = entries.filter(function (entry) { return entry.review; });
+  var select = attrs(el("select", null), {"aria-label": "Show skills", "data-focus": "skills-filter"});
+  function option(key, label, count) {
+    select.appendChild(attrs(el("option", null, label + (count === null ? "" : " (" + count + ")")), {value: key}));
+  }
+  option("all", "All skills", rows.length);
+  option("review", "To review", affected.length);
+  option("shipped", "Shipped", page.tiles.shipped.figure || null);
+  option("own", "Made here", page.tiles.own.figure || null);
+  var labels = ["Skill and purpose", "Source"].concat(controllers.map(function (c) { return c.label; }));
+  var columns = attrs(el("div", "skills-grid skills-cols", labels.map(function (label) {
+    return el("span", null, label);
+  })), {"aria-hidden": "true"});
+  var empty = el("p", "skills-hint");
+  function show(key) {
+    skillFilter = key;
+    select.value = key;
+    var visible = false;
+    entries.forEach(function (entry) {
+      entry.node.hidden = !(key === "all" || key === entry.row.where || (key === "review" && entry.review));
+      visible = visible || !entry.node.hidden;
+    });
+    columns.hidden = !visible;
+    empty.hidden = visible;
+    empty.textContent = key === "shipped" ? page.shipped.empty : key === "own" ? page.own.empty : "No skills in this view.";
+  }
+  function openRow(node) {
+    show("review");
+    node.open = true;
+    var summary = node.children[0];
+    summary.scrollIntoView({block: "center"});
+    summary.focus({preventScroll: true});
+  }
+  select.addEventListener("change", function () { show(select.value); });
+  show(skillFilter);
+  var library = el("section", "brief-evidence skills-library", [
+    el("div", "machine-line", [
+      el("h2", null, "Skill library"),
+      el("div", "window-bar", [el("label", "window-pick", select)])
+    ]), columns
+  ]);
+  entries.forEach(function (entry) { library.appendChild(entry.node); });
+  library.appendChild(empty);
+  return [skillReview(page, affected, openRow), rows.length ? library : null];
 }
 
 function drawSkills(page) {
-  var head = pageHead([{label: "This machine", href: "machine"}, {label: "Skills", href: null}], {words: "Skills"},
-                      [el("span", "page-lede", "What your Controllers read to work with Routemark: the skills " +
-                                               "shipped with it, and those made on this machine.")]);
-  head.appendChild(sayNode(page.say));
-  var out = [head, askedNode(page.asked), unsaidBlock(page.unsaid)];
-  var tiles = [page.tiles.shipped, page.tiles.own].concat(page.tiles.controllers);
-  var row = el("section", "tiles " + (tiles.length > 5 ? "" : "tiles-" + Math.max(3, tiles.length)), null);
-  row.setAttribute("aria-label", "The figures");
-  for (var i = 0; i < tiles.length; i++) {
-    row.appendChild(summaryTile(tiles[i], i === 0 ? "tile-shipped" : i === 1 ? "tile-own" : "tile-linked"));
+  var top = skillRequest(page.say);
+  var out = [top, askedNode(page.asked), unsaidBlock(page.unsaid)];
+  if (!page.shipped.loaded) {
+    return out;
   }
-  out.push(row);
-  if (page.install) {
-    var install = el("section", "card card-install", null);
-    for (var s = 0; s < page.install.said.length; s++) {
-      install.appendChild(el("p", "about-line", page.install.said[s]));
-    }
-    for (var c = 0; c < page.install.commands.length; c++) {
-      install.appendChild(commandNode(page.install.commands[c], null));
-    }
-    out.push(install);
+  if (!page.shipped.copied) {
+    append(top, el("div", "skills-first", [el("h2", null, "Set up your Routemark skills")].concat(installInstructions(page.install))));
   }
-  out.push(jumpTarget(skillsCard("card-skills card-shipped", "Shipped with Routemark", page.shipped), "shipped"));
-  out.push(jumpTarget(skillsCard("card-skills card-own", "Made on this machine", page.own), "own"));
+  if (page.shipped.copied || page.own.rows.length) {
+    top.appendChild(skillTotals(page.tiles));
+    out = out.concat(skillLibrary(page));
+  }
+  var details = page.tiles.controllers.map(function (controller) {
+    return factRow(controller.label, [el("p", "mono", controller.dir || "Folder unknown")]);
+  });
+  details.push(factRow("Shipped skills", [el("p", null, page.shipped.sub)]),
+               factRow("Made here", [el("p", null, page.own.sub), el("p", null, page.own.note)]));
   if (page.asked.at) {
-    out.push(el("p", "asked-at", page.asked.at));
+    details.push(el("p", "machine-note", page.asked.at));
   }
+  out.push(el("section", "brief-evidence machine-details", [
+    briefFold("skills/folders", "Setup details", "Controller folders and how updates work", details)
+  ]));
   return out;
 }
 
@@ -7782,29 +9808,302 @@ function blockNodes(blocks) {
   return out;
 }
 
-function drawSkill(page) {
-  var head = pageHead(page.crumbs, {words: page.name, className: "mono"},
-                      [el("span", "page-lede", page.lives), el("span", "page-lede muted", page.livesNote)]);
-  head.appendChild(sayNode(page.say));
-  var out = [head];
-  if (page.said) {
-    out.push(page.state === "asking" ? el("p", "reading asking", [el("span", "skeleton"), page.said])
-                                     : el("p", "notice", page.said));
+// The request and file metadata open independently. Keep each skill's choices across refreshes.
+var skillPanels = Object.create(null);
+
+function skillToggle(key, id, label, panel) {
+  var button = attrs(el("button", "skills-request", label), {
+    type: "button", "aria-controls": id, "data-focus": id
+  });
+  var entry = key + "/" + id;
+  panel.setAttribute("id", id);
+  function show(open) {
+    panel.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
   }
-  out.push(unsaidBlock(page.unsaid));
-  for (var i = 0; i < page.files.length; i++) {
-    var file = page.files[i];
-    // A file's section is one line that opens in place: its name and its size on the line, and under it
-    // what the page says of the file and its text, drawn as before.
-    out.push(el("section", "card card-file", [foldNode(
-      "skill/" + file.key, "fold-file",
+  button.addEventListener("click", function () {
+    skillPanels[entry] = panel.hidden;
+    show(panel.hidden);
+  });
+  show(Boolean(skillPanels[entry]));
+  return button;
+}
+
+function skillFacts(page, front) {
+  var row = page.entry;
+  var facts = el("div", "reader-meta");
+  function item(label, content) {
+    append(facts, el("div", null, [el("strong", null, label), el("div", null, content)]));
+  }
+  item("Source", [page.lives, page.version ? MID + page.version : null, el("p", null, page.livesNote)]);
+  if (page.state === "held") {
+    item("Files", [plural(page.files.length, "file", "files") + " shown",
+                   row && row.changed ? el("p", null, "Last changed " + row.changed + " by file date.") : null]);
+  }
+  if (row && row.check) {
+    item("Skill check", row.check.said);
+  }
+  if (row && row.additions.length) {
+    item("Local additions", row.additions.map(function (addition) {
+      return link(addition.href, "reader-related", addition.name + (addition.href ? " →" : ""));
+    }));
+  }
+  // Move the entire header, including unrecognised fields, out of the body of SKILL.md.
+  if (front) {
+    item("File header", blockNodes([front]));
+  }
+  return facts;
+}
+
+function skillNotices(page) {
+  var row = page.entry;
+  var failures = row && row.check ? row.check.failures : [];
+  var notes = [];
+  if (row && row.notLinkedBecause) {
+    notes.push(el("p", null, row.notLinkedBecause));
+  }
+  list(row && row.links).forEach(function (one) {
+    if (one.why) {
+      notes.push(el("p", null, one.controller + MID + one.why));
+    }
+  });
+  failures.forEach(function (failure) {
+    notes.push(el("p", null, failure.where + (failure.why ? MID + failure.why : "")));
+    if (failure.words) {
+      notes.push(el("code", "mono", failure.words));
+    }
+  });
+  page.files.forEach(function (file) {
+    if (file.cut) {
+      notes.push(el("p", null, file.name + MID + file.cut));
+    }
+  });
+  page.unsaid.forEach(function (words) { notes.push(el("p", null, words)); });
+  if (!notes.length) {
+    return null;
+  }
+  var label = failures.length ? "Skill check failed" : row && row.notLinkedBecause ? "Name conflict"
+            : page.files.some(function (file) { return file.cut; }) ? "Some text is unavailable" : "Reading notes";
+  return el("div", "reader-alert", [el("strong", null, label)].concat(notes));
+}
+
+function skillHeading(page, front, title) {
+  var row = page.entry;
+  var shipped = page.where === "shipped";
+  var source = shipped ? "Shipped" : row && row.addsTo ? "Local addition" : "Made here";
+  var purpose = (front && front.description) || (row && row.description);
+  var prompt = el("div", "skills-prompt", sayNode(page.say));
+  var request = skillToggle(page.key, "reader-request", shipped ? "Request an addition" : "Request a change", prompt);
+  var heading = el("div", "brief-line", [
+    el("div", "reader-identity", [
+      el("div", "reader-title", [title, el("span", "reader-source", source)]),
+      purpose || page.state === "held" ? el("p", "reader-purpose", purpose || "No description available") : null
+    ]), request
+  ]);
+  var info = el("div", "reader-info");
+  if (row && row.links && row.links.length) {
+    row.links.forEach(function (one) { append(info, skillStatus(row, one.controller)); });
+  } else {
+    var words = row && row.links ? "No Controller links" : page.readingLinks ? "Reading Controller links…"
+              : "Controller links unavailable";
+    append(info, el("span", "reader-unavailable", words));
+  }
+  if (row && row.addsTo) {
+    append(info, link(row.addsTo.href, "reader-related", "Adds to " + row.addsTo.name + (row.addsTo.href ? " →" : "")));
+  }
+  if (row && row.additions.length === 1 && row.additions[0].href) {
+    append(info, link(row.additions[0].href, "reader-related", "1 local addition →"));
+  }
+  var meta = skillFacts(page, front);
+  append(info, skillToggle(page.key, "reader-details", "Details", meta));
+  return el("section", "brief-results reader-brief", [heading, prompt, info, skillNotices(page), meta]);
+}
+
+// Only the currently drawn reader participates in scroll tracking. One update per frame
+// can update the highlighted file and heading without rebuilding the reader or its controls.
+var updateSkillOutline = null;
+var skillBlockSizes = null;
+var outlinePending = false;
+
+function scheduleSkillOutline() {
+  if (updateSkillOutline && !outlinePending && typeof window.requestAnimationFrame === "function") {
+    outlinePending = true;
+    window.requestAnimationFrame(function () {
+      outlinePending = false;
+      if (updateSkillOutline) {
+        updateSkillOutline();
+      }
+    });
+  }
+}
+
+// File summaries and headings are in document order. Avoid scanning a long reference on each scroll.
+function skillSectionAt(entries, top) {
+  var left = 0;
+  var right = entries.length;
+  while (left < right) {
+    var middle = Math.floor((left + right) / 2);
+    if (entries[middle].target.getBoundingClientRect().top <= top) {
+      left = middle + 1;
+    } else {
+      right = middle;
+    }
+  }
+  return entries[Math.max(0, left - 1)];
+}
+
+function skillReader(page, title, front) {
+  var files = el("div", "reader-files", [el("h2", null, ["Files", el("span", "num", page.files.length)])]);
+  var contents = el("div", "reader-outline");
+  var reader = el("div", "reader-text");
+  var menu = attrs(el("select", null, el("option", null, "Jump to file or section")), {
+    "aria-label": "Jump to a file or heading", "data-focus": "reader-jump"
+  });
+  var compact = el("div", "reader-compact window-bar", el("label", "window-pick", menu));
+  var actions = [null];
+  var selected = null;
+
+  // Only targets created by this reader can be reached. File contents never supply an address,
+  // a selector or an element id. The menu and the desktop navigation use the same targets.
+  function jump(group, button, words, action) {
+    button.setAttribute("type", "button");
+    button.setAttribute("data-focus", "reader-jump-" + actions.length);
+    button.addEventListener("click", action);
+    append(group, el("option", null, words));
+    actions.push(action);
+  }
+  menu.addEventListener("change", function () {
+    var action = actions[menu.selectedIndex];
+    menu.selectedIndex = 0;
+    if (action) {
+      action();
+    }
+  });
+  var entries = page.files.map(function (file, index) {
+    var blocks = list(file.blocks);
+    if (!index && front) {
+      blocks = blocks.slice(1);
+    }
+    var nodes = blockNodes(blocks);
+    var fold = foldNode("skill/" + file.key, "fold-file",
       [el("h2", null, file.name), el("span", "grow"), file.size ? el("span", "card-count num", file.size) : null],
       [el("div", "fold-file-body", [
         file.cut ? el("p", "card-sub", file.cut) : null,
         emptyLine(file.empty),
-        file.blocks && file.blocks.length ? el("div", "md", blockNodes(file.blocks)) : null,
+        nodes.length ? el("div", "md", nodes) : null,
         file.lines && file.lines.length ? el("pre", "file-text", file.lines.join("\n")) : null])],
-      file.opens)]));
+      file.opens);
+    append(reader, el("section", "card card-file", fold));
+    fold.addEventListener("toggle", scheduleSkillOutline);
+    var icon = svg("svg", {viewBox: "0 0 18 18", width: 17, height: 17, fill: "none", stroke: "currentColor",
+                           "stroke-width": 1.5, "stroke-linejoin": "round", "aria-hidden": "true"},
+                   [svg("path", {d: "M4 2h6l4 4v10H4zM10 2v4h4M6 9h6M6 12h5"})]);
+    var button = el("button", "reader-file", [icon, el("span", null, file.name)]);
+    var group = attrs(el("optgroup"), {label: file.name});
+    var outline = el("div", "reader-sections", el("h2", null, "In this file"));
+    var entry = {target: fold.children[0], fold: fold, button: button, outline: outline, sections: []};
+    function go(destination) {
+      fold.open = true;
+      destination.target.focus({preventScroll: true});
+      destination.target.scrollIntoView({block: "start"});
+      // A short file at the end of the page may not scroll all the way to the top.
+      selected = {file: entry, section: destination === entry ? null : destination, y: window.scrollY};
+      scheduleSkillOutline();
+    }
+    append(menu, group);
+    append(files, button);
+    jump(group, button, "Open " + file.name, function () { go(entry); });
+    blocks.forEach(function (block, i) {
+      if (block.kind === "heading" && block.level <= 2 && nodes[i].textContent) {
+        var target = attrs(nodes[i], {tabindex: "-1", "data-focus": "reader-" + file.key + "/" + i});
+        var control = el("button", "reader-section", target.textContent);
+        var section = {target: target, button: control};
+        entry.sections.push(section);
+        append(outline, control);
+        jump(group, control, target.textContent, function () { go(section); });
+      }
+    });
+    outline.hidden = index !== 0 || !entry.sections.length;
+    button.setAttribute("aria-current", String(index === 0));
+    append(contents, outline);
+    return entry;
+  });
+  var top = el("button", "reader-top", "↑ Back to top");
+  jump(menu, top, "Back to top", function () {
+    selected = null;
+    window.scrollTo(0, 0);
+    title.focus({preventScroll: true});
+    scheduleSkillOutline();
+  });
+  var nav = attrs(el("nav", "reader-rail brief-evidence", [files, contents, top]),
+                  {"aria-label": "Skill files and sections"});
+  // A wide table or command needs keyboard scrolling. Skip the tab stop when it fits.
+  // Opening another file or resizing the reader can change which blocks overflow.
+  if (typeof window.ResizeObserver === "function") {
+    skillBlockSizes = new window.ResizeObserver(function (changes) {
+      changes.forEach(function (change) {
+        var block = change.target;
+        if (block.scrollWidth > block.clientWidth) {
+          block.setAttribute("tabindex", "0");
+        } else {
+          block.removeAttribute("tabindex");
+        }
+      });
+    });
+    reader.querySelectorAll("pre").forEach(function (block) { skillBlockSizes.observe(block); });
+  }
+  var active = entries[0];
+  var current = null;
+  updateSkillOutline = function () {
+    if (!nav.offsetWidth) {
+      return;
+    }
+    if (selected && Math.abs(selected.y - window.scrollY) > 1) {
+      selected = null;
+    }
+    var file = selected ? selected.file : skillSectionAt(entries, 130);
+    if (active !== file) {
+      active.button.setAttribute("aria-current", "false");
+      active.outline.hidden = true;
+      file.button.setAttribute("aria-current", "true");
+      file.outline.hidden = !file.sections.length;
+      active = file;
+    }
+    var section = file.fold.open && (selected ? selected.section || file.sections[0] : skillSectionAt(file.sections, 155));
+    if (current !== section) {
+      if (current) {
+        current.button.removeAttribute("aria-current");
+      }
+      if (section) {
+        section.button.setAttribute("aria-current", "location");
+        var rect = section.button.getBoundingClientRect();
+        var box = contents.getBoundingClientRect();
+        if (rect.top < box.top || rect.bottom > box.bottom) {
+          contents.scrollTop += rect.top - box.top - box.height / 3;
+        }
+      }
+      current = section;
+    }
+  };
+  scheduleSkillOutline();
+  return el("div", "reader-body", [compact, reader, nav]);
+}
+
+function drawSkill(page) {
+  var title = attrs(el("h1", null, [
+    link("skills", "detail-back", "Skills"), attrs(el("span", "detail-slash", "/"), {"aria-hidden": "true"}),
+    el("span", null, page.name)
+  ]), {tabindex: "-1"});
+  var first = page.files[0];
+  var header = first && first.name === SKILL_FILE && list(first.blocks)[0];
+  var front = header && header.kind === "front" ? header : null;
+  var out = [skillHeading(page, front, title)];
+  if (page.said) {
+    out.push(page.state === "asking" ? el("p", "reading asking", [el("span", "skeleton"), page.said])
+                                     : el("p", "notice", page.said));
+  }
+  if (page.files.length) {
+    out.push(skillReader(page, title, front));
   }
   if (page.empty) {
     out.push(el("section", "card", [emptyLine(page.empty)]));
@@ -7819,26 +10118,10 @@ function drawMissing(page) {
 
 function pageNodes(page) {
   switch (page.kind) {
-    case "overview":
-      return drawOverview(page);
     case "waiting":
       return drawWaiting(page);
-    case "runs":
-      return drawRuns(page);
     case "run":
       return drawRun(page);
-    case "projects":
-      return drawProjects(page);
-    case "project":
-      return drawProject(page);
-    case "delegates":
-      return drawDelegates(page);
-    case "delegate":
-      return drawDelegate(page);
-    case "machine":
-      return drawMachine(page);
-    case "controllers":
-      return drawControllers(page);
     case "skills":
       return drawSkills(page);
     case "skill":
@@ -7903,6 +10186,39 @@ function markCurrent(attribute, value) {
   }
 }
 
+function focusedControl(host) {
+  var element = document.activeElement;
+  var key = element && host.contains(element) && element.getAttribute("data-focus");
+  if (!key) {
+    return null;
+  }
+  var controls = host.querySelectorAll("[data-focus]");
+  var index = 0;
+  for (var i = 0; i < controls.length; i++) {
+    if (controls[i] === element) {
+      return {key: key, index: index};
+    }
+    if (controls[i].getAttribute("data-focus") === key) {
+      index++;
+    }
+  }
+  return null;
+}
+
+function restoreControl(host, saved) {
+  if (!saved) {
+    return;
+  }
+  var controls = host.querySelectorAll("[data-focus]");
+  var index = 0;
+  for (var i = 0; i < controls.length; i++) {
+    if (controls[i].getAttribute("data-focus") === saved.key && index++ === saved.index) {
+      controls[i].focus({preventScroll: true});
+      return;
+    }
+  }
+}
+
 function draw(model) {
   if (typeof document === "undefined" || !model || !model.page) {
     return;
@@ -7933,29 +10249,49 @@ function draw(model) {
   if (drawnFrom.route === routeKey && readerIsSelecting(host)) {
     return;
   }
-  var focused = document.activeElement && host.contains(document.activeElement)
-      ? document.activeElement.getAttribute("data-focus") : null;
+  var focused = focusedControl(host);
   rememberOpened(host);
-  var nodes = [];
-  var drawn = pageNodes(model.page);
-  for (var n = 0; n < drawn.length; n++) {
-    if (drawn[n]) {
-      nodes.push(drawn[n]);
-    }
+  updateSkillOutline = null;
+  if (skillBlockSizes) {
+    skillBlockSizes.disconnect();
+    skillBlockSizes = null;
   }
-  host.replaceChildren.apply(host, nodes);
+  var bar = document.getElementById("window");
+  if (model.page.kind !== "waiting") {
+    queueProject = "";
+  }
+  if (model.page.kind === "overview" && !model.page.firstUse) {
+    drawOverview(host, model.page, bar);
+  } else if (model.page.kind === "delegates") {
+    drawDelegates(host, model.page, bar);
+  } else if (model.page.kind === "delegate") {
+    drawDelegate(host, model.page, bar);
+  } else if (model.page.kind === "controllers") {
+    drawControllers(host, model.page, bar);
+  } else if (model.page.kind === "controller") {
+    drawController(host, model.page, bar);
+  } else if (model.page.kind === "runs") {
+    drawRuns(host, model.page, bar);
+  } else if (model.page.kind === "project") {
+    drawProject(host, model.page, bar);
+  } else if (model.page.kind === "projects") {
+    drawProjects(host, model.page, bar);
+  } else if (model.page.kind === "machine") {
+    drawMachine(host, model.page, bar);
+  } else {
+    if (host.contains(bar)) {
+      document.getElementById("window-home").appendChild(bar);
+    }
+    var nodes = model.page.firstUse ? gettingStarted() : pageNodes(model.page);
+    host.replaceChildren.apply(host, nodes.filter(Boolean));
+  }
+  // The queue, a run and the installed skills are independent of report dates. Keep the choice in links.
+  bar.hidden = Boolean(model.page.firstUse || model.page.kind === "run" || model.page.kind === "waiting" ||
+                       model.page.kind === "skills" || model.page.kind === "skill");
   openRemembered(host);
   drawnFrom.page = shows;
   drawnFrom.route = routeKey;
-  if (focused) {
-    var again = host.querySelectorAll("[data-focus]");
-    for (var f = 0; f < again.length; f++) {
-      if (again[f].getAttribute("data-focus") === focused) {
-        again[f].focus({preventScroll: true});
-        break;
-      }
-    }
-  }
+  restoreControl(host, focused);
 }
 
 // ================================================================ reading the documents
@@ -7973,11 +10309,15 @@ if (typeof document !== "undefined") {
     var shownAt = null;
     var documents = {runs: null, attention: null, report: null, disk: null, run: Object.create(null),
                      skill: Object.create(null)};
-    var failed = {runs: false, attention: false, report: false, disk: false};
+    var sources = {runs: "Runs", attention: "Queue and recent activity", report: "Report", disk: "Storage"};
+    var failed = Object.create(null);
+    var lastRead = Object.create(null);
+    var unavailable = [];
     var loadedAt = null;
     var attentionAt = null;
     var address = parseAddress(location.hash);
     var route = address.route;
+    var pendingDetail = route.name === "waiting" && route.key;
     // The window's own document (`/api/report?from=DAY&to=DAY`), asked only while a window is chosen: the
     // document, `false` when the console did not give it for these days, null while it is being asked for.
     // `heldFor` is the window it was read for. It never touches `failed`: the whole record's poll decides that.
@@ -7990,9 +10330,26 @@ if (typeof document !== "undefined") {
     if (mark) {
       mark.replaceChildren(logoNode(32));
     }
-    var tabs = document.querySelectorAll(".tabbar a[data-view]");
+    var menu = document.querySelector && document.querySelector(".tab-menu");
+    if (menu) {
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && (menu.contains(event.target) || menu.matches(":hover"))) {
+          if (menu.contains(event.target)) {
+            menu.querySelector("a").focus();
+          }
+          menu.classList.add("dismissed");
+        } else if (event.key === "ArrowDown" && menu.contains(event.target)) {
+          event.preventDefault();
+          menu.classList.remove("dismissed");
+          menu.querySelector(".menu a").focus();
+        }
+      });
+      menu.addEventListener("focusin", function () { menu.classList.remove("dismissed"); });
+      menu.addEventListener("mouseenter", function () { menu.classList.remove("dismissed"); });
+    }
+    var tabs = document.querySelectorAll(".tabbar a");
     for (var t = 0; t < tabs.length; t++) {
-      tabs[t].insertBefore(iconNode(tabs[t].getAttribute("data-view")), tabs[t].firstChild);
+      tabs[t].insertBefore(iconNode(tabs[t].getAttribute("data-view") || "organisations"), tabs[t].firstChild);
     }
 
     // The theme: System, Light or Dark, set on the root element and kept in a cookie.
@@ -8057,17 +10414,30 @@ if (typeof document !== "undefined") {
 
     // Only the four documents' polls decide this: a run's own document that is not there, or does not
     // come, is said on the run's view and never here.
-    var endedShown = false;
+    var shownFailures = null;
     function sayEnded() {
       var ended = document.getElementById("ended");
-      var any = failed.runs || failed.attention || failed.report || failed.disk;
-      if (ended) {
-        if (any !== endedShown) {
-          ended.replaceChildren.apply(ended, any
-              ? [el("p", null, ENDED_LINE), commandNode(command("ended", ENDED_COMMAND, null, null), null)] : []);
-          endedShown = any;
+      var names = Object.keys(sources);
+      unavailable = names.filter(function (key) { return failed[key]; });
+      var signature = unavailable.join(",");
+      // An isolated read failure leaves the last answer in place. Keep the
+      // warning until this same source answers, even if faster polls succeed.
+      if (ended && signature !== shownFailures) {
+        shownFailures = signature;
+        ended.hidden = !unavailable.length;
+        var lines = unavailable.map(function (key) {
+          var when = lastRead[key];
+          var stamp = when === undefined ? "" : new Date(when).toLocaleString("en-GB", {
+            day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"
+          });
+          return el("p", null, sources[key] + " could not be updated. " +
+                    (stamp ? "Last updated " + stamp + ". " : "") +
+                    "Retrying automatically.");
+        });
+        if (unavailable.length === names.length) {
+          lines = [el("p", null, ENDED_LINE), commandNode(command("ended", ENDED_COMMAND, null, null), null)];
         }
-        ended.hidden = !any;
+        ended.replaceChildren.apply(ended, lines);
       }
       sayStatus();
     }
@@ -8078,21 +10448,31 @@ if (typeof document !== "undefined") {
       if (!status || !dot) {
         return;
       }
-      var any = failed.runs || failed.attention || failed.report || failed.disk;
       var words;
       var tone;
-      if (any) {
-        words = "Not reading: the console has ended";
+      var compact;
+      var ago;
+      if (unavailable.length) {
+        var offline = unavailable.length === Object.keys(sources).length;
+        words = offline ? "Console unavailable" : "Some updates unavailable";
+        compact = offline ? "Offline" : "Partial";
         tone = "failed";
       } else if (loadedAt !== null) {
-        var ago = Math.max(0, Math.round((Date.now() - loadedAt) / 1000));
+        ago = Math.max(0, Math.round((Date.now() - loadedAt) / 1000));
         words = "Reading records \u00b7 updated " + (ago < 2 ? "just now" : roughly(ago) + " ago");
         tone = "merged";
       } else {
         words = READING;
         tone = "quiet";
       }
-      status.textContent = words;
+      var label = words;
+      if (window.innerWidth < 1340) {
+        var shortAge = ago === undefined ? "" : ago < 60 ? ago + "s" : Math.floor(ago / 60) + "m";
+        var tight = window.innerWidth < 370 || (window.innerWidth > 1199 && window.innerWidth < 1240);
+        label = compact || (loadedAt === null ? "Reading" : (tight ? "" : "Updated ") + shortAge + " ago");
+      }
+      status.textContent = label;
+      status.setAttribute("title", words);
       dot.setAttribute("class", "status-dot tone-bg-" + tone);
       var foot = document.getElementById("foot-status");
       var footDot = document.getElementById("foot-dot");
@@ -8116,6 +10496,10 @@ if (typeof document !== "undefined") {
           named[k][1][j].setAttribute("href", "#" + named[k][1][j].getAttribute(named[k][0]) + tail);
         }
       }
+      var organisations = document.querySelectorAll("[data-organisations]");
+      for (var o = 0; o < organisations.length; o++) {
+        organisations[o].setAttribute("href", "/team" + (tail ? "#" + tail.slice(1) : ""));
+      }
       var brands = document.querySelectorAll("a.brand");
       for (var b = 0; b < brands.length; b++) {
         brands[b].setAttribute("href", "#overview" + tail);
@@ -8127,7 +10511,20 @@ if (typeof document !== "undefined") {
       addressTail = windowTail(address.choice);
       carryWindow();
       drawWindowBar(days);
-      draw(view(documents, lastLooked, now(), {route: route, window: days}));
+      var model = view(documents, lastLooked, now(), {route: route, window: days});
+      // Keep the picker and its explanation visible for an invalid address or a partially entered date.
+      if (model.page.firstUse && (address.unreadable || windowUi.days)) {
+        model.page.firstUse = false;
+      }
+      draw(model);
+      // A direct link can arrive before either queue document. Jump once, never to
+      // the first item substituted for one that's gone, and never on later polls.
+      if (pendingDetail && model.page.settled) {
+        if (model.page.selected === pendingDetail) {
+          showWaitingDetail();
+        }
+        pendingDetail = null;
+      }
     }
 
     // The control: what the figures are over. Built once, from the page's own elements; what it says is
@@ -8150,7 +10547,9 @@ if (typeof document !== "undefined") {
     function chosen() {
       var from = firstInput.value ? String(firstInput.value) : null;
       var to = lastInput.value ? String(lastInput.value) : null;
-      if ((from !== null && !isDay(from)) || (to !== null && !isDay(to)) || (from === null && to === null)) {
+      // Native date controls also report an empty value while a date is incomplete.
+      if ((firstInput.validity && firstInput.validity.badInput) || (lastInput.validity && lastInput.validity.badInput) ||
+          (from !== null && !isDay(from)) || (to !== null && !isDay(to))) {
         return;
       }
       if (from !== null && to !== null && from > to) {
@@ -8159,7 +10558,7 @@ if (typeof document !== "undefined") {
         return;
       }
       windowUi.backwards = false;
-      var hash = addressFor(address.routeToken, {from: from, to: to});
+      var hash = addressFor(address.routeToken, from || to ? {from: from, to: to} : null);
       if (hash === "#" + String(location.hash).replace(/^#/, "")) {
         drawWindowBar(chosenDays());
         return;
@@ -8174,7 +10573,8 @@ if (typeof document !== "undefined") {
         option.setAttribute("value", WINDOW_OPTIONS[o].value);
         picker.appendChild(option);
       }
-      var pickerLabel = el("label", "window-pick", [el("span", "label", WINDOW_LABEL)]);
+      var pickerText = el("span", "label", WINDOW_LABEL);
+      var pickerLabel = el("label", "window-pick", [pickerText]);
       pickerLabel.setAttribute("for", "window-choice");
       pickerLabel.appendChild(picker);
       var first = dayInput("window-from", FIRST_DAY);
@@ -8189,27 +10589,39 @@ if (typeof document !== "undefined") {
         windowUi.backwards = false;
         if (value === "days") {
           windowUi.days = true;
+          resetDayInputs();
           drawWindowBar(chosenDays());
           firstInput.focus();
           return;
         }
         windowUi.days = false;
-        location.hash = addressFor(address.routeToken, PRESETS.indexOf(value) >= 0 ? {preset: value} : null);
+        var hash = addressFor(address.routeToken, PRESETS.indexOf(value) >= 0 ? {preset: value} : null);
+        if (hash === (location.hash || "#")) {
+          drawWindowBar(chosenDays());
+        } else {
+          location.hash = hash;
+        }
       });
       firstInput.addEventListener("change", chosen);
       lastInput.addEventListener("change", chosen);
+    }
+    // Seed the inputs only when opening the editor or applying a different period.
+    // Polls must leave the reader's draft alone, even while the dates are reversed.
+    function resetDayInputs() {
+      if (firstInput) {
+        var days = chosenDays() || {};
+        firstInput.value = days.from || "";
+        lastInput.value = days.to || "";
+      }
     }
     function drawWindowBar(days) {
       if (!bar || !picker) {
         return;
       }
       var said = windowBar(address, documents.windowed, days, windowUi);
+      pickerText.textContent = route.name === "machine" ? "Task and review dates" : WINDOW_LABEL;
       picker.value = said.value;
       daysBox.hidden = !said.showDays;
-      if (said.from !== null || said.to !== null) {
-        firstInput.value = said.from || "";
-        lastInput.value = said.to || "";
-      }
       var lines = [];
       for (var n = 0; n < said.lines.length; n++) {
         lines.push(el("p", "window-line", said.lines[n]));
@@ -8258,7 +10670,7 @@ if (typeof document !== "undefined") {
     var askingMachine = false;
     var machineAt = null;
     function loadMachine() {
-      if (askingMachine || (route.name !== "machine" && route.name !== "delegates" && route.name !== "controllers")) {
+      if (askingMachine || ["machine", "delegates", "controllers", "controller"].indexOf(route.name) < 0) {
         return;
       }
       if (isObject(documents.machine) && machineAt !== null && Date.now() - machineAt < MACHINE_FRESH_MS) {
@@ -8285,18 +10697,15 @@ if (typeof document !== "undefined") {
       });
     }
 
-    // The skills in Routemark's home, and the Controllers each is linked into. Asked as the harnesses'
-    // answers are: only while the address is a page that shows it, the section's overview (for its Skills
-    // tile) or its Skills page, and then only when the page holds no answer or its answer is older than a
-    // minute; never from the two polls; never two asks at once. One skill's own page needs nothing from it.
-    // It never touches `failed`: a failed ask leaves what the page holds.
+    // Reuse a recent library on entry. Only an open skill also refreshes its links
+    // and check alongside its files on the one-minute poll. Never overlap requests.
     var askingSkills = false;
     var skillsAt = null;
-    function loadSkills() {
-      if (askingSkills || (route.name !== "machine" && route.name !== "skills")) {
+    function loadSkills(refresh) {
+      if (askingSkills || ["machine", "skills", "skill"].indexOf(route.name) < 0) {
         return;
       }
-      if (isObject(documents.skills) && skillsAt !== null && Date.now() - skillsAt < SKILLS_FRESH_MS) {
+      if (!refresh && isObject(documents.skills) && skillsAt !== null && Date.now() - skillsAt < SKILLS_FRESH_MS) {
         return;
       }
       askingSkills = true;
@@ -8305,6 +10714,7 @@ if (typeof document !== "undefined") {
       }
       function answered(doc) {
         askingSkills = false;
+        documents.skillsOutdated = !isObject(doc);
         if (isObject(doc)) {
           documents.skills = doc;
           skillsAt = Date.now();
@@ -8391,6 +10801,7 @@ if (typeof document !== "undefined") {
         documents[name] = doc;
         failed[name] = false;
         loadedAt = Date.now();
+        lastRead[name] = loadedAt;
         if (name === "attention") {
           attentionAt = loadedAt;
         }
@@ -8462,10 +10873,27 @@ if (typeof document !== "undefined") {
       // An open skill's own files, the same way: once the page holds an answer for it, of any kind.
       if (route.name === "skill" && route.key && has(documents.skill, route.key) &&
           documents.skill[route.key] !== undefined) {
+        loadSkills(true);
         loadSkill(true);
       }
     }
 
+    // Return from a detail to the row the reader opened. Keep only this
+    // tab's positions, never records or scroll state in persistent storage.
+    var returns = Object.create(null);
+    var viewHost = document.getElementById("view");
+    if (viewHost) {
+      viewHost.addEventListener("click", function (event) {
+        var anchor = event.target.closest("a");
+        if (!anchor || !anchor.hash || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+          return;
+        }
+        var next = parseAddress(anchor.hash).route;
+        if (next.key && next.name !== route.name) {
+          returns[address.routeToken] = {detail: next.name, y: window.scrollY, control: focusedControl(viewHost)};
+        }
+      });
+    }
     window.addEventListener("hashchange", function () {
       var was = address;
       address = parseAddress(location.hash);
@@ -8475,7 +10903,8 @@ if (typeof document !== "undefined") {
         documents.windowed = null;
         heldFor = null;
         windowUi.backwards = false;
-        windowUi.days = isObject(address.choice) && !has(address.choice, "preset");
+        windowUi.days = false;
+        resetDayInputs();
         loadWindowed();
         if (address.routeToken === was.routeToken) {
           // The window alone changed: the same view, redrawn where the reader is, and nothing else asked.
@@ -8489,18 +10918,30 @@ if (typeof document !== "undefined") {
       loadMachine();
       loadSkills();
       loadSkill();
-      redraw();
-      window.scrollTo(0, 0);
+      var saved = returns[address.routeToken];
+      var returning = saved && saved.detail === was.route.name;
+      if (!returning) {
+        window.scrollTo(0, 0);
+      }
       var host = document.getElementById("view");
       if (host) {
         host.focus({preventScroll: true});
+      }
+      pendingDetail = route.name === "waiting" && route.key;
+      redraw();
+      delete returns[address.routeToken];
+      if (returning && host && !pendingDetail) {
+        window.scrollTo(0, saved.y);
+        restoreControl(host, saved.control);
       }
     });
 
     if (route.name === "run" && route.key) {
       loadRun(route.key);
     }
-    windowUi.days = isObject(address.choice) && !has(address.choice, "preset");
+    window.addEventListener("scroll", scheduleSkillOutline, {passive: true});
+    window.addEventListener("resize", scheduleSkillOutline);
+    resetDayInputs();
     redraw();
     loadWatching();
     loadCounts();
@@ -8509,6 +10950,7 @@ if (typeof document !== "undefined") {
     loadSkill();
     setInterval(loadWatching, WATCH_EVERY_MS);
     setInterval(loadCounts, COUNT_EVERY_MS);
+    window.addEventListener("resize", sayStatus);
     setInterval(sayStatus, 1000);
   })();
 }

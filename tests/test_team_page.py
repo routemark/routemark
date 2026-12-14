@@ -8,12 +8,12 @@ import pytest
 
 
 @pytest.mark.parametrize("case", [
-    "slow_poll", "pending_remove", "stale_success", "stale_failure",
+    "switch_theme", "slow_poll", "pending_remove", "stale_success", "stale_failure",
     "remove_retry", "refresh_failure", "connect_refresh", "connect_retry",
     "connect_stale", "claim_choice",
     # ROU-162: in-progress words, frozen controls, the pending count, the failure's reason, the preview.
     "busy_check", "busy_connect", "busy_remove", "stale_frozen", "pending_words", "failure_reason",
-    "preview_summary", "preview_empty", "poll_keeps_cards",
+    "receipt_states", "first_connection", "cancel_setup", "preview_text", "preview_summary", "preview_empty", "poll_keeps_cards",
     # The fix pass: the removal limit stays in view beside its button.
     "removal_words_in_view",
     # M4b: the preview counts the ended attempts the document holds.
@@ -59,12 +59,12 @@ def test_team_page_ordering(case):
 
 
 def test_team_page_hides_what_it_marks_hidden_and_shows_a_request_under_way():
-    """ROU-162: the checked section is a card (`display: flex`), which would override `hidden` and show an
+    """ROU-162: the checked section uses `display: grid`, which would override `hidden` and show an
     empty preview before any key is checked; a button with a request out is marked busy for the eye too."""
     root = Path(__file__).resolve().parents[1] / "src/routemark/page"
     html, css = (root / "team.html").read_text(), (root / "console.css").read_text()
     assert '<main id="view" class="org-page">' in html
-    assert '<section id="checked" class="card org-checked" hidden>' in html
+    assert '<section id="checked" class="org-checked" hidden>' in html
     rule = re.search(r"\.org-page \[hidden\]\s*\{([^}]*)\}", css)
     assert rule and "display: none" in rule.group(1)
     assert re.search(r'\.org-button\[aria-busy="true"\]::before\s*\{', css)

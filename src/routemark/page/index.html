@@ -16,7 +16,7 @@
 <span class="tab-menu"><a href="#machine" data-view="machine">This machine</a><span class="menu"><a href="#delegates" data-sub="delegates">Delegates</a><a href="#controllers" data-sub="controllers">Controllers</a><a href="#skills" data-sub="skills">Skills</a></span></span>
 <a href="#projects" data-view="projects">Projects</a>
 <a href="#runs" data-view="runs">Runs</a>
-<a href="/team">Organisations</a>
+<a href="/team" data-organisations="">Organisations</a>
 </nav>
 <span class="grow"></span>
 <p class="status"><span class="status-dot tone-bg-quiet" id="status-dot"></span><span id="status-text">Reading the records…</span></p>
@@ -30,7 +30,7 @@
 <a href="#controllers" data-sub="controllers">Controllers</a>
 <a href="#skills" data-sub="skills">Skills</a>
 </nav>
-<div class="window-bar" id="window" role="group" aria-label="The days the figures are over"></div>
+<div id="window-home"><div class="window-bar" id="window" role="group" aria-label="The days the figures are over"></div></div>
 <div id="ended" role="alert" hidden></div>
 <main id="view" tabindex="-1">
 <p class="reading"><span class="skeleton"></span>Reading the records…</p>
@@ -41,10 +41,10 @@
 </footer>
 <nav class="tabbar" aria-label="Views">
 <a href="#overview" data-view="overview"><span>Overview</span></a>
-<a href="#machine" data-view="machine"><span>This machine</span></a>
+<a href="#machine" data-view="machine" aria-label="This machine"><span>This machine</span><span class="tab-short">Machine</span></a>
 <a href="#projects" data-view="projects"><span>Projects</span></a>
 <a href="#runs" data-view="runs"><span>Runs</span></a>
-<a href="/team"><span>Organisations</span></a>
+<a href="/team" data-organisations="" aria-label="Organisations"><span>Organisations</span><span class="tab-short">Orgs</span></a>
 </nav>
 </body>
 </html>

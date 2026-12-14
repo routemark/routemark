@@ -1,6 +1,6 @@
 [project]
 name = "routemark"
-version = "0.1.5"
+version = "0.1.6"
 description = "A command-line tool and skills for Claude Code and Codex: hand coding work to a lower-cost coding agent on your machine, review it, and merge only what passed."
 readme = "README.md"
 license = "Apache-2.0"

@@ -103,3 +103,15 @@ def test_a_big_waiting_figure_reads_in_the_waiting_ink_and_strong_text_on_dark_i
     for which, pattern in _BLOCKS.items():
         declared = dict(_declarations(re.search(pattern, css).group(1)))
         assert declared["--on-strong"] == ("#FFFFFF" if which == "light" else "var(--paper)"), (which, declared)
+
+
+def test_normal_text_uses_the_readable_palette_on_cards_chips_and_tinted_rows():
+    css = _css()
+    for which, pattern in _BLOCKS.items():
+        tokens = dict(_declarations(re.search(pattern, css).group(1)))
+        assert tokens["--ink-3"] == "var(--muted)", which
+        if which == "light":
+            assert tokens["--waiting-ink"] == "color-mix(in srgb, var(--blaze) 40%, var(--ink))"
+    for selector, ink in [(".waiting-count", "--on-blaze"), (".mini-step.is-asked .mini-label", "--waiting-ink")]:
+        body = re.search(re.escape(selector) + r"\s*\{([^}]+)\}", css).group(1)
+        assert dict(_declarations(body))["color"] == f"var({ink})"

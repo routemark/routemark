@@ -216,7 +216,7 @@ function walk(el, visit) {
 function select(root, selector) {
   const found = [];
   const attr = /^\[([a-z-]+)\]$/.exec(selector);
-  const tabbar = selector === ".tabbar a[data-view]";
+  const tabbar = selector === ".tabbar a";
   walk(root, el => {
     if (el === root || el.nodeType !== 1) return;
     if (attr && el.getAttribute(attr[1]) !== null) found.push(el);
@@ -406,7 +406,7 @@ def test_index_html_holds_the_new_sections():
     assert re.findall(r'>([^<>]+)</a>', tabs) == ["Overview", "This machine", "Delegates", "Controllers", "Skills",
                                                  "Projects", "Runs", "Organisations"]
     bar = re.search(r'<nav class="tabbar"[^>]*>(.*?)</nav>', html, re.S).group(1)
-    assert re.findall(r'href="#([a-z]+)"', bar) == views, "the phone's bar holds the four views and nothing else"
+    assert re.findall(r'href="#([a-z]+)"', bar) == views, "four in-page destinations, plus the separate local Organisations page"
     assert re.findall(r'<span>([^<>]+)</span>', bar) == ["Overview", "This machine", "Projects", "Runs", "Organisations"]
     for element_id in ("mark", "status-text", "status-dot", "scope", "theme", "ended", "view",
                        "foot-status", "foot-dot", "subtabs"):
@@ -528,6 +528,11 @@ def test_this_machine_has_a_menu_in_the_header_and_a_strip_under_it():
     assert re.findall(r'<a href="#([a-z]+)" data-sub="([a-z]+)">([^<]+)</a>', held) == [
         ("delegates", "delegates", "Delegates"), ("controllers", "controllers", "Controllers"),
         ("skills", "skills", "Skills")]
+    # Organisations is a separate local page. Its links must return to the console before the hash.
+    org_menu = re.search(r'<span class="tab-menu">(.*?)</span>\s*</span>', _read("team.html"), re.S)
+    assert org_menu and re.findall(r'<a href="/#([a-z]+)">([^<]+)</a>', org_menu.group(1)) == [
+        ("machine", "This machine"), ("delegates", "Delegates"), ("controllers", "Controllers"),
+        ("skills", "Skills")]
     strip = re.search(r'<nav class="subtabs" id="subtabs" aria-label="This machine" hidden>(.*?)</nav>', html, re.S)
     assert strip, "the strip is in the page, hidden until the script shows it"
     assert re.findall(r'<a href="#([a-z]+)" data-sub="([a-z]+)">([^<]+)</a>', strip.group(1)) == [
@@ -536,8 +541,8 @@ def test_this_machine_has_a_menu_in_the_header_and_a_strip_under_it():
     assert html.index("</header>") < html.index('<nav class="subtabs"') < html.index('<main id="view"')
 
 
-def test_the_menu_opens_on_hover_and_on_keyboard_focus_by_the_stylesheet_alone():
-    """No script opens it: :hover and :focus-within on the group show the menu, on a wide screen. On a phone
+def test_the_menu_opens_on_hover_and_keyboard_focus_and_can_be_dismissed():
+    """The :hover and :focus-within rules on the group show the menu, on a wide screen. On a phone
     the header's navigation is not shown at all, and the strip under the header is the submenu."""
     css = _read("console.css")
     js = _read("console.js")
@@ -550,10 +555,12 @@ def test_the_menu_opens_on_hover_and_on_keyboard_focus_by_the_stylesheet_alone()
     assert len(re.findall(r"\.tab-menu:hover \.menu", css)) == 1, "and nowhere outside that"
     hidden = re.search(r"\.tab-menu \.menu\s*\{([^}]*)\}", css)
     assert hidden and "display: none" in hidden.group(1), "and is not shown otherwise"
-    assert "tab-menu" not in js and '"menu"' not in js, "the page's script does not touch the menu"
+    assert ".tab-menu.dismissed .menu" in css
+    for code in (js, _read("team.js")):
+        assert 'event.key === "Escape"' in code and 'menu.classList.add("dismissed")' in code
     assert re.search(r"\.subtabs\[hidden\]\s*\{[^}]*display: none", css), "a hidden strip takes no room"
     phone = css[css.index("@media (max-width: 700px)"):]
-    assert re.search(r"\.tabbar\s*\{[^}]*grid-template-columns: repeat\(4,", phone), "four views in the phone's bar"
+    assert re.search(r"\.tabbar\s*\{[^}]*grid-template-columns: repeat\(5,", phone), "five destinations in the phone bar"
 
 
 # ---------------------------------------------------------------- cookies and small words
@@ -653,7 +660,7 @@ emit(["", "#", "#overview", "#runs", "#run-20260924T013743-c1d64d", "#project-pr
     ]
 
 
-SECTION = ["#machine", "#delegates", "#controllers", "#delegate-kimi-code-plan-global~k3", "#skills",
+SECTION = ["#machine", "#delegates", "#controllers", "#controller-claude-code", "#delegate-kimi-code-plan-global~k3", "#skills",
            "#skill-own~routemark-opencode-custom", "#skill-shipped~routemark"]
 
 
@@ -684,6 +691,7 @@ emit({seen, titles});
     assert seen["#controllers"] == {"top": top, "sub": ["menu:controllers", "subtabs:controllers"],
                                     "stripHidden": False}
     assert seen["#delegate-kimi-code-plan-global~k3"] == seen["#delegates"]
+    assert seen["#controller-claude-code"] == seen["#controllers"]
     assert seen["#skills"] == {"top": top, "sub": ["menu:skills", "subtabs:skills"], "stripHidden": False}
     assert seen["#skill-own~routemark-opencode-custom"] == seen["#skills"]
     assert seen["#skill-shipped~routemark"] == seen["#skills"]
@@ -729,26 +737,74 @@ emit(said);
     assert all(out), [ROUTES[i % len(ROUTES)] for i, fine in enumerate(out) if not fine]
 
 
-def test_the_overview_holds_the_best_of_three_sections_in_order():
-    """Decision 1: the waiting bar, the tiles (headline C above the six since ROU-87), four panels, delegates and
-    projects, what finished."""
+def test_overview_starts_with_live_work_results_and_recent_finishes():
     out = node_view(FAKE_DOM + r"""
-const v = at("#overview");
-mod.draw(v);
-emit({keys: Object.keys(v.page), tiles: Object.keys(v.page.tiles),
-      panels: headings(hosts["view"], "H2"),
-      tileLabels: (() => { const l = []; walk(hosts["view"], n => {
-        if (n.classes && n.classes.includes("label") && n.parent && n.parent.classes.includes("tile-head")) l.push(n.textContent);
-      }); return l; })()});
+mod.draw(at("#overview", ALL, "2026-09-24T15:45:00+00:00"));
+const view = hosts.view;
+const visible = [];
+function read(n) {
+  if (n.nodeType === 3) { visible.push(n.textContent); return; }
+  for (const child of (n.tagName === "DETAILS" ? n.children.slice(0, 1) : n.children)) read(child);
+}
+read(view);
+const rows = withClass(view, "brief-row");
+emit({visible, labels: headings(view, "H3"), numbers: withClass(view, "brief-num").map(n => n.textContent),
+      titles: withClass(view, "brief-title").map(n => n.textContent),
+      detail: textsOf(withClass(view, "brief-detail")[0]), closed: view.querySelectorAll("[data-open]").every(d => !d.open),
+      finished: rows.map(r => withClass(r, "brief-go")[0].getAttribute("href")),
+      expected: at("#overview", ALL, "2026-09-24T15:45:00+00:00").page.finished.rows.map(r => "#" + r.href)});
 """)
-    assert out["keys"] == ["kind", "narrow", "bar", "tiles", "days", "whose", "running", "waiting", "delegates",
-                           "projects", "finished"]
-    assert out["tiles"] == ["claude", "waiting", "running", "merged", "attempts", "moved", "share"]
-    assert out["tileLabels"] == ["Claude's own cost of delegating per merged task", "Waiting on you", "Running now", "Merged",
-                                 "Attempts per merged task", "The delegate's tokens on those tasks",
-                                 "Routemark or contract"]
-    assert out["panels"] == ["Waiting on you", "Running now", "Tasks by the day they finished",
-                             "Failed or sent back", "Delegates", "Projects", "Finished since you last looked"]
+    visible = out["visible"]
+    first = [visible.index(label) for label in ("Open queue →", "Delegation results", "Finished since you last looked",
+                                                "Attempts, trends and failures", "Delegates and projects")]
+    assert first == sorted(first)
+    assert out["labels"] == ["Tasks merged", "Claude's delegation cost", "Delegate usage"]
+    assert out["numbers"] == ["4of 4 tasks", "24,750fresh tokens per merge", "246,572tokens in total"]
+    assert "1 merged task has no figure." in visible
+    assert any("Approximate" in line and "3 merged tasks" in line for line in visible)
+    assert out["closed"] and "Token breakdown" in out["titles"] and "View live details" in out["titles"]
+    assert CACHE_LINE in out["detail"] and CACHE_LINE not in visible
+    assert out["finished"] == out["expected"] and out["finished"]
+
+
+def test_overview_first_use_requires_a_readable_empty_record_and_no_pending_work():
+    out = node_view(FAKE_DOM + r"""
+const empty = {attention: {finished: [], could_not_say: []}, runs: {runs: [], unreadable: []},
+               report: {delegated: {chains_total: 0, attempts_total: 0, tasks: []}, direct: {total: 0},
+                        left_out: {unreadable_records: 0}}, disk: []};
+function start(change) {
+  const d = copy(empty); change(d);
+  const m = at("#overview", d);
+  mod.draw(m);
+  return [withClass(hosts.view, "brief-start").length, hosts.window.hidden];
+}
+const first = start(() => {});
+const link = withClass(hosts.view, "brief-go")[0].getAttribute("href");
+emit({first, link, others: [
+  start(d => d.report = null), start(d => d.attention = null), start(d => d.runs = null),
+  start(d => d.report.direct.total = 1), start(d => d.attention.asking = attention.asking),
+  start(d => d.runs = runs), start(d => d.runs.unreadable = ["unknown"]),
+  start(d => d.report.left_out.unreadable_records = 1), start(d => d.attention.finished = attention.finished),
+  start(d => d.attention.could_not_say = ["unreadable"]), start(d => d.report = report)
+]});
+""")
+    assert out["first"] == [1, True] and out["link"] == "#machine"
+    assert all(state == [0, False] for state in out["others"])
+
+
+def test_overview_keeps_unknown_cost_out_of_the_summary_and_labels_all_delegates():
+    out = node_view(FAKE_DOM + r"""
+const d = copy(ALL);
+d.report.claude_usage.headline.loop_per_task = null;
+d.report.delegated.merged_totals.tokens_moved_to_delegate = null;
+mod.draw(at("#overview", d));
+const missing = withClass(hosts.view, "brief-num").map(n => n.textContent);
+mod.draw(at("#overview~kimi-code-plan-global~k3"));
+emit({missing, controller: withClass(hosts.view,"controller")[0].textContent,
+      queue: withClass(hosts.view,"brief-queue")[0].textContent});
+""")
+    assert out["missing"][1:] == ["No figure", "No figure"]
+    assert "all delegates" in out["controller"] and "all delegates" in out["queue"]
 
 
 # ---------------------------------------------------------------- the headline: the Controller's own usage per merged task
@@ -1944,6 +2000,109 @@ emit(at("#waiting-%s", %s).page.detail);
 """ % (key, docs))
 
 
+def test_waiting_opens_the_personal_step_first_and_keeps_commands_under_their_own_headings():
+    out = node_view(FAKE_DOM + r"""
+mod.draw(at("#waiting"));
+const view = hosts.view;
+const panel = withClass(view, "detail")[0];
+const folds = withClass(panel, "brief-fold");
+const rows = withClass(view, "queue-row");
+const result = {
+  groups: withClass(view, "queue-group").map(g => textsOf(g)),
+  first: rows[0].getAttribute("href"), selected: rows[0].getAttribute("aria-current"),
+  hidden: hosts.window.hidden, headings: headings(panel, "H2"),
+  findings: withClass(panel, "queue-found").map(n => textsOf(n)),
+  closed: folds.every(f => !f.open), actions: folds.map(f => withClass(f, "brief-title")[0].textContent),
+  commands: folds.map(f => codes(f))
+};
+mod.draw(at("#waiting-review~" + attention.review[0].run));
+const review = withClass(view, "detail")[0];
+result.review = [withClass(review, "queue-action")[0].children[0].textContent,
+                 withClass(review, "brief-fold").map(f => codes(f))];
+emit(result);
+""")
+    a = _fixture("attention.json")
+    cred, review = a["credential_findings"][0], a["review"][0]
+    assert out["groups"] == [["Only you", "1"], ["For the Controller", "7"], ["For information", "1"]]
+    assert out["first"] == "#waiting-credential~" + cred["run"] and out["selected"] == "true"
+    assert out["hidden"] and out["headings"] == ["Check 2 credential findings"]
+    assert out["findings"][0] == ["1", "an assignment of a secret at config/settings.py line 12"]
+    assert out["closed"] and out["actions"] == ["Clear and merge", "Other options", "Run details"]
+    assert out["commands"] == [[cred["command"]], [cred["abandon_command"]], []]
+    assert out["review"] == ["For the Controller", [[review["controller_command"]],
+                                                    [review["waiver_command"], review["abandon_command"]], []]]
+
+
+def test_the_queue_project_filter_keeps_the_run_and_open_details_until_another_project_is_chosen():
+    out = node_view(FAKE_DOM + r"""
+const docs = copy(ALL);
+docs.attention.review[0].project = "/work/reports";
+const route = "#waiting-review~" + docs.attention.review[0].run;
+globalThis.location = {hash:route};
+mod.draw(at(route, docs));
+const view = hosts.view;
+const pick = () => withClass(view, "window-pick")[0].children[0];
+function choose(value) {
+  const select = pick();
+  select.value = value;
+  select.listeners.change[0]();
+}
+const fold = () => withClass(view, "brief-fold")[0];
+fold().open = true;
+choose("reports");
+mod.draw(at(route, docs, null, "2026-09-24T22:00:00+00:00"));
+const filtered = [pick().value, withClass(view, "queue-row").length, fold().open, location.hash === route];
+choose("This machine");
+mod.draw(at(location.hash, docs));
+const machine = [location.hash, pick().value, codes(view), !!fold().open];
+mod.draw(at("#waiting-question~" + docs.attention.asking[0].run + "~1", docs));
+const linked = [pick().value, withClass(view, "queue-row").length, codes(view)];
+emit({filtered, machine, linked});
+""")
+    a = _fixture("attention.json")
+    assert out["filtered"] == ["reports", 1, True, True]
+    assert out["machine"] == ["#waiting-skills", "This machine", [a["skills"]["command"]], False]
+    assert out["linked"] == ["", 9, [a["asking"][0]["command"]]]
+
+
+def test_a_missing_queue_item_has_no_substitute_commands_and_unread_runs_never_mean_all_clear():
+    out = node_view(FAKE_DOM + r"""
+mod.draw(at("#waiting-review~20260924T000000-aaaaaa"));
+const v = hosts.view;
+const missing = [withClass(v, "notice").length, codes(v), withClass(v, "is-selected").length];
+const docs = {runs:{runs:[], unreadable:["20260924T000000-aaaaaa"]}, attention:{}, report, disk};
+mod.draw(at("#waiting", docs));
+const partial = [withClass(v, "queue-counts")[0].textContent, headings(v, "H2")];
+docs.runs.unreadable = [];
+mod.draw(at("#waiting", docs));
+emit({missing, partial, clear: headings(v, "H2")});
+""")
+    assert out["missing"] == [1, [], 0]
+    assert out["partial"] == ["Incomplete records", ["Queue status incomplete"]]
+    assert out["clear"] == ["Nothing waiting"]
+
+
+def test_the_queue_preserves_unscanned_paths_and_long_questions_with_their_own_commands():
+    out = node_view(FAKE_DOM + r"""
+const docs = copy(ALL);
+const finding = docs.attention.credential_findings[0];
+finding.findings = [{number: 1, said: "1. src/Parser.py could not be scanned (too large)"}];
+mod.draw(at("#waiting", docs));
+const view = hosts.view;
+const path = textsOf(withClass(view, "queue-found")[0]);
+const q = docs.attention.asking[1];
+mod.draw(at("#waiting-question~" + q.run + "~" + q.number, docs));
+const folds = withClass(view, "brief-fold");
+emit({path, quote: headings(folds[0], "BLOCKQUOTE"), action: withClass(view, "queue-next")[0].textContent,
+      title: withClass(folds[1], "brief-title")[0].textContent, command: codes(folds[1])});
+""")
+    question = _fixture("attention.json")["asking"][1]
+    assert out["path"] == ["1", "src/Parser.py could not be scanned (too large)"]
+    assert out["quote"] == [question["question"]]
+    assert "ended" in out["action"]
+    assert out["title"] == "Continue with an answer" and out["command"] == [question["command"]]
+
+
 def test_the_waiting_queue_holds_every_entry_in_the_documents_order():
     out = node_view(r"""
 emit(at("#waiting").page.items.map(i => [i.kind, i.run]));
@@ -2098,7 +2257,7 @@ function said(docs) {
   const o = at("#overview", docs).page;
   const w = at("#waiting", docs).page;
   return {tile: o.tiles.waiting.empty || null, loaded: o.tiles.waiting.loaded, panel: o.waiting.empty,
-          unsaid: o.waiting.unsaid, page: w.empty, bar: o.bar};
+          unsaid: o.waiting.unsaid, page: w.empty, lead: o.waiting.lead};
 }
 emit({before: said({runs: null, attention: empty, report, disk}),
       both: said({runs: noRuns, attention: empty, report, disk}),
@@ -2108,24 +2267,28 @@ emit({before: said({runs: null, attention: empty, report, disk}),
     assert out["before"]["loaded"] is False and out["before"]["tile"] is None
     assert out["before"]["panel"] is None and out["before"]["page"] is None
     assert out["both"] == {"tile": nothing, "loaded": True, "panel": nothing, "unsaid": [], "page": nothing,
-                           "bar": None}
+                           "lead": None}
     assert out["unread"]["tile"] == "Some records could not be read."
     assert out["unread"]["panel"] is None and out["unread"]["page"] is None
     assert out["unread"]["unsaid"] == ["The skills copy could not be read."]
 
 
-def test_the_waiting_bar_counts_what_waits_and_names_the_first_three():
-    """The bar fits one line at 1440 wide: three chips, then how many more, then the queue."""
+def test_overview_leads_with_a_personal_action_and_keeps_the_queue_order():
+    """The summary leads with a personal action even when it comes after the first four items."""
     out = node_view(r"""
 const page = at("#overview").page;
-emit({bar: page.bar, panel: page.waiting.items.map(i => i.run), more: page.waiting.more,
-      queue: at("#waiting").page.items.length});
+const many = copy(ALL);
+many.attention.asking = many.attention.asking.concat(many.attention.asking);
+const controller = copy(ALL);
+controller.attention.credential_findings = [];
+emit({count: page.tiles.waiting.count, lead: page.waiting.lead, panel: page.waiting.items.map(i => i.run),
+      more: page.waiting.more, queue: at("#waiting").page.items.length,
+      later: at("#overview", many).page.waiting.lead, other: at("#overview", controller).page.waiting.lead});
 """)
-    bar = out["bar"]
-    assert bar["count"] == 9
-    assert bar["headline"] == "Nine things are waiting on you"
-    assert [c["pill"] for c in bar["chips"]] == ["Question", "Question", "Credential"]
-    assert bar["more"] == 6
+    assert out["count"] == 9
+    assert out["lead"]["owner"] == "person" and out["lead"]["pill"] == "Credential"
+    assert out["later"]["href"] == out["lead"]["href"]
+    assert out["other"]["pill"] == "Question" and out["other"]["owner"] == "controller"
     # The overview's panel lists the first four in the documents' order; the queue lists every one.
     assert out["panel"] == ["20260924T201500-ab12cd", "20260924T140000-ee00ff", "20260924T190000-00aa11",
                             "20260924T185000-00bb22"]
@@ -2304,7 +2467,7 @@ const docs = Object.assign({run: {"20260924T013743-c1d64d": runDoc}}, ALL);
 emit(at("#run-20260924T013743-c1d64d", docs).page);
 """)
     assert out["title"] == "same-line pair demo" and out["isKind"] is True
-    assert out["status"]["label"] == "Merged · today, 01:52"
+    assert out["status"]["label"] == "Merged" and out["route"]["end"]["at"] == "today, 01:52"
     assert out["route"]["note"] is None
     facts = {f["label"]: f for f in out["facts"]}
     assert facts["Delegate"]["value"] == "k3"
@@ -2341,6 +2504,82 @@ emit(at("#run-20260924T013743-c1d64d", docs).page);
     assert [c["text"] for c in out["commands"]] == ["routemark progress --run 20260924T013743-c1d64d",
                                                     doc["read_command"], "routemark report --json"]
     assert out["unsaid"] == doc["could_not_say"]
+
+
+def test_the_selected_attempt_has_its_own_result_and_a_link_to_the_later_merge():
+    out = node_view(FAKE_DOM + r"""
+const doc = copy(runDoc);
+doc.could_not_say = [];
+const [first, last] = doc.attempts.map(a => a.run);
+function show(id) {
+  mod.draw(at("#run-" + id, {...ALL, run: {[id]: {...doc, run: id}}}));
+  const host = hosts.view;
+  const top = withClass(host, "attempt-top")[0];
+  const folds = host.querySelectorAll("[data-open]");
+  const more = withClass(top, "attempt-next")[0];
+  return {status: withClass(top, "pill")[0].textContent, crumbs: textsOf(withClass(top, "crumbs")[0]),
+          context: withClass(top, "attempt-context")[0].textContent, next: more && more.getAttribute("href"),
+          metrics: withClass(top, "attempt-cell").map(textsOf), history: textsOf(withClass(host, "attempt-history")[0]),
+          commands: codes(top), details: codes(withClass(host, "attempt-detail")[0]),
+          selected: withClass(host, "attempt-leg").map(n => n.getAttribute("href")),
+          open: folds.some(n => n.open), hidden: hosts.window.hidden, labels: withClass(host, "brief-title").map(textsOf)};
+}
+emit({first: show(first), last: show(last), ids: [first, last]});
+""")
+    first, last = out["first"], out["last"]
+    assert first["status"] == "Sent back" and first["crumbs"][-1] == "Attempt 1 of 2"
+    assert first["next"] == "#run-" + out["ids"][1] and "Merged" not in first["context"]
+    assert first["selected"] == [None, first["next"]]
+    assert first["metrics"][1:] == [["Checks passed", "1 of 2"], ["Review", "Fail"], ["Working time", "5 min 52 s"]]
+    assert last["status"] == "Merged" and last["crumbs"][-1] == "Attempt 2 of 2"
+    assert "2 review findings accepted at merge" in last["context"] and "next" not in last
+    assert last["selected"] == ["#run-" + out["ids"][0], None]
+    assert last["metrics"][1:] == [["Checks passed", "2 of 2"], ["Review", "Pass with findings"],
+                                   ["Working time", "6 min 42 s"]]
+    for view in (first, last):
+        assert "12 min 34 s working" in "".join(view["history"]) and "75k delegate tokens" in "".join(view["history"])
+        assert view["hidden"] and not view["open"] and not view["commands"]
+        assert ["Run evidence"] in view["labels"] and ["Full timeline"] in view["labels"]
+        assert "routemark report --json" in view["details"]
+
+
+def test_run_detail_leads_to_its_queue_item_and_only_offers_stop_for_a_live_process():
+    out = node_view(FAKE_DOM + r"""
+function show(id) {
+  mod.draw(at("#run-" + id, {...ALL, run: {[id]: null}}));
+  const host = hosts.view, link = withClass(host, "attempt-call")[0];
+  return {action: link && link.getAttribute("href"), title: link && link.textContent,
+          history: withClass(host, "attempt-history").length, cmds: codes(host),
+          cells: withClass(host, "attempt-cell").map(textsOf)};
+}
+emit({live: show(runs.runs[0].run), unsure: show(runs.runs[1].run), waiting: show(attention.review[0].run)});
+""")
+    live, unsure, waiting = out["live"], out["unsure"], out["waiting"]
+    assert live["action"] == "#waiting-question~20260924T201500-ab12cd~1" and "Open question" in live["title"]
+    assert ["Last output", "42s ago"] in live["cells"]
+    assert live["cmds"].count("routemark stop --run 20260924T201500-ab12cd") == 1
+    assert not any("routemark stop" in cmd for cmd in unsure["cmds"])
+    assert waiting["action"] == "#waiting-review~20260924T180000-11bb22" and "Open review" in waiting["title"]
+    assert "routemark progress --run 20260924T180000-11bb22" in waiting["cmds"]
+    assert not live["history"] and not waiting["history"]
+
+
+def test_run_detail_does_not_borrow_a_previous_judgement_or_count_missing_time_as_zero():
+    out = node_view(FAKE_DOM + r"""
+const doc = copy(runDoc);
+doc.could_not_say = [];
+doc.merge = null;
+const id = doc.run;
+Object.assign(doc.attempts[1], {review: null, judged: null, seconds: null, steps: null});
+mod.draw(at("#run-" + id, {...ALL, run: {[id]: doc}}));
+emit({cells: withClass(hosts.view, "attempt-cell").map(textsOf),
+      history: withClass(hosts.view, "attempt-history")[0].textContent,
+      checks: withClass(hosts.view, "attempt-check").length,
+      time: withClass(hosts.view, "fact").find(n => n.textContent.startsWith("Working time")).textContent});
+""")
+    assert ["Checks", "Not judged"] in out["cells"] and not out["checks"]
+    assert not any(label in ("Working time", "Checks passed") for label, _ in out["cells"])
+    assert "working" not in out["history"] and out["time"] == "Working time—Step count unavailable"
 
 
 def test_only_a_judged_attempts_checks_are_a_result_on_the_run_view():
@@ -2528,8 +2767,9 @@ MACHINE_ASKING = ("Asking each harness for its version and the models it lists, 
 MACHINE_FAILED = ("The console did not answer when asked what this machine's harnesses list and which versions "
                   "its Controllers' commands answer. What follows is what the records say. Reload the page to ask "
                   "again.")
-LIMIT = ("A desktop app carries its own copy, which Routemark cannot ask: an update of the app shows here after its "
-         "next task.")
+LIMIT = "Desktop apps have their own versions. Routemark sees an app update after its next task."
+CONTROLLER_CACHE = ("Cache reads averaged 1,200,000 per task across 3 tasks. "
+                    "They cover each task’s full window and are excluded from fresh tokens.")
 
 
 def _page(route: str, docs: str = "HELD"):
@@ -2722,23 +2962,28 @@ emit({asking: section.map(r => at(r, ALL).page.asked), failed: section.map(r => 
     assert page["table"]["rows"][0]["model"] == "kimi-code-plan-global/k3", "the flat track record stays"
 
 
-def test_the_delegates_page_is_drawn_tiles_first_then_a_card_per_harness_then_the_flat_track_record():
+def test_delegates_shows_results_then_model_comparison_then_harness_details():
     machine = _fixture("machine.json")
     out = node_view(FAKE_DOM + r"""
 mod.draw(at("#delegates", HELD));
 const view = hosts["view"];
-const tileLabels = firstRow(view);
+const summary = withClass(view, "delegates-summary")[0];
+const tileLabels = headings(summary, "H2");
+const lower = view.querySelectorAll("[data-delegate-lower]")[0];
+const order = lower.children.map(n => n.classes);
+const closed = withClass(view, "brief-fold").every(node => !node.open);
 const folds = withClass(view, "fold").map(f => [f.tagName, f.getAttribute("data-open"), f.children[0].tagName,
                                                  f.children[0].textContent]);
 const links = [];
 walk(view, n => { if (n.tagName === "A") links.push(n.attributes.href); });
-emit({tileLabels, h1: headings(view, "H1"), h2: headings(view, "H2"), folds, texts: textsOf(view), links,
+emit({tileLabels, order, closed, picker: summary.contains(hosts.window), h1: headings(view, "H1"), h2: headings(view, "H2"), folds, texts: textsOf(view), links,
       imgs: made.filter(el => el.tagName === "IMG").length});
 """)
     assert out["h1"] == ["Delegates"]
-    assert out["tileLabels"] == ["Harnesses", "Providers used", "Models used", "Tasks", "Failed attempts",
-                                 "Sent back by review"]
-    assert out["h2"] == ["opencode", "prime", "aider", "Every model used, side by side"]
+    assert out["tileLabels"] == ["Tasks merged", "Delegate tokens", "Failed attempts", "Sent back by review"]
+    assert out["closed"] and out["picker"]
+    assert "delegates-compare" in out["order"][0] and "delegates-inventory" in out["order"][1]
+    assert out["h2"] == out["tileLabels"] + ["Track record by model", "Every model used, side by side", "Harnesses and providers"]
     texts = out["texts"]
     said = "\n".join(texts)
     for words in ("1.18.34", "/Users/someone/.local/bin/opencode", "Logins it reports:", "Ollama Cloud", "Nvidia",
@@ -2746,7 +2991,7 @@ emit({tileLabels, h1: headings(view, "H1"), h2: headings(view, "H2"), folds, tex
                   "last used today, 15:29", "4 tasks · 1.3 attempts per task · 0 failed attempts · 1 sent back by review",
                   "2 more it lists, never used here", "glm-5.3-flash", "k3-thinking", "meta/llama-4-maverick",
                   "<img src=x onerror=alert(1)>", "moonshotai/kimi-k3", "gpt-5.6-sol",
-                  "The harnesses and the Controllers' commands were asked today, 17:00.",
+                  "Checked today, 17:00",
                   "Its list of models was not read, so nothing is said here about what it lists."):
         assert words in texts or words in said, words
     for entry in machine["discover"]["used"]:
@@ -2759,12 +3004,89 @@ emit({tileLabels, h1: headings(view, "H1"), h2: headings(view, "H2"), folds, tex
     keys = [key for tag, key, summary, words in out["folds"]]
     assert all(tag == "DETAILS" and summary == "SUMMARY" for tag, key, summary, words in out["folds"])
     assert len(keys) == len(set(keys)) and all(key for key in keys)
-    for key in ("delegates/provider/opencode|ollama-cloud", "delegates/more/opencode|ollama-cloud",
+    for key in ("delegates/account", "delegates/all", "delegates/harness/opencode", "delegates/harness/prime",
+                "delegates/harness/aider", "delegates/provider/opencode|ollama-cloud", "delegates/more/opencode|ollama-cloud",
                 "delegates/provider/opencode|nvidia", "delegates/provider/prime|openrouter",
                 "delegates/provider/aider|openai", "delegates/basis"):
         assert key in keys, key
     assert "delegates/more/opencode|nvidia" not in keys, "a provider never used here opens straight to its names"
     assert "#delegate-kimi-code-plan-global~k3" in out["links"] and "#delegate-ollama-cloud~kimi-k3" in out["links"]
+
+
+def test_task_type_filters_only_the_comparison_with_each_kinds_counts_and_minimum():
+    out = node_view(FAKE_DOM + r"""
+const r = copy(report);
+const first = r.track_record.by_delegate[0];
+const second = copy(first);
+second.harness = "second";
+second.effort = "high";
+second.by_kind = [second.by_kind[1]];
+const unusual = "<b>Check</b>";
+first.by_kind[0].kind = unusual;
+first.by_kind[1].kind = second.by_kind[0].kind = "__proto__";
+Object.assign(second.by_kind[0], {merged: 3, tasks: 4, failed: 1, sent_back: 0,
+                                 tokens_moved_to_delegate: null, too_few_to_compare: false});
+r.track_record.by_delegate.push(second);
+const docs = {...HELD, report: r};
+const before = JSON.stringify(r);
+mod.draw(at("#delegates", docs));
+const section = name => withClass(hosts.view, "delegates-" + name)[0];
+const pick = withClass(section("select"), "window-pick")[0].children[1];
+function choose(i) {
+  pick.selectedIndex = i;
+  pick.listeners.change[0]();
+  return withClass(hosts.view, "delegates-row").map(n => ({
+    href:n.attributes.href, merged:withClass(n, "delegates-outcome")[0].textContent,
+    stats:withClass(n, "delegates-stat").map(c => c.children[1].textContent),
+    small:withClass(n, "delegates-sample").map(m => m.textContent), bars:withClass(n, "bar").length
+  }));
+}
+const total = () => section("summary").textContent;
+const full = () => withClass(hosts.view, "t-delegates-full")[0].textContent;
+const initial = [total(), full()];
+const all = choose(0), one = choose(1), two = choose(2);
+const unchanged = JSON.stringify(initial) === JSON.stringify([total(), full()]);
+const changed = copy(docs); changed.machine.now = "2026-09-24T18:00:00Z";
+mod.draw(at("#delegates", changed));
+const kept = withClass(section("select"), "window-pick")[0].children[1].value;
+changed.report.track_record.by_delegate = [copy(first)];
+changed.report.track_record.by_delegate[0].by_kind.pop();
+mod.draw(at("#delegates", changed));
+emit({all, one, two, unchanged, kept, reset:withClass(section("select"), "window-pick")[0].children[1].value,
+      kinds:pick.children.map(n=>n.textContent), untouched:before === JSON.stringify(r)});
+""")
+    assert out["unchanged"] and out["untouched"]
+    assert out["kinds"] == ["All task types", "<b>Check</b>", "__proto__"]
+    assert out["kept"] == "__proto__" and out["reset"] == ""
+    assert len(out["one"]) == 1 and len(out["all"]) == len(out["two"]) == 2
+    assert out["one"][0]["stats"] == ["0", "0", "134k"]
+    assert [r["href"] for r in out["two"]] == ["#delegate-kimi-code-plan-global~k3",
+                                               "#delegate-kimi-code-plan-global~k3~high"]
+    assert out["two"][0]["stats"] == ["0", "1", "112k"]
+    assert out["two"][0]["bars"] == 0 and "Minimum 3 tasks" in out["two"][0]["small"][0]
+    assert out["two"][1]["stats"] == ["1", "0", "—"]
+    assert out["two"][1]["merged"] == "3 of 4 merged" and out["two"][1]["bars"] == 1
+
+
+def test_delegates_first_setup_needs_a_known_empty_machine_and_record():
+    out = node_view(FAKE_DOM + r"""
+const m = copy(machineDoc);
+m.discover = {harnesses: [], used: []};
+const docs = {...ALL, machine:m, attention:{...attention, used:[]},
+              report:{...report, track_record:{by_delegate:[]}, delegated:{chains_total:0, merged:0, tasks:[]}}};
+function shown(changes) {
+  mod.draw(at("#delegates", {...docs,...changes}));
+  return {setup:withClass(hosts.view, "delegates-start").length,
+          rows:withClass(hosts.view, "delegates-row").length,
+          inventory:withClass(hosts.view, "delegates-inventory").length};
+}
+emit({first:shown({}), failed:shown({machine:false}), pending:shown({machine:null}),
+      used:shown({machine:machineDoc}), results:shown({machine:false,report})});
+""")
+    assert out["first"] == {"setup": 1, "rows": 0, "inventory": 0}
+    for name in ("failed", "pending", "used", "results"):
+        assert out[name]["setup"] == 0 and out[name]["inventory"] == 1
+    assert out["results"]["rows"] == 1
 
 
 def test_a_servers_sentence_about_a_used_model_is_shown_whole_and_no_command_is_lifted_out_of_it():
@@ -2870,8 +3192,9 @@ for (const [name, docs] of [["held", HELD], ["asking", ALL], ["failed", Object.a
   for (const route of ["#machine", "#delegates", "#controllers"]) {
     mod.draw(at(route, docs));
     said[name + route] = [];
-    for (const cls of ["page-head", "reading", "notice", "tiles", "harness-cards", "card-harnesses",
-                       "card-controllers", "card-others", "asked-at", "page-note"]) {
+    for (const cls of ["page-head", "reading", "notice", "tiles", "controllers-summary", "card-harnesses",
+                       "card-controllers", "controllers-panel", "asked-at", "page-note", "machine-tools",
+                       "machine-recent", "machine-notices", "delegates-inventory", "delegates-compare"]) {
       for (const part of withClass(hosts["view"], cls)) said[name + route].push(...textsOf(part));
     }
   }
@@ -3121,19 +3444,19 @@ def test_a_controller_card_says_what_it_started_its_own_usage_and_the_models_it_
     # is said once, on This machine's "Skills and records" card, from the console's own entry.
     for card in (claude, codex):
         assert not [key for key in card if "skill" in key.lower()], "a Controller's card says something of skills"
-    assert list(claude) == ["key", "name", "recordedAs", "last", "terminal", "where", "merged", "started",
-                            "startedReading", "usage", "usageNone", "models", "modelsSaid"]
+    assert list(claude) == ["key", "name", "recordedAs", "counts", "version", "last", "lastCompleted", "terminal",
+                            "where", "merged", "started", "startedReading", "usage", "usageNone", "models", "modelsSaid"]
     assert claude["started"] == "4 tasks merged · 1 running now · 1 piece of work done directly"
     assert claude["startedReading"] is False and claude["merged"] == "4 tasks merged"
     assert codex["started"] == "0 tasks merged · 1 running now · 0 pieces of work done directly"
     # Its own usage per merged task, worded as the overview's tile words it: here the headline's caption
     # names this one Controller.
     assert claude["usage"]["label"] == "Claude's own cost of delegating per merged task"
-    assert claude["usage"]["figure"] == FIGURE
+    assert claude["usage"]["figure"] == "24,750"
     assert claude["usage"]["exact"] == EXACT_LINE
     assert claude["usage"]["side"] == "over 3 merged tasks"
-    assert claude["usage"]["cache"] == CACHE_LINE
-    assert claude["usage"]["approximate"].startswith("Approximate: ")
+    assert claude["usage"]["cache"] == CONTROLLER_CACHE
+    assert "approximate" in claude["usage"]["approximate"]
     assert claude["usageNone"] is None
     assert codex["usage"] is None
     assert codex["usageNone"] == "The report has no figure of its own cost of delegating per merged task."
@@ -3175,11 +3498,12 @@ emit({split: split.map(c => [c.usage, c.started, c.last, c.models]),
 """)
     claude_split, codex_split = out["split"]
     assert claude_split[0] == {
-        "label": "Claude's own cost of delegating per merged task", "figure": "40k",
+        "hasLoop": True, "measured": 2, "withoutLoop": 0, "missing": 1, "fullTask": "45,375",
+        "label": "Claude's own cost of delegating per merged task", "figure": "40,000",
         "exact": "40,000 fresh tokens per task: the delegation itself (input, output and cache writes)",
         "side": "over 2 merged tasks",
-        "cache": ("Its cache reads, 1,300,000 per task, are beside the figure, never in it, over each task's whole "
-                  "window."),
+        "cache": ("Cache reads averaged 1,300,000 per task across 2 tasks. "
+                  "They cover each task’s full window and are excluded from fresh tokens."),
         "approximate": None}
     assert codex_split[0]["label"] == "Codex's own cost of delegating per merged task"
     assert (codex_split[0]["figure"], codex_split[0]["side"]) == ("No figure", "over 1 merged task")
@@ -3212,10 +3536,10 @@ def test_a_controller_name_on_a_record_that_matches_none_found_gets_a_line_of_it
     assert all(c["terminal"] is None and c["where"] is None for c in asking["controllers"])
     assert asking["controllers"][0]["last"] == "Did its last task as 2.1.289, today, 01:52."
     assert asking["others"] == []
-    tiles = asking["tiles"]
-    assert "figure" not in tiles["controllers"] and tiles["controllers"]["empty"] == "Asking their commands\u2026"
+    assert asking["asked"]["state"] == "asking" and asking["asked"]["said"]
     failed = _page("#controllers", "Object.assign({machine: false}, ALL)")
-    assert failed["tiles"]["controllers"]["empty"] == "The console did not answer."
+    assert failed["asked"]["state"] == "failed" and failed["asked"]["said"]
+    assert all(c["version"]["terminal"] is None for c in failed["controllers"])
     assert failed["others"] == []
     # A run whose Controller was not recorded carries the server's plain words for that, "not recorded"
     # (`progress._who_started_it`): that is no name, so it gets no card and is never called a Controller that
@@ -3294,8 +3618,8 @@ for (const row of lone.claude_usage.tasks.concat(lone.claude_usage.direct)) {
 const a = copy(attention); a.finished = [];
 function counts(d) {
   mod.draw(at("#controllers", d));
-  const card = withClass(hosts["view"], "card-others")[0];
-  return card ? withClass(card, "card-count").map(c => c.textContent) : null;
+  const other = withClass(hosts.view, "fold").find(n => n.getAttribute("data-open") === "controllers/others");
+  return other && !other.open ? withClass(other, "brief-summary")[0].textContent : null;
 }
 const seen = {named: counts(docs), lone: counts({runs: {runs: []}, attention: a, report: lone, disk, machine: machineDoc})};
 for (const route of ["#controllers", "#machine"]) { mod.draw(at(route, docs)); seen[route] = textsOf(hosts["view"]); }
@@ -3304,8 +3628,8 @@ emit(seen);
     line = "1 merged task names no Controller, so it is counted for none of them."
     for route in ("#controllers", "#machine"):
         assert out[route].count(line) == 1, route
-    assert out["named"] == ["1 name"], "one name on the records matches no Controller found; the other line is no name"
-    assert out["lone"] == [], "with no other name there is nothing to count"
+    assert out["named"] == "1 name · Across the whole record"
+    assert out["lone"] == "Across the whole record", "with no other name there is nothing to count"
 
 
 def test_a_controllers_card_says_a_document_is_being_read_until_the_page_holds_it():
@@ -3315,9 +3639,9 @@ def test_a_controllers_card_says_a_document_is_being_read_until_the_page_holds_i
     out = node_view(FAKE_DOM + r"""
 function seen(docs) {
   const card = at("#controllers", docs).page.controllers[0];
-  // What is drawn inside the Controllers' own cards: on their page a card each, on the overview one card of lines.
+  // Read the actual rows on both pages, independently of the results above them.
   const drawn = {};
-  for (const [route, cls] of [["#controllers", "card-controller"], ["#machine", "card-controllers"]]) {
+  for (const [route, cls] of [["#controllers", "controller-row"], ["#machine", "card-controllers"]]) {
     mod.draw(at(route, docs));
     drawn[route] = [];
     for (const part of withClass(hosts["view"], cls)) drawn[route].push(...textsOf(part));
@@ -3356,15 +3680,13 @@ emit({READING: mod.READING,
 def test_the_controllers_page_opens_with_its_three_figures():
     page = _page("#controllers")
     tiles = page["tiles"]
-    assert list(tiles) == ["controllers", "merged", "direct"]
-    assert (tiles["controllers"]["label"], tiles["controllers"]["figure"], tiles["controllers"]["line"]) == (
-        "Controllers on this machine", "2", "Claude Code and Codex")
+    assert list(tiles) == ["merged", "direct", "running"]
     assert (tiles["merged"]["label"], tiles["merged"]["figure"], tiles["merged"]["line"]) == (
-        "Tasks merged", "4", "of 4 tasks")
+        "Tasks merged", "4", "of 4 delegated")
     assert (tiles["direct"]["label"], tiles["direct"]["figure"], tiles["direct"]["line"]) == (
-        "Pieces of work done directly", "0", "None is recorded.")
-    assert tiles["controllers"]["jump"] == {"card": "controllers", "label": "The Controllers"}
-    assert tiles["merged"]["jump"] == {"href": "runs", "label": "Runs"}
+        "Direct work", "0", "None recorded")
+    assert (tiles["running"]["label"], tiles["running"]["figure"], tiles["running"]["line"]) == (
+        "Running now", "2", "Across all dates")
     out = node_view(r"""
 const r = copy(report);
 r.direct = {total: 3, ended: 2};
@@ -3373,28 +3695,41 @@ emit(at("#controllers", Object.assign({}, HELD, {report: r})).page.tiles.direct)
     assert (out["figure"], out["line"]) == ("3", "2 ended")
 
 
-def test_the_controllers_page_is_drawn_tiles_first_then_a_card_per_controller():
+def test_controllers_opens_with_work_then_versions_and_keeps_details_in_closed_rows():
     out = node_view(FAKE_DOM + r"""
 mod.draw(at("#controllers", HELD));
-const view = hosts["view"];
+const view = hosts.view;
+const summary = withClass(view, "controllers-summary")[0];
+const rows = withClass(view, "controller-row");
+const folds = view.querySelectorAll("[data-open]");
 emit({h1: headings(view, "H1"), h2: headings(view, "H2"), texts: textsOf(view), codes: codes(view),
-      tileLabels: firstRow(view), first: view.children.filter(c => c.classes.includes("tiles") ||
-                                                                   c.classes.includes("harness-cards")).map(c => c.classes[0]),
+      first: view.children[0] === summary, picker: summary.contains(hosts.window),
+      labels: headings(summary, "H2"), numbers: withClass(summary, "brief-num").map(n => n.textContent),
+      links: withClass(view, "brief-go").map(a => a.getAttribute("href")),
+      closed: folds.every(n => n.tagName === "DETAILS" && !n.open && n.children[0].tagName === "SUMMARY"),
+      keys:rows.map(n => n.getAttribute("data-open")), summaries:rows.map(n => textsOf(n.children[0])),
+      details:rows.map(n => textsOf(n.children[1])),
       copies: withClass(view, "copy").length, imgs: made.filter(el => el.tagName === "IMG").length});
 """)
-    assert out["h1"] == ["Controllers"]
-    assert out["tileLabels"] == ["Controllers on this machine", "Tasks merged", "Pieces of work done directly"]
-    assert out["first"] == ["tiles", "harness-cards"], "the figures first, then the cards"
-    assert out["h2"] == ["Claude Code", "Codex", "Other names on the records"]
+    assert out["h1"] == ["Controllers"] and out["first"] and out["picker"]
+    assert out["labels"] == ["Tasks merged", "Direct work", "Running now"]
+    assert out["numbers"] == ["4", "0", "2"]
+    assert out["h2"] == out["labels"] + ["Work by Controller", "Versions"] and out["links"] == ["#runs"]
+    assert out["closed"]
+    assert out["keys"] == ["controllers/usage/claude-code", "controllers/usage/codex",
+                           "controllers/versions/claude-code", "controllers/versions/codex"]
+    work, unused, version, missing = out["summaries"]
+    assert work == ["Claude Code", "Merged", "4", "Direct", "1", "Running now", "1",
+                    "Fresh tokens per merge", "24,750 fresh tokens", "Approx. · 3 of 4 measured"]
+    assert "No merges" in unused
+    assert version == ["Claude Code", "Last recorded version", "2.1.289", "today, 01:52", "Terminal now",
+                       "2.1.288 (Claude Code)"]
+    assert "No version recorded" in missing and "No codex command on this machine's PATH." in missing
+    assert EXACT_LINE in out["details"][0] and CONTROLLER_CACHE in out["details"][0]
+    assert "claude-opus-5-5 · claude-sonnet-5" in out["details"][0]
+    assert "Recorded as claude-code" in out["details"][2] and "/Users/someone/.local/bin/claude" in out["details"][2]
     texts = out["texts"]
-    for words in ("Did its last task as 2.1.289, today, 01:52.",
-                  "Installed for the terminal: 2.1.288 (Claude Code)",
-                  "/Users/someone/.local/bin/claude", "No task of its in the report names a version yet.",
-                  "No codex command on this machine's PATH.",
-                  "4 tasks merged · 1 running now · 1 piece of work done directly",
-                  "Its cost of delegating",  # the fact row's label: one name with the tile under it (2026-10-22)
-                  "Claude's own cost of delegating per merged task", FIGURE, EXACT_LINE,
-                  "It ran on claude-opus-5-5 and claude-sonnet-5.",
+    for words in ("Did its last task as 2.1.289, today, 01:52.", "No task of its in the report names a version yet.",
                   "The harnesses and the Controllers' commands were asked today, 17:00."):
         assert words in texts, words
     assert texts.count(LIMIT) == 1, "the one sentence of limit, once on the page"
@@ -3406,10 +3741,34 @@ emit({h1: headings(view, "H1"), h2: headings(view, "H2"), texts: textsOf(view), 
     assert out["codes"] == [] and out["copies"] == 0
 
 
-def test_this_machine_opens_with_its_figures_then_its_delegates_and_its_controllers():
-    """The founder, 2026-10-07: "if user just clicks This machine - then they get an overview presenting
-    delegates and controllers - with just a high level (versions, configured providers - expand provider to
-    see configure/used model)". Then, as before: disk, reviewers, skills and records, what the figures count."""
+def test_controller_coverage_separates_window_only_readings_missing_costs_and_unknown_counts():
+    out = node_view(FAKE_DOM + r"""
+function seen(change) {
+  const r = copy(report);
+  change(r.claude_usage, r);
+  mod.draw(at("#controllers", {...HELD, report:r}));
+  const row = withClass(hosts.view, "controller-row")[0];
+  return {work:textsOf(row.children[0]), details:textsOf(row.children[1]),
+          version:textsOf(withClass(hosts.view, "controller-row")[2].children[0])};
+}
+emit({partial:seen(u => {u.headline.without_loop=1; u.tasks[0].controller_versions=[];}),
+      noLoop:seen(u => {u.headline.loop_per_task=null; u.headline.without_loop=3;}),
+      noReading:seen(u => {u.reading=null; u.headline={};}),
+      noRows:seen((u,r) => {delete r.claude_usage;}),
+      empty:seen((u,r) => {r.delegated.merged=0; u.tasks=[]; u.direct=[]; u.reading=null; u.headline={};})});
+""")
+    assert "Approx. · 2 of 4 measured" in out["partial"]["work"]
+    assert "Newer work has no version" in out["partial"]["version"]
+    assert "No figure" in out["noLoop"]["work"]
+    assert any("41,250 fresh tokens" in text for text in out["noLoop"]["details"])
+    assert out["noReading"]["work"][2:5] == ["4", "Direct", "1"]
+    assert out["noRows"]["work"][2:5] == ["Unknown", "Direct", "Unknown"]
+    assert out["empty"]["work"][2:5] == ["0", "Direct", "0"]
+    assert "No merges" in out["empty"]["work"]
+
+
+def test_this_machine_opens_with_setup_and_recent_use_then_expandable_details():
+    """The overview keeps each harness and Controller's breakdown in Versions and paths."""
     out = node_view(FAKE_DOM + r"""
 const page = at("#machine", HELD).page;
 mod.draw(at("#machine", HELD));
@@ -3417,11 +3776,15 @@ const view = hosts["view"];
 const links = [];
 walk(view, n => { if (n.tagName === "A") links.push(n.attributes.href); });
 emit({page, delegates: at("#delegates", HELD).page, controllers: at("#controllers", HELD).page,
-      h2: headings(view, "H2"), tileLabels: firstRow(view),
+      h2: headings(view, "H2"), setup: withClass(view, "machine-item").map(a => a.attributes.href),
+      lead: view.children[0].children.map(n => n.classes[1]),
+      titles: withClass(view, "brief-title").map(n => n.textContent),
+      closed: withClass(view, "brief-fold").every(d => !d.open),
+      picker: withClass(view, "machine-details")[0].contains(hosts["window"]),
       folds: withClass(view, "fold").map(f => f.getAttribute("data-open")), texts: textsOf(view), links});
 """)
     page = out["page"]
-    assert list(page) == ["kind", "asked", "unsaid", "tiles", "delegates", "controllers", "disk", "reviewers",
+    assert list(page) == ["kind", "brief", "asked", "unsaid", "tiles", "delegates", "controllers", "disk", "reviewers",
                           "skills", "facts", "definitions"]
     assert page["delegates"]["lines"] == out["delegates"]["harnesses"]
     assert page["delegates"]["gone"] == out["delegates"]["gone"]
@@ -3431,9 +3794,13 @@ emit({page, delegates: at("#delegates", HELD).page, controllers: at("#controller
     assert page["controllers"]["count"] == "2 Controllers"
     tile = page["tiles"]["controllers"]
     assert (tile["label"], tile["figure"], tile["line"]) == ("Controllers", "2", "Claude Code and Codex")
-    assert out["tileLabels"] == ["Harnesses", "Providers used", "Models used", "Controllers", "Skills"]
-    assert out["h2"] == ["Delegates", "Controllers", "Disk, per project", "Reviewers", "Skills and records",
-                         "What the figures count"]
+    assert out["lead"][-3:] == ["machine-notices", "machine-tools", "machine-recent"]
+    assert out["setup"] == ["#delegates", "#controllers", "#skills"]
+    assert out["closed"] and out["picker"]
+    assert out["titles"] == ["Check your Routemark skills", "Check delegates", "Versions and paths",
+                             "Storage and cleanup", "Reviewers", "Records and definitions"]
+    assert out["h2"] == ["Recently used models", "Details", "Delegates", "Controllers", "Disk, per project",
+                         "Reviewers", "Records", "What the figures count"]
     # One line per harness that opens to its providers, each of which opens to its models; one per Controller.
     for key in ("machine/harness/opencode", "machine/provider/opencode|ollama-cloud",
                 "machine/more/opencode|ollama-cloud", "machine/harness/prime", "machine/harness/aider",
@@ -3451,32 +3818,93 @@ emit({page, delegates: at("#delegates", HELD).page, controllers: at("#controller
     assert "Harnesses and models used" not in texts, "that card went: the Delegates card holds what it held"
 
 
+def test_machine_recent_use_preserves_identity_and_leaves_discovery_order_alone():
+    out = node_view(FAKE_DOM + r"""
+const m = copy(machineDoc);
+const used = m.discover.used;
+used[2].last_used = "not a timestamp";
+used[3].last_used = "2026-09-24T14:00:00-04:00";
+used.push({...used[0], effort: "high", last_used: "2026-09-24T17:00:00Z"});
+const a = copy(attention);
+a.used = copy(used);
+const before = JSON.stringify(m);
+const model = at("#machine", {...HELD, machine: m, attention: a});
+mod.draw(model);
+const table = withClass(hosts.view, "machine-table")[0];
+const rows = table.children[1].children;
+emit({same: before === JSON.stringify(m), rows: rows.map(row => textsOf(row)),
+      links: rows.map(row => row.children[0].children[0].getAttribute("href")),
+      checks: model.page.brief.checks, unlisted: model.page.brief.unlisted});
+""")
+    assert out["same"]
+    assert out["rows"] == [
+        ["moonshotai/kimi-k3", "openrouter", "prime", "today, 18:00"],
+        ["k3, effort level high", "kimi-code-plan-global", "opencode", "today, 17:00"],
+        ["k3", "kimi-code-plan-global", "opencode", "today, 16:39"],
+    ]
+    assert out["links"][1:] == ["#delegate-kimi-code-plan-global~k3~high", "#delegate-kimi-code-plan-global~k3"]
+    assert out["checks"] == "1 harness not found · Model list incomplete · 1 used model not listed"
+    assert out["unlisted"] == ["opencode does not list ollama-cloud/qwen4-coder."]
+
+
+def test_machine_setup_notices_and_missing_discovery_do_not_hide_usage_or_invent_counts():
+    out = node_view(FAKE_DOM + r"""
+function shown(docs) {
+  mod.draw(at("#machine", docs));
+  const host = hosts.view;
+  return {notices: withClass(host, "machine-notices").map(textsOf),
+          tools: textsOf(withClass(host, "machine-tools")[0]), codes: codes(host),
+          recent: textsOf(withClass(host, "machine-recent")[0])};
+}
+const a = {...attention, skills: null};
+const docs = {...SKILLED, machine: false, attention: a};
+const first = copy(skillsDoc);
+first.shipped.copied = false;
+emit({failed: shown(docs), setup: shown({...docs, skills: first}), stale: shown(SKILLED),
+      empty: shown({...docs, attention: {...a, used: []}}), loading: shown({})});
+""")
+    failed = out["failed"]
+    assert not failed["notices"] and failed["tools"].count("The console did not answer.") == 2
+    assert "k3" in failed["recent"] and "8 skills" in failed["tools"]
+    assert "Set up Routemark skills" in out["setup"]["notices"][0]
+    for case in ("setup", "stale"):
+        assert out[case]["codes"].count("routemark skills install") == 1
+    assert "No model has been used here yet." in out["empty"]["recent"]
+    assert "No model has been used here yet." not in out["loading"]["recent"]
+    assert not any("0 " in t for t in out["loading"]["tools"] + out["loading"]["recent"])
+
+
 # ---------------------------------------------------------------- Runs and Projects: the figures first
 
 
-def test_runs_opens_with_its_figures_and_each_tile_leads_to_its_list():
-    """The founder, 2026-10-07: "quick hits/summaries/big stats first - details on click", on Runs too, from
-    what the page already receives. A tile leads to its detail: by its address where one exists, otherwise
-    by scrolling to its card on the same page, and then the address does not change."""
+def test_runs_opens_with_live_work_and_the_queue_then_finished_runs_then_attempt_outcomes():
     out = node_view(FAKE_DOM + r"""
-globalThis.location = {hash: "#runs"};
-const page = at("#runs").page;
-mod.draw(at("#runs"));
+const docs = copy(ALL);
+docs.runs.unreadable = [];
+docs.runs.waiting_for_a_decision = [];
+docs.attention.could_not_say = [];
+const page = at("#runs", docs).page;
+mod.draw(at("#runs", docs));
 const view = hosts["view"];
-const jumps = withClass(view, "tile-jump");
-const said = jumps.map(j => [j.tagName, j.textContent, j.attributes.href || null]);
-const went = [];
-for (const j of jumps.filter(j => j.tagName === "BUTTON")) {
-  j.click();
-  went.push([scrolled[scrolled.length - 1].getAttribute("data-card"), document.activeElement.getAttribute("data-card"),
-             headings(scrolled[scrolled.length - 1], "H2")[0]]);
-}
+const first = cls => withClass(view, cls)[0];
+const live = first("runs-live"), done = first("runs-list");
+const link = n => n.getAttribute("href");
+const earlier = withClass(done, "brief-fold")[0];
+const top = {stats: textsOf(first("runs-stats")), queue: link(first("brief-go")),
+             notices: withClass(first("runs-alerts"), "runs-alert").map(link),
+             running: withClass(live, "runs-row").map(link),
+             recent: done.children.filter(n => n.classes.includes("runs-row")).map(link),
+             earlier: withClass(earlier, "runs-row").map(link),
+             closed: view.querySelectorAll("[data-open]").every(d => !d.open),
+             heads: headings(view, "H2"), labels: headings(view, "H3")};
+mod.draw(at("#runs"));
+const incomplete = textsOf(first("runs-live"));
 const none = copy(runs);
 none.waiting_for_a_decision = null;
 const two = copy(runs);
 two.waiting_for_a_decision = [attention.review[0], attention.review[1]];
-emit({tiles: page.tiles, labels: firstRow(view), said, went, hash: location.hash,
-      first: view.children.map(c => c.classes[0]),
+emit({tiles: page.tiles, top, incomplete, lead: page.items[0],
+      runs: runs.runs.map(r => "#run-" + r.run), finished: attention.finished.map(r => "#run-" + r.run),
       unknown: at("#runs", {runs: none, attention, report, disk}).page.tiles.decisions,
       two: at("#runs", {runs: two, attention, report, disk}).page.tiles.decisions,
       failures: at("#runs", {runs, attention, report: reportF, disk}).page.tiles.failed,
@@ -3485,9 +3913,15 @@ emit({tiles: page.tiles, labels: firstRow(view), said, went, hash: location.hash
 """)
     tiles = out["tiles"]
     assert list(tiles) == ["running", "decisions", "finished", "failed", "sentBack"]
-    assert out["labels"] == ["Running now", "Waiting for a decision", "Finished", "Failed attempts",
-                             "Sent back by review"]
-    assert out["first"][:2] == ["page-head", "tiles"], "the figures come first, above the lists"
+    top = out["top"]
+    assert top["heads"] == ["Finished runs", "Attempt outcomes"]
+    assert top["labels"] == ["Failed attempts", "Sent back by review"]
+    assert top["stats"] == ["2 running", "·", "No ended runs need a decision"]
+    assert top["queue"] == "#waiting" and len(top["notices"]) == 2
+    assert out["lead"]["owner"] == "person" and top["notices"][0] == "#" + out["lead"]["href"]
+    assert top["running"] == out["runs"] and top["closed"]
+    assert top["recent"] == out["finished"][:5] and top["earlier"] == out["finished"][5:]
+    assert "Decisions unknown" in out["incomplete"] and "Run count incomplete" in out["incomplete"]
     running, decisions, finished, failed, sent = (tiles[name] for name in tiles)
     # Two projects the page shows are both called "proj", so each is named with the folder above it.
     assert (running["figure"], running["line"], running["side"]) == ("2", "On rm-demo/proj", "longest 45 min")
@@ -3504,38 +3938,153 @@ emit({tiles: page.tiles, labels: firstRow(view), said, went, hash: location.hash
     assert (out["failures"]["figure"], out["failures"]["line"]) == ("0", "None")
     assert (out["sent"]["figure"], out["sent"]["line"]) == ("2", "Environment 1 · not attributed 1")
     assert all(tile == {"loaded": False, "label": tile["label"]} for tile in out["before"].values())
-    # Waiting has an address of its own; the others are cards on this page.
-    assert out["said"] == [["BUTTON", "The runs going now \u2193", None], ["A", "The queue \u2192", "#waiting"],
-                           ["BUTTON", "Everything that finished \u2193", None],
-                           ["BUTTON", "Everything that finished \u2193", None]]
-    assert out["went"] == [["running", "running", "Running now"], ["finished", "finished", "Finished"],
-                           ["finished", "finished", "Finished"]]
-    assert out["hash"] == "#runs", "scrolling to a card leaves the address as it was"
 
 
-def test_projects_opens_with_its_figures():
+def test_runs_filters_all_finished_rows_together_and_keeps_the_choices_on_refresh():
     out = node_view(FAKE_DOM + r"""
-const page = at("#projects").page;
-mod.draw(at("#projects"));
+const docs = copy(ALL);
+const last = docs.attention.finished[12];
+last.project = "/tmp/beta";
+mod.draw(at("#runs", docs));
 const view = hosts["view"];
-const jumps = withClass(view, "tile-jump");
-jumps[0].click();
-emit({tiles: page.tiles, labels: firstRow(view), tags: jumps.map(j => j.tagName),
-      went: scrolled.map(c => [c.getAttribute("data-card"), headings(c, "H2")[0]]),
-      nothing: at("#projects", {runs, attention, report, disk: []}).page.tiles.disk,
-      before: at("#projects", {}).page.tiles});
+function pickers() { return withClass(view, "runs-filters")[0].children.map(n => n.children[0]); }
+function choose(i, value) {
+  const pick = pickers()[i];
+  pick.value = value;
+  pick.listeners.change[0]();
+}
+const result = () => withClass(withClass(view, "runs-list")[0], "runs-row").map(n => n.getAttribute("href"));
+choose(0, "beta");
+const project = result();
+choose(1, "Failed");
+const empty = textsOf(withClass(view, "runs-list")[0]);
+const before = pickers()[0];
+docs.runs.runs[0].since_last_said = 314;
+mod.draw(at("#runs", docs));
+const stable = pickers()[0] === before;
+docs.attention.finished[0].at = "2026-09-24T16:07:00+00:00";
+mod.draw(at("#runs", docs));
+const chosen = pickers().map(n => n.value);
+const refreshed = result();
+choose(0, "");
+const failed = result();
+choose(1, "");
+emit({project, empty, stable, chosen, refreshed, failed, all: result().length, last: "#run-" + last.run,
+      active: withClass(withClass(view, "runs-live")[0], "runs-row").length});
 """)
-    tiles = out["tiles"]
-    assert list(tiles) == ["projects", "merged", "failed", "disk"]
-    assert out["labels"] == ["Projects", "Tasks merged", "Failed attempts", "Disk kept"]
-    assert (tiles["projects"]["figure"], tiles["projects"]["line"]) == ("3", "Each is one that has a run.")
-    assert (tiles["merged"]["figure"], tiles["merged"]["line"]) == ("4", "of 4 tasks")
-    assert (tiles["failed"]["figure"], tiles["failed"]["line"]) == ("0", "None")
-    assert (tiles["disk"]["figure"], tiles["disk"]["line"]) == ("112.9 MB", "For 2 runs, in 1 project")
-    assert out["nothing"]["empty"] == "Routemark keeps nothing on disk for any project yet."
-    assert "figure" not in out["nothing"]
-    assert all(tile == {"loaded": False, "label": tile["label"]} for tile in out["before"].values())
-    assert out["tags"] == ["BUTTON"] * 4 and out["went"] == [["projects", "Projects"]]
+    assert out["project"] == [out["last"]]
+    assert out["empty"] == ["No finished runs match these filters."]
+    assert out["stable"] and out["chosen"] == ["beta", "Failed"] and out["refreshed"] == []
+    assert out["failed"] == ["#run-20260924T153000-55aa77", "#run-20260924T152000-66bb88"]
+    assert out["all"] == 13 and out["active"] == 2
+
+
+def test_runs_numbers_only_complete_attempts_and_links_a_decision_once_even_between_polls():
+    out = node_view(r"""
+const docs = copy(ALL);
+const [tip, prev] = docs.attention.finished;
+prev.carried_on_by = tip.run;
+const task = docs.report.delegated.tasks[0];
+Object.assign(task, {run: tip.run, attempts: 2});
+const decision = docs.attention.review[0];
+docs.runs.waiting_for_a_decision = [decision];
+const page = () => at("#runs", docs).page;
+const positions = () => page().finished.rows.slice(0, 2).map(row => row.position);
+const complete = positions();
+task.attempts = 3;
+const short = positions();
+const notices = () => page().items.filter(i => i.run === decision.run && i.kind !== "question").map(i => i.href);
+const both = notices();
+docs.attention = null;
+emit({complete, short, both, fallback: notices(), run: decision.run});
+""")
+    assert out["complete"] == ["2 of 2", "1 of 2"] and out["short"] == [None, None]
+    assert len(out["both"]) == 1 and out["both"][0].startswith("waiting-")
+    assert out["fallback"] == ["run-" + out["run"]]
+
+
+def test_projects_opens_with_results_and_live_work_then_keeps_folders_and_counting_under_details():
+    out = node_view(FAKE_DOM + r"""
+const docs = copy(ALL);
+docs.runs.unreadable = [];
+docs.attention.could_not_say = [];
+mod.draw(at("#projects", docs));
+const view = hosts["view"];
+const entries = withClass(view, "projects-row");
+const folds = withClass(view, "brief-fold");
+emit({labels: withClass(view, "brief-cell").map(n => headings(n, "H2")[0]), figures: withClass(view, "brief-num").map(textsOf),
+      names: entries.map(e => e.getAttribute("href")), rows: entries.map(textsOf),
+      folders: withClass(view, "projects-storage").map(textsOf), folds: folds.map(f => f.open === true),
+      summaries: withClass(view, "fold-summary").map(textsOf),
+      lead: withClass(view, "projects-queue")[0].getAttribute("href"),
+      before: at("#projects", {}).page.table.loaded, empty: at("#projects", {...docs, disk: []}).page.disk});
+""")
+    assert out["labels"] == ["Tasks merged", "Delegate tokens", "Failed attempts", "Running now"]
+    assert out["figures"] == [["4", "of 4"], ["247k"], ["0"], ["2"]]
+    assert out["names"][:2] == ["#project-proj", "#project-proj~2"]
+    assert "Last ·\u2009 same-line pair demo" in out["rows"][0] and "Now ·\u2009 models refactor" in out["rows"][1]
+    assert "2 running" in out["rows"][1] and out["lead"] == "#waiting"
+    assert "4 of 4" in out["rows"][0] and "All 4 merges" in out["rows"][0]
+    assert out["folds"] == [False, False]
+    assert out["summaries"][0] == ["Folders, storage and failed attempts", "112.9 MB kept ·\u2009 Whole record"]
+    assert out["summaries"][1][0] == "How these figures are counted"
+    assert out["folders"][0][0] == "/private/tmp/rm-r23-fan/proj"
+    assert all(folder[0] not in row for folder, row in zip(out["folders"], out["rows"]))
+    assert "4 failed attempts" in out["folders"][1]
+    assert out["before"] is False and out["empty"] is None
+
+
+def test_project_filters_only_change_the_list_and_keep_the_selection_on_refresh():
+    out = node_view(FAKE_DOM + r"""
+const docs = copy(ALL);
+docs.attention = {asking: [attention.asking[0]], skills: attention.skills};
+docs.runs.live_together = [];
+docs.runs.unreadable = [];
+mod.draw(at("#projects", docs));
+const view = hosts["view"];
+function names() { return withClass(view, "projects-row").map(n => n.getAttribute("href")); }
+function chooseFilter(n) {
+  const pick = withClass(view, "delegates-select")[0].children[0].children[0];
+  pick.selectedIndex = n;
+  pick.listeners.change[0]();
+  return names();
+}
+const queue = withClass(view, "projects-queue")[0];
+const queued = chooseFilter(1), live = chooseFilter(2), merged = chooseFilter(3);
+docs.report.projects[0].tokens_moved_to_delegate_tasks = 2;
+docs.report.delegated.merged_totals.tokens_moved_to_delegate_tasks = 2;
+mod.draw(at("#projects", docs));
+const refreshed = names();
+const coverage = textsOf(view).filter(t => t === "2 of 4 merges").length;
+const all = chooseFilter(0);
+emit({queued, live, merged, refreshed, all, coverage, lead: queue.getAttribute("href"),
+      summary: textsOf(withClass(view, "brief-num")[3])});
+""")
+    assert out["queued"] == out["live"] == ["#project-proj~2"]
+    assert out["merged"] == out["refreshed"] == ["#project-proj"]
+    assert len(out["all"]) == 3 and out["coverage"] == 2
+    assert out["lead"].startswith("#waiting-question~") and out["summary"] == ["2"]
+
+
+def test_project_bars_are_relative_to_each_project_and_missing_readings_are_not_zero():
+    out = node_view(FAKE_DOM + r"""
+const r = copy(report);
+const first = r.projects[0];
+r.projects.push({...first, project:"/smaller", merged:1, chains_total:2, tokens_moved_to_delegate:null,
+                 tokens_moved_to_delegate_tasks:0});
+mod.draw(at("#projects", {report:r}));
+const view = hosts["view"];
+const rows = withClass(view, "projects-row");
+const bars = withClass(view, "fill-merged").map(n => n.getAttribute("width"));
+const missing = textsOf(rows[1]);
+const running = textsOf(withClass(view, "brief-num")[3]);
+mod.draw(at("#projects", {report:{projects:[], delegated:{chains_total:0, merged:0}}, runs:{runs:[]}, attention:{}}));
+emit({bars, missing, running, empty: textsOf(view), metrics: withClass(view,"brief-num").length});
+""")
+    assert out["bars"] == ["100.00%", "50.00%"]
+    assert "No readings" in out["missing"] and "—" in out["missing"]
+    assert "Unknown" in out["missing"] and out["running"] == ["—"]
+    assert "Projects appear here after their first run." in out["empty"] and out["metrics"] == 0
 
 
 # ---------------------------------------------------------------- opened lines stay open
@@ -3578,7 +4127,7 @@ emit(seen);
     assert out == {"atFirst": [False, False], "drawnAgain": True, "stillOpen": [True, True, False],
                    "closedStays": [False, True], "elsewhere": 0, "back": [False, True], "definition": True}
     js = _read("console.js")
-    assert "Storage" not in js, "what is open is kept in memory only"
+    assert "localStorage" not in js and "sessionStorage" not in js, "what is open is kept in memory only"
 
 
 # ---------------------------------------------------------------- fields the page never read (U2)
@@ -3715,16 +4264,18 @@ def test_a_poll_that_changed_nothing_leaves_the_view_as_it_was():
     """B1: the view is drawn again only when what it shows changed, so a selection or a focus survives."""
     out = node_view(FAKE_DOM + r"""
 mod.draw(at("#overview"));
-const before = hosts["view"].children.slice();
+const before = withClass(hosts.view, "brief-live")[0];
+const picker = hosts.window.parent;
 mod.draw(at("#overview", copy(ALL)));
-const same = hosts["view"].children.length === before.length && hosts["view"].children.every((el, i) => el === before[i]);
+const same = withClass(hosts.view, "brief-live")[0] === before;
 const changed = copy(ALL);
 changed.attention.asking.push({run: "20260924T210000-ee0011", project: "/p", harness: "opencode", number: 1, at: NOW,
   question: "A new question?", cut: false, run_ended: false, command: "routemark answer --run 20260924T210000-ee0011"});
 mod.draw(at("#overview", changed));
-emit({same, redrawn: hosts["view"].children[0] !== before[0], shown: hosts["view"].textContent.includes("question 1")});
+emit({same, redrawn: withClass(hosts.view, "brief-live")[0] !== before, shown: hosts.view.textContent.includes("3 questions"),
+      kept: picker === hosts.window.parent && hosts.view.contains(picker)});
 """)
-    assert out == {"same": True, "redrawn": True, "shown": True}
+    assert out == {"same": True, "redrawn": True, "shown": True, "kept": True}
 
 
 def test_every_panel_says_something_before_and_after_its_document_loads():
@@ -3752,9 +4303,9 @@ const empty = {
 emit({before: panels({}), loaded: panels(empty), reading: mod.READING,
       text: hosts["view"].textContent});
 """)
-    assert len(out["before"]) == 7 and all(said for _, said in out["before"])
-    assert len(out["loaded"]) == 7 and all(said for _, said in out["loaded"])
-    for sentence in ("Nothing is waiting on you.", "Nothing is running.", "No task has finished yet.",
+    assert len(out["before"]) == 5 and all(said for _, said in out["before"])
+    assert len(out["loaded"]) == 5 and all(said for _, said in out["loaded"])
+    for sentence in ("Nothing waiting", "No runs in progress", "No task has finished yet.",
                      "No attempt has failed or been sent back.", "No delegate has been used yet.", "No project has a run yet.",
                      "Nothing has finished yet."):
         assert sentence in out["text"], sentence
@@ -3763,7 +4314,7 @@ emit({before: panels({}), loaded: panels(empty), reading: mod.READING,
 # ---------------------------------------------------------------- the loop: documents, ended, last looked, theme
 
 
-def test_the_ended_line_holds_until_every_documents_latest_request_succeeded():
+def test_the_warning_names_just_the_failed_documents_until_their_next_success():
     out = run_node(JS_PRELUDE + FAKE_DOM + WIRED + r"""
 (async () => {
   const wired = load();
@@ -3777,8 +4328,8 @@ def test_the_ended_line_holds_until_every_documents_latest_request_succeeded():
   answer("/api/report", {});
   answer("/api/disk", []);
   await flush();
-  seen.shown = ended.hidden === false && ended.textContent.startsWith(wired.ENDED_LINE) &&
-               codes(ended).join() === "routemark console";
+  seen.shown = ended.hidden === false && ended.textContent.includes("Queue and recent activity") &&
+               !ended.textContent.includes(wired.ENDED_LINE) && !codes(ended).length;
   const fast = timers.filter(t => t.ms === 5000);
   const slow = timers.filter(t => t.ms === 60000);
   seen.timers = fast.length === 1 && slow.length === 1;
@@ -3791,7 +4342,8 @@ def test_the_ended_line_holds_until_every_documents_latest_request_succeeded():
   answer("/api/report", {});
   answer("/api/disk", null);
   await flush();
-  seen.again = ended.hidden === false;
+  seen.again = ended.hidden === false && ended.textContent.includes("Storage") &&
+               ended.textContent.includes("Last updated") && !codes(ended).length;
   slow[0].fn();
   answer("/api/report", {});
   answer("/api/disk", []);
@@ -3858,7 +4410,7 @@ def test_an_ask_that_fails_frees_its_document_so_the_next_tick_asks_again():
   answer("/api/report", 503);
   answer("/api/disk", null);
   await flush();
-  seen.saidEnded = ended.hidden === false;
+  seen.saidEnded = !ended.hidden && codes(ended).join() === "routemark console";
   fire(fast, 1);
   fire(slow, 1);
   await flush();
@@ -3870,7 +4422,8 @@ def test_an_ask_that_fails_frees_its_document_so_the_next_tick_asks_again():
   fire(slow, 2);
   await flush();
   seen.oneStillOut = [asksOf("/api/runs"), asksOf("/api/attention"), asksOf("/api/report"), asksOf("/api/disk")];
-  seen.stillSaysEnded = ended.hidden === false;
+  seen.stillPartial = !ended.hidden && !codes(ended).length && ended.textContent.includes("Storage") &&
+                      !ended.textContent.includes("Report could not");
   answer("/api/attention", attention); answer("/api/disk", disk);
   await flush();
   seen.hiddenOnceAllAnswered = ended.hidden === true;
@@ -3880,7 +4433,7 @@ def test_an_ask_that_fails_frees_its_document_so_the_next_tick_asks_again():
     assert out["saidEnded"] is True
     assert out["afterFailures"] == [2, 2, 2, 2], "a failed ask frees the name"
     assert out["oneStillOut"] == [3, 2, 3, 2], "an answered name is asked again; one still out is not"
-    assert out["stillSaysEnded"] is True
+    assert out["stillPartial"] is True
     assert out["hiddenOnceAllAnswered"] is True
 
 
@@ -4438,6 +4991,84 @@ function inFlight() {
 """
 
 
+def test_project_separates_live_work_from_finished_tasks_and_counts_only_first_attempt_merges():
+    out = node_view(IN_FLIGHT + FAKE_DOM + r"""
+const docs = inFlight();
+const [open, merged] = docs.report.delegated.tasks;
+const first = {...merged, run:"20260924T000000-ff0002", attempts:1};
+const abandoned = {...first, run:"20260924T000000-ff0003", outcome:"abandoned", tokens_moved_to_delegate:null};
+docs.report.delegated.tasks.push(first, abandoned);
+Object.assign(docs.report.projects[0], {chains_total:4, merged:2, abandoned:1, tokens_moved_to_delegate_tasks:1});
+docs.runs = {runs:[{...runs.runs[0], project:open.project, run:open.run}]};
+docs.attention = {asking:[{...attention.asking[0], project:open.project, run:open.run}]};
+mod.draw(at("#project-proj", docs));
+const view = hosts["view"];
+const metrics = () => withClass(view, "brief-num").map(textsOf);
+const folds = withClass(view, "brief-fold");
+const facts = {labels:withClass(view,"brief-cell").map(n => headings(n,"H2")[0]), metrics:metrics(), summary:withClass(view,"brief-sub").map(textsOf),
+               tasks:withClass(view,"detail-task").map(n => n.getAttribute("href")),
+               run:withClass(view,"detail-live")[0].getAttribute("href"),
+               lead:withClass(view,"detail-focus")[0].getAttribute("href"),
+               open:withClass(view,"detail-open").length, closed:folds.every(f => !f.open),
+               detail:folds.map(textsOf), dots:withClass(view,"dots").length};
+docs.runs.runs = [];
+docs.attention.asking = [];
+first.attempts = null;
+mod.draw(at("#project-proj", docs));
+emit({facts, unknown:metrics()[1], hidden:withClass(view,"detail-open").map(n => n.getAttribute("href")),
+      missing:withClass(view,"brief-summary").map(textsOf)});
+""")
+    shown = out["facts"]
+    assert shown["labels"] == ["Tasks merged", "First-attempt merges", "Delegate tokens", "Running now"]
+    assert shown["metrics"] == [["2", "of 4"], ["1", "of 2"], ["247k"], ["1"]]
+    assert shown["summary"][1:] == [["1 merged after retries"], ["1 of 2 merges"], ["1 in the queue"]]
+    assert shown["run"] == "#run-20260924T200000-ff0001" and shown["open"] == 0
+    assert shown["lead"].startswith("#waiting-question~20260924T200000-ff0001~")
+    assert shown["tasks"] == ["#run-20260924T013743-c1d64d", "#run-20260924T000000-ff0002", "#run-20260924T000000-ff0003"]
+    assert shown["closed"] and shown["dots"] == 0 and "4 attempts on 3 finished tasks" in shown["detail"][1]
+    assert out["unknown"] == ["—"] and out["hidden"] == [shown["run"]]
+    assert ["Attempts unavailable"] in out["missing"]
+
+
+def test_project_filters_before_folding_older_tasks_and_remembers_each_projects_own_view():
+    out = node_view(FAKE_DOM + r"""
+const docs = copy(ALL);
+const rows = docs.report.delegated.tasks;
+for (let j=0; j<3; j++) {
+  rows.push({...rows[0], run:"20260924T010000-ff000"+j, attempts:1, outcome:j===2?"abandoned":"merged"});
+}
+Object.assign(docs.report.projects[0], {chains_total:7, merged:6, abandoned:1});
+mod.draw(at("#project-proj", docs));
+const view = hosts["view"];
+function recent() {
+  const body = withClass(view, "detail-body")[0];
+  return body.children.filter(n=>n.classes.includes("detail-task")).map(n=>n.getAttribute("href"));
+}
+function choose(index) {
+  const filter = withClass(view,"delegates-select")[0].children[0].children[0];
+  filter.selectedIndex = index;
+  filter.listeners.change[0]();
+  return recent();
+}
+const earlier = withClass(view,"brief-fold")[0];
+const before = [recent(),withClass(earlier,"detail-task").length,!!earlier.open];
+earlier.open = true;
+const one = choose(2);
+const restored = choose(0).length===5 && withClass(view,"brief-fold")[0].open;
+choose(2);
+mod.draw(at("#project-proj~2",docs));
+const other = {heading:headings(view,"H1"), runs:withClass(view,"running-row").length,
+               waiting:withClass(view,"waiting-row").length, failures:withClass(view,"detail-failure").length};
+mod.draw(at("#project-proj",docs));
+emit({before, one, restored, other, back:recent(), title:headings(view,"H1"), metrics:withClass(view,"brief-num").map(textsOf)});
+""")
+    assert len(out["before"][0]) == 5 and out["before"][1:] == [2, False]
+    assert out["one"] == out["back"] == ["#run-20260924T010000-ff0002"] and out["restored"]
+    assert out["metrics"][0] == ["6", "of 7"]
+    assert "rm-demo/proj" in out["other"]["heading"][0] and "rm-r23-fan/proj" in out["title"][0]
+    assert out["other"]["runs"] == 2 and out["other"]["waiting"] > 1 and out["other"]["failures"] == 4
+
+
 def test_an_in_flight_tasks_attempts_are_not_counted_per_task_where_its_task_is_not():
     """The fixes run of 2026-10-01: during a running task the delegates table read "1 task, 100% merged,
     3.0 attempts per task": attempts counted the in-flight run's, tasks did not. The report's track record
@@ -4513,7 +5144,7 @@ const project = at("#project-proj", {runs, attention, report,
 mod.draw(at("#machine"));
 const texts = [];
 walk(hosts["view"], n => { if (n.nodeType === 3) texts.push(n.textContent); });
-// Finding 2 of track C's review: the project's Disk tile's note, tested where it is DRAWN.
+// Finding 2 of track C's review: the project's storage note, tested where it is DRAWN.
 mod.draw(at("#project-proj", {runs, attention, report,
                               disk: [{project: "/private/tmp/rm-r23-fan/proj", bytes: 1500, runs: 2}]}));
 const projectTexts = [];
@@ -4638,3 +5269,265 @@ emit({with_, without, others});
     assert CARRY_ON_NOTE not in out["without"]["notes"]
     assert [command[0] for command in out["without"]["commands"]][0] == "routemark abandon --run " + FAIL_RUN
     assert CARRY_ON_NOTE not in out["others"], "a no-review entry carries no carry-on"
+
+
+def test_stacked_queue_moves_to_the_selected_detail_and_back_without_jumping_on_poll():
+    out = run_node(JS_PRELUDE + FAKE_DOM + WIRED + r"""
+(async () => {
+  window.matchMedia = () => ({matches: true});
+  location.hash = "#waiting";
+  load();
+  answer("/api/runs", runs); answer("/api/attention", attention);
+  await flush();
+  const view = hosts["view"];
+  const row = () => withClass(view, "queue-row")[2];
+  location.hash = row().getAttribute("href");
+  window.listeners.hashchange[0]();
+  const atDetail = () => document.activeElement === withClass(view, "detail")[0];
+  const opened = atDetail() && scrolled.at(-1) === document.activeElement;
+  const back = withClass(view, "queue-back")[0];
+  if (back) back.click();
+  const returned = document.activeElement === row() && scrolled.at(-1) === row();
+  const count = scrolled.length;
+  answer("/api/report", report); answer("/api/disk", disk);
+  await flush();
+  const stayed = scrolled.length === count;
+  row().click(); // Same fragment, no hashchange.
+  emit({opened, returned, stayed, reopened: atDetail()});
+})();
+""")
+    assert out == dict(opened=True, returned=True, stayed=True, reopened=True)
+
+
+def test_both_local_pages_have_five_mobile_destinations_and_a_theme_switch():
+    for page in ("index.html", "team.html"):
+        html = _read(page)
+        bar = re.search(r'<nav class="tabbar"[^>]*>(.*?)</nav>', html, re.S)
+        assert bar, page
+        assert [href.lstrip("/") for href in re.findall(r'href="([^"]+)"', bar[1])] == [
+            "#overview", "#machine", "#projects", "#runs", "team"]
+        assert 'id="theme"' in html
+
+
+def test_long_harness_versions_and_jump_links_can_wrap_on_small_screens():
+    rules = _css_rules(_read("console.css"))
+
+    def declarations(selector):
+        return " ".join(body for selectors, body in rules if selector in selectors)
+
+    assert "overflow-wrap: anywhere" in declarations(".delegates-inventory .brief-summary")
+    assert "white-space: normal" in declarations(".delegates-inventory .brief-summary")
+    assert "white-space: nowrap" not in declarations(".runs-alert")
+
+
+def test_phone_bar_retains_full_names_and_has_short_labels_for_the_narrowest_screens():
+    for page in ("index.html", "team.html"):
+        bar = re.search(r'<nav class="tabbar"[^>]*>(.*?)</nav>', _read(page), re.S)[1]
+        assert re.findall(r'<span class="tab-short">([^<]+)</span>', bar) == ["Machine", "Orgs"]
+        assert 'aria-label="This machine"' in bar and 'aria-label="Organisations"' in bar
+
+
+def test_disk_usage_fits_the_card_and_the_machine_summary_wraps_the_version_sentence():
+    rules = _css_rules(_read("console.css"))
+    assert any(".tile-disk .figure" in selectors and "cqi" in body for selectors, body in rules)
+    assert all("white-space: nowrap" not in body for selectors, body in rules if ".fold-version" in selectors)
+
+
+def test_stacked_queue_does_not_jump_past_the_notice_for_a_missing_item():
+    out = run_node(JS_PRELUDE + FAKE_DOM + WIRED + r"""
+(async () => {
+  window.matchMedia = () => ({matches: true});
+  load();
+  answer("/api/runs", runs); answer("/api/attention", attention);
+  await flush();
+  location.hash = "#waiting-review~20260924T000000-aaaaaa";
+  window.listeners.hashchange[0]();
+  emit([withClass(hosts["view"], "notice").length, scrolled.length]);
+})();
+""")
+    assert out == [1, 0]
+
+
+def test_a_link_to_a_queue_item_waits_for_its_detail_and_scrolls_once():
+    out = run_node(JS_PRELUDE + FAKE_DOM + WIRED + r"""
+(async () => {
+  window.matchMedia = () => ({matches: true});
+  location.hash = "#waiting-credential~20260924T190000-00aa11";
+  load();
+  answer("/api/runs", runs);
+  await flush();
+  const before = scrolled.length;
+  answer("/api/attention", attention);
+  await flush();
+  answer("/api/report", report); answer("/api/disk", disk);
+  await flush();
+  emit([before, scrolled.length, document.activeElement === withClass(hosts["view"], "detail")[0]]);
+})();
+""")
+    assert out == [0, 1, True]
+
+
+def test_delegate_summary_recent_task_links_outcome_filter_and_disclosures():
+    out = node_view(FAKE_DOM + r"""
+const route = "#delegate-kimi-code-plan-global~k3", docs = copy(HELD);
+const row = docs.report.track_record.by_delegate[0];
+Object.assign(row, {tasks:7, merged:6, abandoned:1, attempts:9, tokens_moved_to_delegate_tasks:4});
+const tasks = docs.report.delegated.tasks;
+tasks.push(...["fifth", "sixth", "seventh"].map(run=>({...tasks[0],run})));
+tasks[6].outcome="abandoned";
+mod.draw(at(route, docs));
+const view=hosts.view;
+const historyBody=withClass(view, "detail-body")[0];
+const first=historyBody.children.filter(n=>n.classes.includes("detail-task"));
+const earlier=withClass(historyBody,"brief-fold")[0];
+const initial={metrics:withClass(view,"brief-num").map(textsOf), texts:textsOf(view),
+               closed:withClass(view,"brief-fold").every(n=>!n.open),
+               links:first.map(n=>[n.tagName,n.getAttribute("role"),n.getAttribute("href")]),
+               more:withClass(earlier,"detail-task").length};
+const filter=withClass(view,"delegates-select")[0].children[0].children[0];
+function choose(i){filter.selectedIndex=i;filter.listeners.change[0]();}
+earlier.open=true;
+choose(2);
+const filtered=withClass(historyBody,"detail-task").map(n=>n.getAttribute("href"));
+choose(0);
+const restored=withClass(historyBody,"brief-fold")[0].open;
+Object.assign(row,{too_few_to_compare:true,tokens_moved_to_delegate:null,tokens_moved_to_delegate_tasks:0});
+mod.draw(at(route,docs));
+emit({initial,filtered,restored,limited:textsOf(view),unmeasured:withClass(view,"brief-num").map(textsOf)});
+""")
+    initial = out["initial"]
+    assert initial["metrics"] == [["6", "of 7"], ["1.3"], ["247k"]]
+    assert "4 of 6 merges measured" in initial["texts"]
+    assert initial["closed"] and initial["more"] == 2 and len(initial["links"]) == 5
+    assert all(tag == "A" and role is None and href.startswith("#run-") for tag, role, href in initial["links"])
+    assert out["filtered"] == ["#run-seventh"] and out["restored"]
+    assert "Too few finished tasks to compare this delegate yet." in out["limited"]
+    assert "No readings" in out["limited"] and out["unmeasured"][-1] == ["—"]
+
+
+def test_controller_detail_links_to_the_merged_attempt_and_filters_only_its_history():
+    out = node_view(FAKE_DOM + r"""
+const docs = copy(HELD), route = "#controller-claude-code";
+mod.draw(at("#controllers", docs));
+const view = hosts.view;
+const links = withClass(view, "controller-link").map(n => n.getAttribute("href"));
+const model = at(route, docs);
+mod.draw(model);
+const metrics = () => withClass(view, "brief-num").map(textsOf);
+const current = {metrics:metrics(), text:textsOf(view), first:withClass(view,"detail-task")[0].getAttribute("href"),
+                 closed:withClass(view, "brief-fold").every(n=>!n.open), count:withClass(view,"model-live").length};
+const usage = docs.report.claude_usage;
+for (let i=0; i<3; i++) {
+  const project = "/work/demo", run = "merge-"+i;
+  usage.tasks.push({...usage.tasks[1], run, runs:[run], project});
+  docs.report.delegated.tasks.push({...docs.report.delegated.tasks[1], run, project});
+}
+mod.draw(at(route,docs));
+const history = withClass(view,"detail-body")[0], earlier = withClass(history,"brief-fold")[0];
+const before = metrics();
+const projectFilter = withClass(view,"delegates-select")[0].children[0].children[0];
+projectFilter.selectedIndex = 2;
+projectFilter.listeners.change[0]();
+emit({current, links, before, after:metrics(), more:withClass(earlier,"detail-task").length,
+      filtered:withClass(history,"detail-task").map(n=>n.getAttribute("href")),
+      missing:at("#controller-missing",docs).page, empty:at("#controller-codex",docs).page});
+""")
+    assert out["links"] == ["#controller-claude-code", "#controller-codex"]
+    current = out["current"]
+    assert current["metrics"] == [["4"], ["24,750", "fresh tokens"], ["1"]]
+    assert current["closed"] and current["count"] == 1
+    assert current["first"] == "#run-20260924T013743-c1d64d"
+    for words in ("31,386", "74,745", "Approx. · 3 of 4 merges measured", "1 merge has no Controller token reading.",
+                  "2.1.288 (Claude Code)", "2.1.289 · today, 01:52", CONTROLLER_CACHE):
+        assert words in current["text"]
+    assert out["before"] == out["after"] and out["more"] == 2
+    assert out["filtered"] == ["#run-merge-0", "#run-merge-1", "#run-merge-2"]
+    assert out["missing"]["back"] == {"label": "Controllers", "href": "controllers"}
+    assert out["empty"]["rows"] == [] and out["empty"]["direct"] == {} and len(out["empty"]["open"]) == 1
+
+
+def test_controller_detail_keeps_full_task_usage_separate_and_uses_only_its_own_readings():
+    out = node_view(FAKE_DOM + r"""
+const docs = copy(HELD), usage = docs.report.claude_usage;
+usage.headline.by_controller = {
+  "claude-code":{who:"Claude",tasks:2,loop_per_task:0,fresh_per_task:500,without_loop:1},
+  codex:{who:"Codex",tasks:1,loop_per_task:null,fresh_per_task:37215,without_loop:1}
+};
+Object.assign(usage.tasks[0], {controller:"codex", who:"Codex", loop:null, fresh:37215});
+Object.assign(usage.tasks[1], {loop:0, fresh:500});
+usage.tasks[2].loop=null;
+function show(id) {
+  const model = at("#controller-"+id, docs);
+  mod.draw(model);
+  return {metrics:withClass(hosts.view,"brief-num").map(textsOf), text:textsOf(hosts.view),
+          history:textsOf(withClass(hosts.view,"detail-history")[0] || hosts.view)};
+}
+const claude=show("claude-code"), codex=show("codex");
+delete docs.report.claude_usage;
+emit({claude,codex,absent:show("claude-code")});
+""")
+    assert out["claude"]["metrics"] == [["3"], ["0", "fresh tokens"], ["1"]]
+    assert "37,215" not in " ".join(out["claude"]["text"])
+    assert "1 merge has a full task reading only. The average excludes this work." in out["claude"]["text"]
+    assert out["codex"]["metrics"] == [["1"], ["—"], ["0"]]
+    assert "37,215 fresh tokens" in " ".join(out["codex"]["text"])
+    assert "Attempts" in out["codex"]["history"] and "Controller tokens" not in out["codex"]["history"]
+    assert out["absent"]["metrics"] == [["Unknown"], ["—"], ["Unknown"]]
+
+
+def test_overview_uses_same_queue_owners_as_details_and_keeps_focus_on_the_expanded_row():
+    out = node_view(FAKE_DOM + r"""
+const previous = at("#overview", ALL);
+mod.draw(previous);
+const view = hosts.view;
+const first = withClass(view, "brief-task")[0];
+const same = () => withClass(view, "waiting-row").find(a => a.getAttribute("href") === first.getAttribute("href"));
+same().focus();
+const docs = copy(ALL);
+docs.attention.now = "2026-09-24T21:05:00+00:00";
+docs.attention.asking[0].question = "Updated question";
+mod.draw(at("#overview", docs));
+const queue = at("#waiting", docs).page.items;
+emit({owners: previous.page.waiting.owners, groups: queue.map(it => it.group),
+      focus: same() === document.activeElement, refreshed: view.textContent.includes("Updated question")});
+""")
+    assert out["focus"] and out["refreshed"]
+    labels = {"person": "for you", "controller": "for the Controller", "info": "for information"}
+    assert out["owners"] == " · ".join(
+        f"{out['groups'].count(group)} {label}" for group, label in labels.items() if group in out["groups"]
+    )
+
+
+def test_the_overview_summary_respects_partial_token_coverage_and_missing_counts():
+    out = node_view(FAKE_DOM + r"""
+const docs = copy(ALL);
+const d = docs.report.delegated;
+const summary = () => at("#overview", docs).page.summary;
+d.merged = 4;
+d.merged_at_the_first_attempt = 3;
+d.merged_after_more_than_one = 1;
+d.merged_totals.tokens_moved_to_delegate = 1122;
+d.merged_totals.tokens_moved_to_delegate_tasks = 2;
+const partial = summary();
+delete d.merged_at_the_first_attempt;
+delete d.merged_totals.tokens_moved_to_delegate_tasks;
+const missing = summary();
+d.merged = 0;
+emit({partial, missing, none: summary()});
+""")
+    assert out["partial"] == "4 tasks merged, 3 on the first attempt. Delegates used 1,122 tokens on 2 of those 4 tasks."
+    assert out["missing"] == "4 tasks merged."
+    assert out["none"] is None
+
+
+def test_getting_started_copies_the_displayed_prompt():
+    out = node_view(FAKE_DOM + r"""
+const screen = at("#overview", ALL);
+screen.page.firstUse = true;
+mod.draw(screen);
+const box = withClass(hosts.view, "brief-start")[0];
+withClass(box, "copy")[0].click();
+emit({words: withClass(box, "say-words")[0].textContent, copied});
+""")
+    assert out["words"].startswith("What can Routemark use")
+    assert out["copied"] == [out["words"]]

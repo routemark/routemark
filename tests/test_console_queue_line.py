@@ -235,9 +235,11 @@ function withClass(el, cls) {
 function queueLinesIn(route) {
   mod.draw(at(route, docs));
   const lines = [];
-  for (const table of withClass(hosts["view"], "t-finished")) {
+  const overview = route === "#overview";
+  for (const table of withClass(hosts["view"], overview ? "brief-recent" : "runs-list")) {
     for (const node of withClass(table, "queue-shows")) {
-      lines.push({tag: node.tagName, classes: node.classes, inRow: node.parent.classes.includes("tr")});
+      lines.push({tag: node.tagName, classes: node.classes,
+                  inRow: node.parent.classes.includes(overview ? "brief-row" : "runs-note")});
     }
   }
   return lines;

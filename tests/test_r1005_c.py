@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "charter"))
 
 import routemark_driver as routemark  # noqa: E402
 from conftest import Machine  # noqa: E402
-from test_console_page import node_view  # noqa: E402
+from test_console_page import FAKE_DOM, node_view  # noqa: E402
 
 from routemark import report  # noqa: E402
 
@@ -232,18 +232,24 @@ function names(pairs) {
   const rp = at("#runs", docs).page;
   const p = at("#projects", docs).page;
   const run = at("#run-" + runDoc.run, docs).page;
+  mod.draw(at("#overview", docs));
+  const brief = withClass(hosts.view, "brief-queue")[0];
+  const lead = withClass(brief, "brief-note")[0].textContent.split(" ·")[0];
+  mod.draw(at("#waiting", docs));
+  const queue = withClass(hosts.view, "queue-line").map(textsOf).filter(row => row[0] !== "Skills");
+  mod.draw(at("#run-" + runDoc.run, docs));
   const out = {
     projects: p.table.rows.map(r => [r.name, r.href]),
     overviewProjects: o.projects.rows.map(r => r.name),
     running: o.tiles.running.where,
     runningRows: o.running.rows.map(r => r.project),
-    bar: o.bar.chips.map(c => c.words.split(" ·")[0]),
+    lead, queue: queue.map(row => row[1]),
     waiting: w.items.filter(i => i.kind !== "skills").map(i => [i.project, i.title.split(" · ")[0]]),
     detail: w.detail.heading.split(": ")[0],
     finished: rp.finished.rows.map(r => r.project),
     decisions: rp.decisions.map(r => r.project),
     runCrumb: run.crumbs[1].label,
-    runSub: run.sub.split(" · ")[0],
+    renderedCrumb: textsOf(withClass(hosts.view, "crumbs")[0])[2],
     projectPages: p.table.rows.map(r => at("#" + r.href, docs).page.name),
     disk: at("#machine", docs).page.disk.rows.map(r => r.name),
   };
@@ -253,19 +259,19 @@ function names(pairs) {
 
 
 def _page(pairs):
-    return node_view(PAGE_NAMES + f"emit(names({json.dumps(pairs)}));")
+    return node_view(FAKE_DOM + PAGE_NAMES + f"emit(names({json.dumps(pairs)}));")
 
 
 def _every_name_of(out, demo, fan):
     """Everything the page says of DEMO's runs is `demo`, of FAN's run `fan`."""
     assert out["running"] == "On " + demo, out["running"]
     assert set(out["runningRows"]) == {demo}, out
-    assert set(out["bar"]) == {demo}, out
+    assert out["lead"] == demo and set(out["queue"]) == {demo}, out
     assert {name for name, _ in out["waiting"]} == {demo} and {title for _, title in out["waiting"]} == {demo}, out
     assert out["detail"] == demo, out
     assert set(out["finished"]) == {demo}, out
     assert set(out["decisions"]) <= {demo}, out
-    assert out["runCrumb"] == fan and out["runSub"] == fan, out
+    assert out["runCrumb"] == fan and out["renderedCrumb"] == fan, out
 
 
 def test_on_the_page_two_projects_sharing_a_last_folder_each_say_their_parent_folder():

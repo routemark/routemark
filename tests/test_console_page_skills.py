@@ -12,11 +12,10 @@ and skill.json (one skill's files, each as its lines). The rules tested here, on
 tests/test_console_page.py, which this file's tests run under (its prelude, its fake DOM that refuses
 anything but text, its wired loop):
 
-- `/api/skills` is asked while the address is the section's overview (for its Skills tile) or its Skills
-  page, never from a poll, never twice at once, and again only when what the page holds is older than a
-  minute. `/api/skill/WHERE/NAME` is asked when that skill's page is opened and, while it stays open, again
-  by the once-a-minute poll, as an open run's document is. Neither decides the ended line. A skill has a page
-  of its own only where its name is one the console gives a skill's text at.
+- The skills library is shared by This machine, Skills and one skill's page. The last also reads
+  its own files. Only an open skill refreshes both from the minute poll. No overlapping requests.
+  Neither decides the ended line. A skill has a page of its own only where its name is one the
+  console gives a skill's text at.
 - Counts first; a line opens in place and stays open across a redraw; a document the page does not hold is
   said to be being read and nothing is a nought; any part of either document can be null or missing. On one
   skill's page each file is such a line: SKILL.md open when the page is first shown, the others closed.
@@ -88,19 +87,13 @@ def test_the_skills_page_opens_with_its_counts():
     assert page["unsaid"] == []
     tiles = page["tiles"]
     assert list(tiles) == ["shipped", "own", "controllers"]
-    assert tiles["shipped"] == {"loaded": True, "label": "Shipped with Routemark", "figure": "4", "side": None,
-                                "line": "taken from 0.1.0b21", "notes": [],
-                                "jump": {"card": "shipped", "label": "The shipped skills"}}
-    assert tiles["own"] == {"loaded": True, "label": "Made on this machine", "figure": "4", "side": None,
-                            "line": "2 additions · 2 skills of their own", "notes": [],
-                            "jump": {"card": "own", "label": "The skills made here"}}
+    assert tiles["shipped"] == {"label": "Shipped with Routemark", "figure": "4", "line": "From 0.1.0b21"}
+    assert tiles["own"] == {"label": "Made on this machine", "figure": "4", "line": "2 additions · 2 standalone"}
     assert tiles["controllers"] == [
-        {"loaded": True, "label": "Linked into Claude Code", "figure": "7", "side": None,
-         "line": "None not linked or left alone", "notes": ["Its skills folder: /Users/someone/.claude/skills"],
-         "jump": None},
-        {"loaded": True, "label": "Linked into Codex", "figure": "5", "side": None,
-         "line": "1 not linked · 1 left alone", "notes": ["Its skills folder: /Users/someone/.codex/skills"],
-         "jump": None}]
+        {"label": "Claude Code", "figure": "7", "empty": None, "dir": "/Users/someone/.claude/skills",
+         "line": None, "notLinked": 0, "leftAlone": 0},
+        {"label": "Codex", "figure": "5", "empty": None, "dir": "/Users/someone/.codex/skills",
+         "line": "1 not linked · 1 left alone", "notLinked": 1, "leftAlone": 1}]
     # Something is not linked, so the one command that links it is offered once, with whose it is as the
     # document says.
     assert page["install"] == {
@@ -136,17 +129,17 @@ emit({one: page(one), none: page(none), linked: page(linked).install, bare: page
       bareAndGone: page(bareAndGone).install, hollow: [page(hollow).tiles.shipped, page(hollow).shipped.empty]});
 """)
     one, none = out["one"], out["none"]
-    assert one["tiles"]["own"]["line"] == "1 addition · 1 skill of its own"
-    assert one["tiles"]["controllers"][1]["line"] == "2 not linked · none left alone"
+    assert one["tiles"]["own"]["line"] == "1 addition · 1 standalone"
+    assert one["tiles"]["controllers"][1]["line"] == "2 not linked"
     assert one["install"]["said"] == [
         "1 skill is not linked into Claude Code; 2 skills are not linked into Codex. " + INSTALL_DOES]
     assert "figure" not in none["tiles"]["own"]
     assert none["tiles"]["own"]["empty"] == "No skill has been made on this machine yet."
-    assert none["tiles"]["shipped"]["line"] == "the version it was taken from is not recorded"
+    assert none["tiles"]["shipped"]["line"] == "Version unknown"
     first, second = none["tiles"]["controllers"]
-    assert "figure" not in first and first["empty"] == "No skill is linked into it."
-    assert "figure" not in second and second["empty"] == "The console's answer does not say how many."
-    assert second["line"] == "1 left alone" and second["notes"] == []
+    assert first["figure"] == "0" and first["empty"] is None
+    assert second["figure"] is None and second["empty"] == "Link count unknown"
+    assert second["line"] == "1 left alone" and second["dir"] is None
     assert out["linked"] is None, "nothing is not linked: the command is not offered"
     assert out["bare"] == {"said": ["1 skill is not linked into Codex."], "commands": []}
     assert out["bareAndGone"] == {"said": [NOT_COPIED], "commands": []}
@@ -156,10 +149,10 @@ emit({one: page(one), none: page(none), linked: page(linked).install, bare: page
     assert card == "Routemark's copy of its skills holds none."
 
 
-# ---------------------------------------------------------------- the Skills page: its two cards
+# ---------------------------------------------------------------- the Skills page: the two sources in the library
 
 
-def test_the_shipped_card_has_a_line_per_skill_with_its_description_and_whether_it_has_an_addition_here():
+def test_the_shipped_list_has_a_line_per_skill_with_its_description_and_additions():
     skills = _fixture("skills.json")
     page = _page("#skills")
     shipped = page["shipped"]
@@ -171,7 +164,7 @@ def test_the_shipped_card_has_a_line_per_skill_with_its_description_and_whether_
         "key": "shipped/routemark", "where": "shipped", "name": "routemark",
         "description": "Use when the user wants work delegated to another harness, or asks how a delegation is going.",
         "href": "skill-shipped~routemark", "noPage": None,
-        "marks": [], "kindSaid": None, "changed": "today, 09:00", "linkedSaid": None, "exceptions": [],
+        "flags": [], "changed": "today, 09:00", "exceptions": [],
         "additions": [], "addsTo": None,
         "files": [{"name": "SKILL.md", "size": "8.6 kB"}, {"name": "RECOMMENDATIONS.md", "size": "11.3 kB"},
                   {"name": "REFERENCE.md", "size": "87.1 kB"},
@@ -181,19 +174,19 @@ def test_the_shipped_card_has_a_line_per_skill_with_its_description_and_whether_
         "notLinkedBecause": None, "check": None,
         "say": {"key": "say:shipped:routemark", "words": add_to("routemark"), "label": SAY_LABEL,
                 "beside": SAY_BESIDE}}
-    assert fix["marks"] == ["has an addition here"]
     assert fix["additions"] == [{"name": "routemark-fix-extension", "href": "skill-own~routemark-fix-extension"}]
     # A skill left alone in one Controller: said on its line, and its reason is the server's sentence as given.
-    assert opencode["marks"] == ["has an addition here"] and opencode["exceptions"] == [
+    assert opencode["additions"][0]["name"] == "routemark-opencode-custom"
+    assert opencode["exceptions"] == [
         {"said": "left alone in Codex", "tone": "quiet"}]
     assert opencode["links"][1] == {
         "controller": "Codex", "state": "left alone", "tone": "quiet",
         "why": "a folder of that name is already there, and it is not a link of Routemark's"}
     # A made-here skill that shares its name is no addition to it.
-    assert setup["marks"] == [] and setup["additions"] == [] and setup["key"] == "shipped/routemark-setup"
+    assert setup["additions"] == [] and setup["key"] == "shipped/routemark-setup"
 
 
-def test_the_made_here_card_says_what_each_adds_to_when_it_changed_and_where_it_is_linked():
+def test_local_skills_say_what_each_adds_to_when_it_changed_and_where_it_is_linked():
     skills = _fixture("skills.json")
     page = _page("#skills")
     own = page["own"]
@@ -203,14 +196,16 @@ def test_the_made_here_card_says_what_each_adds_to_when_it_changed_and_where_it_
     assert own["note"] == ("“Changed” is the date on a skill's files. Nothing records who changed a "
                            "skill, or why.")
     custom, extension, notes, setup = own["rows"]
-    assert [(r["name"], r["kindSaid"], r["changed"], r["linkedSaid"]) for r in own["rows"]] == [
-        ("routemark-opencode-custom", "adds to routemark-opencode", "yesterday, 18:30",
-         "linked into Claude Code and Codex"),
-        ("routemark-fix-extension", "adds to routemark-fix", "20 Sep, 11:05", "linked into Claude Code and Codex"),
-        ("release-notes", "a skill of its own", "22 Sep, 08:00", "linked into Claude Code"),
-        ("routemark-setup", "a skill of its own", "21 Sep, 16:45", "not linked")]
+    assert [(r["name"], r["changed"], r["flags"]) for r in own["rows"]] == [
+        ("routemark-opencode-custom", "yesterday, 18:30", []),
+        ("routemark-fix-extension", "20 Sep, 11:05", ["Skill check failed"]),
+        ("release-notes", "22 Sep, 08:00", []),
+        ("routemark-setup", "21 Sep, 16:45", ["Name conflict"])]
+    assert extension["addsTo"]["name"] == "routemark-fix"
+    assert all(len(r["links"]) == 2 and all(link["state"] == "linked" for link in r["links"])
+               for r in (custom, extension))
     assert custom["addsTo"] == {"name": "routemark-opencode", "href": "skill-shipped~routemark-opencode"}
-    assert custom["href"] == "skill-own~routemark-opencode-custom" and custom["marks"] == []
+    assert custom["href"] == "skill-own~routemark-opencode-custom" and custom["flags"] == []
     assert custom["say"]["words"] == change("routemark-opencode-custom")
     # Every command it names is one this version has; or what the check found, each as file, line, the
     # line's text and why.
@@ -323,50 +318,42 @@ emit({rows: rows.map(r => [r.name, r.href, r.noPage, r.say.words]),
     assert console.A_SKILL_NAME.pattern in _read("console.js")
 
 
-def test_the_skills_page_is_drawn_counts_first_then_its_two_cards():
+def test_skills_opens_with_counts_then_review_then_one_library():
     skills = _fixture("skills.json")
     out = node_view(FAKE_DOM + r"""
 mod.draw(at("#skills", SKILLED));
-const view = hosts["view"];
-const folds = withClass(view, "fold").map(f => [f.tagName, f.getAttribute("data-open"), f.children[0].tagName]);
+const view = hosts.view;
+const folds = withClass(view, "skills-item");
 const links = [];
 walk(view, n => { if (n.tagName === "A") links.push(n.attributes.href); });
 const lines = {};
-for (const f of withClass(view, "fold")) lines[f.getAttribute("data-open")] = textsOf(f.children[0]);
-emit({first: view.children.map(c => c.classes[0]), tileLabels: firstRow(view), h1: headings(view, "H1"),
-      h2: headings(view, "H2"), folds, links, lines, texts: textsOf(view), codes: codes(view),
-      pills: withClass(view, "pill").map(q => [q.textContent, q.classes.join(" ")]),
-      crumbs: withClass(view, "crumbs")[0].textContent,
-      imgs: made.filter(el => el.tagName === "IMG").length, cards: withClass(view, "card").map(c => c.getAttribute("data-card"))});
+for (const f of folds) lines[f.getAttribute("data-open")] = textsOf(f.children[0]);
+emit({first: view.children.map(c => c.classes[1]), labels: headings(withClass(view,"skills-summary")[0],"H2"), h1: headings(view, "H1"),
+      h2: headings(view, "H2"), closed: withClass(view,"fold").every(f => !f.open && f.tagName === "DETAILS" &&
+          f.children[0].tagName === "SUMMARY"), links, lines, texts: textsOf(view), codes: codes(view),
+      dateHidden: hosts.window.hidden, promptHidden: withClass(view, "skills-prompt")[0].hidden,
+      pills: withClass(view, "pill").map(q => q.textContent), imgs: made.filter(el => el.tagName === "IMG").length});
 """)
-    assert out["first"][:2] == ["page-head", "tiles"], "the figures come first, above the lists"
-    assert out["crumbs"] == "This machine/Skills"
-    assert out["h1"] == ["Skills"]
-    assert out["tileLabels"] == ["Shipped with Routemark", "Made on this machine", "Linked into Claude Code",
-                                 "Linked into Codex"]
-    assert out["h2"] == ["Shipped with Routemark", "Made on this machine"]
-    assert [card for card in out["cards"] if card] == ["shipped", "own"], "each tile's card can be scrolled to"
-    # One line per skill, each a line that opens in place with a key of its own.
-    keys = [key for tag, key, summary in out["folds"]]
-    assert all(tag == "DETAILS" and summary == "SUMMARY" for tag, key, summary in out["folds"])
-    assert keys == ["skills/shipped/" + s["name"] for s in skills["shipped"]["skills"]] + \
-                   ["skills/own/" + s["name"] for s in skills["own"]["skills"]]
-    # A shipped line: its name, its description, and that it has an addition here.
-    assert out["lines"]["skills/shipped/routemark-opencode"] == [
-        "routemark-opencode", "has an addition here", "left alone in Codex",
-        "Use before delegating through OpenCode, and when OpenCode misbehaves."]
-    # A made-here line: its name, what it adds to, when it changed, and the Controllers it is linked into.
-    assert out["lines"]["skills/own/routemark-opencode-custom"] == [
-        "routemark-opencode-custom", "adds to routemark-opencode", "changed yesterday, 18:30",
-        "linked into Claude Code and Codex"]
-    assert out["lines"]["skills/own/release-notes"] == [
-        "release-notes", "a skill of its own", "not linked into Codex", "changed 22 Sep, 08:00",
-        "linked into Claude Code"]
-    assert out["lines"]["skills/own/routemark-setup"] == [
-        "routemark-setup", "a skill of its own", "changed 21 Sep, 16:45", "not linked"]
+    assert out["first"] == ["skills-summary", "skills-review", "skills-library", "machine-details"]
+    assert out["closed"] and out["dateHidden"] and out["promptHidden"]
+    assert out["h1"] == ["Skills"] and out["h2"] == out["labels"] + ["Skill library"]
+    assert out["labels"] == ["Shipped with Routemark", "Made on this machine", "Claude Code", "Codex"]
+    lines = out["lines"]
+    assert list(lines) == ["skills/" + kind + "/" + row["name"]
+                           for kind in ("shipped", "own") for row in skills[kind]["skills"]]
+    assert lines["skills/shipped/routemark-opencode"] == [
+        "routemark-opencode", "Use before delegating through OpenCode, and when OpenCode misbehaves.",
+        "Shipped", "Claude Code", "Linked", "Codex", "Left alone"]
+    assert lines["skills/own/routemark-opencode-custom"] == [
+        "routemark-opencode-custom", skills["own"]["skills"][0]["description"], "Addition", "to routemark-opencode",
+        "Claude Code", "Linked", "Codex", "Linked"]
+    assert lines["skills/own/release-notes"][-5:] == ["Made here", "Claude Code", "Linked", "Codex", "Not linked"]
+    assert "Skill check failed" in lines["skills/own/routemark-fix-extension"]
+    assert "Name conflict" in lines["skills/own/routemark-setup"]
+    assert "Name conflict" not in lines["skills/shipped/routemark-setup"]
     texts = out["texts"]
-    for words in ("4", "taken from 0.1.0b21", "2 additions · 2 skills of their own", "7", "5",
-                  "1 not linked · 1 left alone", "Its skills folder: /Users/someone/.codex/skills",
+    for words in ("4", "From 0.1.0b21", "2 additions · 2 standalone", "7", "5", "4 skills to review",
+                  "1 not linked · 1 left alone", "/Users/someone/.codex/skills",
                   "Read-only: an update of Routemark replaces them.", "An update of Routemark never touches them.",
                   "“Changed” is the date on a skill's files. Nothing records who changed a skill, or why.",
                   # Opened: the description in full, the files with their sizes, each Controller's state.
@@ -390,16 +377,88 @@ emit({first: view.children.map(c => c.classes[0]), tileLabels: firstRow(view), h
         assert "#skill-own~" + skill["name"] in out["links"], skill["name"]
     assert out["links"].count("#skill-shipped~routemark-opencode") == 2
     assert out["links"].count("#skill-own~routemark-opencode-custom") == 2
-    assert "Read it →" in texts
+    assert texts.count("Read full skill →") == 8
     # The one command on the page is the document's own, drawn as a command; a check's line of text is text.
     assert out["codes"] == ["routemark skills install"]
-    assert {label for label, classes in out["pills"]} == {
-        "has an addition here", "left alone in Codex", "not linked into Codex", "linked", "left alone", "not linked"}
+    assert set(out["pills"]) == {"linked", "left alone", "not linked"}
+
+
+def test_skill_filters_and_review_shortcuts_open_the_right_copy_without_changing_the_document():
+    out = node_view(FAKE_DOM + r"""
+const before = JSON.stringify(SKILLED);
+mod.draw(at("#skills", SKILLED));
+const parts = key => withClass(hosts.view, "skills-" + key);
+const picker = withClass(hosts.view, "window-pick")[0].children[0];
+const visible = () => parts("item").filter(n => !n.hidden);
+function show(value) {
+  picker.value = value;
+  picker.listeners.change[0]();
+  return visible().map(n => n.getAttribute("data-open"));
+}
+const counts = ["all", "own", "review", "shipped"].map(k => show(k).length);
+const request = parts("request")[0];
+request.click();
+const shown = [request.getAttribute("aria-expanded"), parts("prompt")[0].hidden];
+request.click();
+const shortcut = parts("jump").find(b => b.textContent === "routemark-setup");
+shortcut.click();
+const chosen = visible().find(n => n.open);
+const focused = chosen.children[0] === document.activeElement;
+const detail = textsOf(chosen.children[1]);
+const review = picker.value;
+mod.draw(at("#skill-" + SKILL_KEY, SKILLED));
+const hidden = hosts.window.hidden;
+mod.draw(at("#skills", SKILLED));
+const back = [visible().length, visible().filter(n=>n.open).map(n=>n.getAttribute("data-open"))];
+mod.draw(at("#controllers", SKILLED));
+emit({counts, shown, closed:request.getAttribute("aria-expanded"), focused, review, detail, back,
+      hidden, restored:!hosts.window.hidden, unchanged:JSON.stringify(SKILLED) === before});
+""")
+    assert out["counts"] == [8, 4, 4, 4] and out["review"] == "review"
+    assert out["shown"] == ["true", False] and out["closed"] == "false"
+    assert out["focused"] and out["back"] == [4, ["skills/own/routemark-setup"]]
+    assert out["detail"][0] == "Controllers" and "already called" in out["detail"][1]
+    assert out["hidden"] and out["restored"] and out["unchanged"]
+
+
+def test_skill_review_counts_each_skill_once_and_never_infers_missing_links_or_a_command():
+    out = node_view(FAKE_DOM + r"""
+const d = copy(skillsDoc);
+const failure = d.own.skills[1].check.failures[0];
+d.own.skills = [d.own.skills[0]];
+d.shipped.skills = [d.shipped.skills[0]];
+d.controllers.forEach(c => Object.assign(c, {linked:2, not_linked:0, left_alone:0}));
+function snapshot() {
+  mod.draw(at("#skills", {...SKILLED, skills:copy(d)}));
+  const view = hosts.view;
+  const review = withClass(view, "skills-review")[0];
+  const row = withClass(view, "skills-item")[1];
+  return {title:review ? textsOf(review.children[0].children[0]) : [], commands:codes(view),
+          shortcuts:withClass(view, "skills-jump").map(b => b.textContent),
+          links:withClass(row, "skills-state").map(n => n.textContent),
+          allLinked:textsOf(view).filter(t => t === "All skills linked").length};
+}
+const healthy = snapshot();
+d.own.skills[0].links.pop();
+const partial = snapshot();
+d.own.skills[0].check.failures = [failure, failure];
+d.own.skills[0].links.push({controller:"Codex", state:"left alone", why:"A folder is there."});
+Object.assign(d.controllers[1], {linked:1, left_alone:1});
+const combined = snapshot();
+d.own.skills[0].links[1].state = "not linked";
+Object.assign(d.controllers[1], {left_alone:0, not_linked:1});
+emit({healthy, partial, combined, missing:snapshot()});
+""")
+    assert out["healthy"]["allLinked"] == 2 and not out["healthy"]["title"]
+    assert out["partial"]["allLinked"] == 1 and out["partial"]["links"] == ["Linked", "Unknown"]
+    assert out["combined"]["title"] == ["1 skill to review", "1 left alone in Codex · 1 skill check failed"]
+    assert out["combined"]["shortcuts"] == ["routemark-opencode-custom"]
+    assert out["combined"]["commands"] == [] and out["missing"]["commands"] == ["routemark skills install"]
+    assert out["missing"]["title"] == ["1 skill to review", "1 not linked to Codex · 1 skill check failed"]
 
 
 def test_nothing_on_the_skills_pages_changes_a_skill_and_no_word_says_the_reader_can():
-    """No editing, anywhere: no field to type in, no button but Copy and the tiles' ways down the page, and
-    never "edit", "modify" or "configure" as something the reader does."""
+    """The library can filter and reveal requests. It has no editor and makes no changes."""
     out = node_view(FAKE_DOM + r"""
 const seen = {};
 for (const route of ["#skills", "#skill-" + SKILL_KEY, "#machine"]) {
@@ -414,9 +473,13 @@ for (const route of ["#skills", "#skill-" + SKILL_KEY, "#machine"]) {
 emit(seen);
 """)
     for route, seen in out.items():
-        for tag in ("INPUT", "TEXTAREA", "SELECT", "FORM"):
+        for tag in ("INPUT", "TEXTAREA", "FORM"):
             assert tag not in seen["tags"], (route, tag)
-        assert set(seen["buttons"]) <= {"copy", "tile-jump"}, route
+        assert ("SELECT" in seen["tags"]) == (route != "#machine")
+        allowed = {"copy", "skills-request", "skills-jump"} if route == "#skills" else {"copy", "tile-jump"}
+        if route.startswith("#skill-"):
+            allowed = {"copy", "skills-request", "reader-file", "reader-section", "reader-top"}
+        assert set(seen["buttons"]) <= allowed, route
         assert not re.search(r"\b(edit|edits|edited|editing|modify|modified|configure|configured)\b", seen["text"],
                              re.I), route
     js = _read("console.js")
@@ -450,15 +513,11 @@ emit({page, skills, skillsCodes, machine: at("#machine", docs).page.tiles.skills
     assert page["install"] == {
         "said": [NOT_COPIED + " " + INSTALL_DOES],
         "commands": [command]}
-    assert page["tiles"]["shipped"] == {"loaded": True, "label": "Shipped with Routemark", "side": None, "notes": [],
-                                       "empty": "Not in Routemark's home yet.",
-                                       "jump": {"card": "shipped", "label": "The shipped skills"}}
+    assert page["tiles"]["shipped"] == {"label": "Shipped with Routemark", "empty": "Not in Routemark's home yet."}
     assert page["shipped"]["rows"] == [] and page["shipped"]["count"] is None
-    assert page["shipped"]["empty"] == NOT_COPIED
-    # A Controller nothing is linked into, with nothing apart: one sentence says it.
-    assert page["tiles"]["controllers"] == [
-        {"loaded": True, "label": "Linked into Claude Code", "side": None, "empty": "No skill is linked into it.",
-         "line": None, "notes": ["Its skills folder: /Users/someone/.claude/skills"], "jump": None}]
+    assert page["shipped"]["empty"] == NOT_COPIED and not page["shipped"]["copied"]
+    assert "Set up your Routemark skills" in out["skills"] and "Skill library" not in out["skills"]
+    assert page["tiles"]["controllers"][0]["figure"] == "0"
     assert page["own"]["empty"] == "No skill has been made on this machine yet."
     assert page["unsaid"] == [], "that the copy is not there is said once, and not as something unread"
     assert out["skillsCodes"] == ["routemark skills install"], "the command is offered once"
@@ -533,8 +592,8 @@ emit({asking: at("#skills", HELD).page, failed: at("#skills", failed).page,
         # The request for a new skill needs no document.
         assert page["say"]["words"] == NEW
     assert SKILLS_ASKING in out["askingTexts"] and SKILLS_FAILED in out["failedTexts"]
-    assert out["failedTexts"].count(unanswered) == 2 and "Reading the records…" not in out["failedTexts"]
-    assert out["askingTexts"].count("Reading the records…") == 2
+    assert out["failedTexts"].count(SKILLS_FAILED) == 1 and "Reading the records…" not in out["failedTexts"]
+    assert out["askingTexts"].count(SKILLS_ASKING) == 1 and "Skill library" not in out["askingTexts"]
     for texts in (out["askingTexts"], out["failedTexts"], out["nothingTexts"]):
         assert not [t for t in texts if re.search(r"\d", t)], "a figure with no document behind it"
         assert NEW in texts
@@ -542,7 +601,7 @@ emit({asking: at("#skills", HELD).page, failed: at("#skills", failed).page,
                                     "empty": "Reading the skills…", "jump": {"href": "skills", "label": "Skills"}}
     assert out["machineFailed"]["empty"] == "The console did not answer."
     # The overview's tile: how many shipped and how many made on this machine, leading to the Skills page.
-    assert out["machineHeld"] == {"loaded": True, "label": "Skills", "figure": "8", "side": None,
+    assert out["machineHeld"] == {"loaded": True, "label": "Skills", "figure": "8", "review": 4, "side": None,
                                   "line": "4 shipped with Routemark · 4 made on this machine", "notes": [],
                                   "jump": {"href": "skills", "label": "Skills"}}
 
@@ -789,12 +848,12 @@ d.where = "shipped"; d.name = "routemark-opencode";
 emit({page, shipped: at("#skill-shipped~routemark-opencode", {skill: {"shipped~routemark-opencode": d}}).page});
 """)
     page, shipped = out["page"], out["shipped"]
-    assert list(page) == ["kind", "key", "where", "name", "crumbs", "lives", "livesNote", "state", "said", "unsaid",
-                          "say", "files", "empty"]
+    assert list(page) == ["kind", "key", "where", "name", "entry", "readingLinks", "version", "lives", "livesNote",
+                          "state", "said", "unsaid", "say", "files", "empty"]
     assert (page["kind"], page["key"], page["where"], page["name"]) == (
         "skill", "own~routemark-opencode-custom", "own", "routemark-opencode-custom")
-    assert page["crumbs"] == [{"label": "This machine", "href": "machine"}, {"label": "Skills", "href": "skills"},
-                              {"label": "routemark-opencode-custom", "href": None, "mono": True}]
+    assert page["entry"]["addsTo"]["href"] == "skill-shipped~routemark-opencode"
+    assert page["version"] is None and not page["readingLinks"]
     assert (page["lives"], page["livesNote"]) == ("Made on this machine", "An update of Routemark never touches it.")
     assert (page["state"], page["said"], page["unsaid"], page["empty"]) == ("held", None, [], None)
     assert page["say"] == {"key": "say:own:routemark-opencode-custom", "words": change("routemark-opencode-custom"),
@@ -809,7 +868,7 @@ emit({page, shipped: at("#skill-shipped~routemark-opencode", {skill: {"shipped~r
                     "key": "own~routemark-opencode-custom/notes.toml", "opens": False}
     assert (md["key"], md["opens"]) == ("own~routemark-opencode-custom/SKILL.md", True)
     assert (shipped["lives"], shipped["livesNote"]) == (
-        "Shipped with Routemark", "Read-only: an update of Routemark replaces it.")
+        "Shipped with Routemark", "This copy is read-only. A Routemark update replaces it.")
     assert shipped["say"]["words"] == add_to("routemark-opencode")
     assert [f["name"] for f in shipped["files"]] == ["SKILL.md", "notes.toml", "REPORT.md"], \
         "SKILL.md first, the others in the document's order"
@@ -878,8 +937,9 @@ const links = [];
 walk(view, n => { if (n.tagName === "A") links.push(n.attributes.href); });
 const of = tag => { const out = []; walk(view, n => { if (n.tagName === tag) out.push(n.textContent); }); return out; };
 const file = withClass(view, "card-file");
-emit({tags, links, h1: of("H1"), h2: of("H2"), h3: of("H3"), h4: of("H4"), strong: of("STRONG"), code: of("CODE"),
-      pre: of("PRE"), li: of("LI"), crumbs: withClass(view, "crumbs")[0].textContent,
+emit({tags, links, h1: of("H1"), h2: file.map(f => f.children[0].children[0].children[0].textContent),
+      h3: of("H3"), h4: of("H4"), strong: of("STRONG"), code: of("CODE"),
+      pre: of("PRE"), li: of("LI"), back: withClass(view, "detail-back")[0].getAttribute("href"),
       front: withClass(view, "md-front").map(f => textsOf(f)), texts: textsOf(view),
       sizes: file.map(f => withClass(f, "card-count")[0].textContent),
       plain: withClass(view, "file-text").map(p => [p.tagName, p.textContent]),
@@ -888,18 +948,18 @@ emit({tags, links, h1: of("H1"), h2: of("H2"), h3: of("H3"), h4: of("H4"), stron
       imgs: made.filter(el => el.tagName === "IMG").length});
 """)
     lines = skill["files"][0]["lines"]
-    assert out["crumbs"] == "This machine/Skills/routemark-opencode-custom"
-    assert out["h1"] == ["routemark-opencode-custom"]
+    assert out["back"] == "#skills"
+    assert out["h1"] == ["Skills/routemark-opencode-custom"]
     assert out["h2"] == ["SKILL.md", "notes.toml"], "each file is a section, under its own name"
     assert out["sizes"] == ["793 B", "21 B"]
-    assert out["first"][0] == "page-head" and all("card-file" in c for c in out["first"][1:3])
+    assert out["first"] == ["brief-results reader-brief", "reader-body"]
     assert "Made on this machine" in out["texts"] and "An update of Routemark never touches it." in out["texts"]
     # The frontmatter is a small header, not raw lines.
     assert out["front"] == [["routemark-opencode-custom", lines[2][len("description: "):]]]
     assert "---" not in out["texts"] and lines[1] not in out["texts"] and lines[2] not in out["texts"]
     # Headings, bold, inline code, lists, the code block.
     assert out["h3"] == ["Kimi on the coding plan"] and out["h4"] == ["What to do"]
-    assert out["strong"] == ["Who this is for.", "has worked here"]
+    assert out["strong"][-2:] == ["Who this is for.", "has worked here"]
     assert out["code"] == ["routemark try", "ollama-cloud/kimi-k3"]
     assert out["li"] == ["•Wait for the quota to come back, or",
                          "•use ollama-cloud/kimi-k3, which has worked here.",
@@ -909,7 +969,7 @@ emit({tags, links, h1: of("H1"), h2: of("H2"), h3: of("H3"), h4: of("H4"), stron
     assert out["plain"] == [["PRE", '[kimi]\nquota = "403"']]
     # A web address is text and never a link; raw markup is the text it is.
     assert "The plan's page is https://example.com/plan and it is not a link here." in out["texts"]
-    assert sorted(set(out["links"])) == ["#machine", "#skills"], "the only links are the page's own ways back"
+    assert sorted(set(out["links"])) == ["#skill-shipped~routemark-opencode", "#skills"]
     assert "<script>alert(1)</script>" in out["texts"]
     for tag in ("SCRIPT", "IMG", "TABLE", "IFRAME", "INPUT", "TEXTAREA"):
         assert tag not in out["tags"], tag
@@ -1169,7 +1229,7 @@ emit({count: texts.filter(t => t.includes(X)).length, links, imgs: made.filter(e
       X, whole: view.textContent.split(X).length - 1});
 """)
     assert out["imgs"] == 0
-    assert sorted(set(out["links"])) == ["#machine", "#skills"]
+    assert sorted(set(out["links"])) == ["#skills"]
     assert out["whole"] >= 17, "each place the text stood shows it, whole"
 
 
@@ -1366,10 +1426,8 @@ const ONE = "/api/skill/own/routemark-opencode-custom";
 """
 
 
-def test_the_list_of_skills_is_asked_only_on_the_overview_and_the_skills_page_never_twice_and_never_by_a_poll():
-    """`/api/skills` is asked while the address is the section's overview (for its Skills tile) or its Skills
-    page, and then only when the page holds no answer or its answer is older than a minute; never on any other
-    page, one skill's own among them, which needs nothing from it; never from the two polls; never twice at once."""
+def test_the_library_is_shared_by_the_three_pages_showing_it_without_overlapping_requests():
+    """Re-entry uses a recent library. The overview and library themselves do not poll it."""
     out = run_node(JS_PRELUDE + FAKE_DOM + WIRED + SKILLS_LOOP + r"""
 (async () => {
   load();
@@ -1382,7 +1440,7 @@ def test_the_list_of_skills_is_asked_only_on_the_overview_and_the_skills_page_ne
   function polls() { fast.fn(); slow.fn(); four(); }
   polls();
   await flush();
-  for (const hash of ["#runs", "#projects", "#waiting", "#delegates", "#controllers", "#skill-" + SKILL_KEY, "#overview"]) go(hash);
+  for (const hash of ["#runs", "#projects", "#waiting", "#delegates", "#controllers", "#overview"]) go(hash);
   polls();
   await flush();
   seen.outside = asks().length;
@@ -1396,7 +1454,7 @@ def test_the_list_of_skills_is_asked_only_on_the_overview_and_the_skills_page_ne
   seen.whileOneIsOut = asks().length;
   answer("/api/skills", skillsDoc);
   await flush();
-  seen.shown = drawn().includes("taken from 0.1.0b21") && !drawn().includes(%s);
+  seen.shown = drawn().includes("From 0.1.0b21") && !drawn().includes(%s);
   go("#machine");
   seen.tile = drawn().includes("4 shipped with Routemark");
   go("#skills");
@@ -1407,8 +1465,10 @@ def test_the_list_of_skills_is_asked_only_on_the_overview_and_the_skills_page_ne
   polls();
   await flush();
   seen.oldButNoPollAsks = asks().length;
-  go("#runs"); go("#delegates"); go("#skill-" + SKILL_KEY);
+  go("#runs"); go("#delegates");
   seen.oldAndElsewhere = asks().length;
+  go("#skill-" + SKILL_KEY);
+  seen.oldAndOnSkill = asks().length;
   go("#machine");
   seen.oldAndOnTheOverview = asks().length;
   seen.heldWhileAskedAgain = drawn().includes("4 shipped with Routemark");
@@ -1424,7 +1484,8 @@ def test_the_list_of_skills_is_asked_only_on_the_overview_and_the_skills_page_ne
     assert out["heldAndYoung"] == 1, "asked again within a minute"
     assert out["oldButNoPollAsks"] == 1, "a poll asked"
     assert out["oldAndElsewhere"] == 1
-    assert out["oldAndOnTheOverview"] == 2, "older than a minute and on a page that shows it: asked again"
+    assert out["oldAndOnSkill"] == 2, "a skill shows the Controller links and check"
+    assert out["oldAndOnTheOverview"] == 2, "an outstanding request is shared across pages"
     assert out["heldWhileAskedAgain"] is True
 
 
@@ -1451,18 +1512,18 @@ def test_a_failed_ask_of_the_list_of_skills_leaves_what_the_page_holds_and_never
   seen.andAgain = [asks().length, drawn().includes(FAILED)];
   answer("/api/skills", skillsDoc);
   await flush();
-  seen.held = drawn().includes("taken from 0.1.0b21") && !drawn().includes(FAILED);
+  seen.held = drawn().includes("From 0.1.0b21") && !drawn().includes(FAILED);
   clock += 61000;
   go("#machine"); go("#skills");
   seen.again = asks().length;
   answer("/api/skills", null);
   await flush();
-  seen.afterALaterFailure = {held: drawn().includes("taken from 0.1.0b21"), says: drawn().includes(FAILED),
+  seen.afterALaterFailure = {held: drawn().includes("From 0.1.0b21"), says: drawn().includes(FAILED),
                              ended: ended.hidden, reading: !status().startsWith("Not reading")};
   go("#machine"); go("#skills");
   answer("/api/skills", {now: NOW, shipped: null, own: null, controllers: null, could_not_say: ["x could not be read."]});
   await flush();
-  seen.replaced = !drawn().includes("taken from 0.1.0b21") && drawn().includes("x could not be read.");
+  seen.replaced = !drawn().includes("From 0.1.0b21") && drawn().includes("x could not be read.");
   emit(seen);
 })().catch(e => { console.error(e && e.stack || e); process.exit(1); });
 """ % json.dumps(SKILLS_FAILED))
@@ -1564,7 +1625,7 @@ def test_one_skills_document_is_asked_when_its_page_is_opened_and_each_minute_wh
 })().catch(e => { console.error(e && e.stack || e); process.exit(1); });
 """ % (json.dumps(SKILL_ASKING), json.dumps(SKILL_FAILED)))
     assert sorted(out["atLoad"]) == ["/api/attention", "/api/disk", "/api/report", "/api/runs",
-                                     "/api/skill/own/routemark-opencode-custom"]
+                                     "/api/skill/own/routemark-opencode-custom", "/api/skills"]
     assert out["opts"] == ["no-store", "same-origin", False, False]
     assert out["reading"] is True
     assert out["whileOneIsOut"] == 1, "a second ask while the first was out"
@@ -1677,7 +1738,7 @@ emit({bad, kinds, shipped: page.shipped.rows.map(r => r.name), own: page.own.row
     assert all(out["hrefs"]), "a skill the server lists that the page gives no address"
     assert set(out["kinds"].values()) == {"skills", "machine", "held"}
     assert out["tiles"]["shipped"]["figure"] == str(len(listed["shipped"]["skills"]))
-    assert [tile["label"] for tile in out["tiles"]["controllers"]] == ["Linked into Claude Code", "Linked into Codex"]
+    assert [tile["label"] for tile in out["tiles"]["controllers"]] == ["Claude Code", "Codex"]
     # Every skill's SKILL.md is read as rich text, opening with its frontmatter as the small header.
     for key, files in out["files"].items():
         assert files and files[0][0] == "SKILL.md" and files[0][1] is True and files[0][2][0] == "front", key
@@ -1686,3 +1747,114 @@ emit({bad, kinds, shipped: page.shipped.rows.map(r => r.name), own: page.own.row
     for document in documents.values():
         keys |= set(document) | _keys_of(document["files"])
     assert _named_in_the_page(keys) == [], "fields of the skills documents the server sends and the page never reads"
+
+
+def test_skill_brief_uses_the_matching_folder_and_keeps_the_two_choices_across_refreshes():
+    out = node_view(FAKE_DOM + r"""
+const route = "#skill-" + SKILL_KEY;
+const row = skillsDoc.own.skills[0];
+skillsDoc.shipped.skills.unshift({name: row.name, links: [{controller: "Wrong folder", state: "linked"}]});
+row.links[1].state = "not linked";
+row.check.failures.push({file: "SKILL.md", line: 14, text: "routemark example", why: "Unknown command"});
+mod.draw(at(route, SKILLED));
+const view = hosts.view;
+const first = cls => withClass(view, cls)[0];
+const choices = () => withClass(first("reader-brief"), "skills-request");
+const panels = () => [first("skills-prompt").hidden, first("reader-meta").hidden,
+                     ...choices().map(b => b.getAttribute("aria-expanded"))];
+const seen = {source: first("reader-source").textContent, purpose: first("reader-purpose").textContent,
+              links: withClass(view, "skills-link").map(n => n.textContent),
+              alert: textsOf(first("reader-alert")), initial: panels(),
+              header: withClass(first("reader-meta"), "md-front").length,
+              inBody: withClass(first("reader-text"), "md-front").length};
+choices()[1].click();
+seen.details = panels();
+choices()[0].click();
+row.check.failures = [];
+skillDoc.files[0].lines.push("", "Revised text.");
+mod.draw(at(route, SKILLED));
+seen.after = [panels(), withClass(view, "reader-alert").length, first("reader-text").textContent.includes("Revised text.")];
+emit(seen);
+""")
+    assert out["source"] == "Local addition"
+    assert out["purpose"].startswith("Read with routemark-opencode")
+    assert out["links"] == ["Claude CodeLinked", "CodexNot linked"]
+    assert out["alert"] == ["Skill check failed", "SKILL.md, line 14 · Unknown command", "routemark example"]
+    assert (out["header"], out["inBody"]) == (1, 0)
+    assert out["initial"] == [True, True, "false", "false"]
+    assert out["details"] == [True, False, "false", "true"]
+    assert out["after"] == [[False, False, "true", "true"], 0, True]
+
+
+def test_skill_navigator_and_phone_menu_reopen_files_and_focus_the_exact_target():
+    out = node_view(FAKE_DOM + r"""
+mod.draw(at("#skill-" + SKILL_KEY, SKILLED));
+const view = hosts.view;
+const folds = withClass(view, "fold-file");
+const menu = withClass(view, "reader-compact")[0].children[0].children[0];
+function choose(index) {
+  menu.selectedIndex = index;
+  menu.listeners.change[0]();
+}
+function landed(file, node) {
+  return [file.open, scrolled[scrolled.length - 1] === node, document.activeElement === node];
+}
+const seen = {};
+const heading = withClass(view, "md-h2")[0];
+folds[0].open = false;
+withClass(view, "reader-section")[1].click();
+seen.section = landed(folds[0], heading);
+withClass(view, "reader-file")[1].click();
+seen.file = landed(folds[1], folds[1].children[0]);
+folds[1].open = false;
+choose(4);
+seen.phoneFile = landed(folds[1], folds[1].children[0]);
+folds[0].open = false;
+choose(3);
+seen.phoneSection = landed(folds[0], heading);
+seen.reset = menu.selectedIndex;
+emit(seen);
+""")
+    for name in ("section", "file", "phoneSection", "phoneFile"):
+        assert out[name] == [True, True, True], name
+    assert out["reset"] == 0
+
+
+def test_an_open_skill_refreshes_links_independently_and_a_failed_library_leaves_the_reader_usable():
+    out = run_node(JS_PRELUDE + FAKE_DOM + WIRED + SKILLS_LOOP + r"""
+(async () => {
+  location.hash = "#skill-" + SKILL_KEY;
+  load();
+  four();
+  answer(ONE, skillDoc);
+  await flush();
+  const seen = {};
+  function snapshot() {
+    return [drawn().includes("Kimi on the coding plan"), drawn().includes("Controller links unavailable"),
+            withClass(hosts.view, "skills-state").map(n => n.textContent), asks().length];
+  }
+  seen.waiting = [drawn().includes("Reading Controller links"), snapshot()];
+  answer("/api/skills", skillsDoc);
+  await flush();
+  seen.loaded = snapshot();
+  const slow = timers.find(t => t.ms === 60000);
+  async function refresh(library) {
+    clock += 60000;
+    slow.fn();
+    answer("/api/report", report);
+    answer("/api/disk", disk);
+    answer(ONE, skillDoc);
+    answer("/api/skills", library);
+    await flush();
+    return snapshot();
+  }
+  seen.failed = await refresh(null);
+  skillsDoc.own.skills[0].links[1].state = "not linked";
+  seen.recovered = await refresh(skillsDoc);
+  emit(seen);
+})().catch(e => { console.error(e && e.stack || e); process.exit(1); });
+""")
+    assert out["waiting"] == [True, [True, False, [], 1]]
+    assert out["loaded"] == [True, False, ["Linked", "Linked"], 1]
+    assert out["failed"] == [True, True, [], 2]
+    assert out["recovered"] == [True, False, ["Linked", "Not linked"], 3]

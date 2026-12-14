@@ -4,6 +4,18 @@ What changed in each version of Routemark, newest first, in the words of someone
 using it. Dates are the day the version reached PyPI (UTC). Every version before
 `0.1.0` was a pre-release of it: an alpha (`a`) or a beta (`b`).
 
+## 0.1.6 (2026-12-14)
+
+- **See what needs your attention first.** Open `routemark console` to see questions and decisions,
+  work in progress and the results of delegation. Open a project or run for its details.
+- **Check how this machine is set up.** The Delegates, Controllers and Skills pages show a summary
+  first. Open an item to see its record and setup details.
+- **Use the same controls in light and dark themes.** Date filters, menus and navigation are easier
+  to use with a keyboard and on smaller screens.
+- **The starting advice was checked again on 2026-12-14.** The counts from both machines and the
+  findings from all six public sources are unchanged. Run `routemark skills install` after upgrading
+  if you want the new dates in your installed copy.
+
 ## 0.1.5 (2026-12-13)
 
 Nothing in how Routemark behaves has changed since `0.1.4`: no command, and no skill's instructions.

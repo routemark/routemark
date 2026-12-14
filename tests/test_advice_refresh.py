@@ -137,7 +137,7 @@ def test_each_kept_finding_carries_its_source_and_the_day_it_was_last_checked():
                 + _findings(_section(text, "## Well-specified versus long-horizon")))
     assert len(findings) >= 7, findings
     for finding in findings:
-        assert "Source:" in finding and "last checked 2026-12-13" in finding, finding
+        assert "Source:" in finding and "last checked 2026-12-14" in finding, finding
 
 
 def test_no_kept_finding_names_a_model():

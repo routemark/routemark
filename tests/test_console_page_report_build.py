@@ -70,9 +70,9 @@ emit({plain: at("#overview").page.tiles.merged, both: at("#overview", built()).p
       narrowed: at(K3).page.tiles.merged, older: at("#overview", older).page.tiles.merged,
       drawn: textsOf(withClass(hosts["view"], "tile-merged")[0])});
 """)
-    assert out["plain"]["firsts"] == f"3 at the first attempt {THIN} 1 after more than one"
+    assert out["plain"]["firsts"] == f"3 on the first attempt {THIN} 1 after retries"
     assert out["plain"]["line"] == "of 4 tasks", "the tasks line beside it is as it was"
-    assert out["both"]["firsts"] == f"2 at the first attempt {THIN} 2 after more than one"
+    assert out["both"]["firsts"] == f"2 on the first attempt {THIN} 2 after retries"
     assert out["both"]["firsts"] in out["drawn"]
     # Narrowed to one delegate there is no such split in its track record, and the page works out none.
     assert out["narrowed"]["firsts"] is None
@@ -302,15 +302,15 @@ emit({both: at("#overview", built()).page.whose, plain: at("#overview").page.who
     assert narrowed["overrides"] is None
 
 
-def test_the_runs_page_counts_the_work_sent_back_on_a_tile_of_its_own_beside_the_failed_attempts():
+def test_the_runs_page_counts_the_work_sent_back_separately_beside_the_failed_attempts():
     out = _view(FAKE_DOM + r"""
 mod.draw(at("#runs", built()));
 emit({tiles: at("#runs", built()).page.tiles, plain: at("#runs").page.tiles.sentBack,
-      labels: firstRow(hosts["view"]), before: at("#runs", {}).page.tiles.sentBack});
+      labels: headings(hosts["view"], "H3"), before: at("#runs", {}).page.tiles.sentBack});
 """)
     tiles = out["tiles"]
     assert list(tiles) == ["running", "decisions", "finished", "failed", "sentBack"]
-    assert out["labels"] == ["Running now", "Waiting for a decision", "Finished", "Failed attempts", "Sent back by review"]
+    assert out["labels"] == ["Failed attempts", "Sent back by review"]
     failed, sent = tiles["failed"], tiles["sentBack"]
     assert (failed["figure"], failed["line"]) == ("3", "Routemark 1 · environment 1 · not attributed 1")
     assert (sent["label"], sent["figure"], sent["line"]) == ("Sent back by review", "2", "Delegate 1 · not attributed 1")
@@ -325,7 +325,7 @@ emit({tiles: at("#runs", built()).page.tiles, plain: at("#runs").page.tiles.sent
 def test_the_finished_list_and_a_runs_route_say_an_attempt_sent_back_and_whose_it_was():
     """X2 and B8 (the fix pass, 2026-10-15): `/api/attention`'s finished row carries `sent_back`, and with it whose
     the attempt was. The page shows it as sent back, not as a failure, with whose it was, where it shows a
-    failure's: the pill, the line beneath the row, and the run's route built from the records. Before, such an
+    failure's: the pill, the run notes, and the run's route built from the records. Before, such an
     attempt read "Ended" with no attribution."""
     out = _view(FAKE_DOM + r"""
 const id = "20260924T153000-55aa77";
@@ -342,9 +342,9 @@ function legOf(d) {
   return at("#run-" + id, Object.assign({run: {[id]: null}}, d)).page.route.legs.filter(l => l.run === id)[0];
 }
 mod.draw(at("#runs", docs));
-const drawn = textsOf(withClass(hosts["view"], "t-finished")[0]);
+const drawn = textsOf(withClass(hosts["view"], "runs-finished")[0]);
 mod.draw(at("#runs", unattributed));
-const drawnUnattributed = textsOf(withClass(hosts["view"], "t-finished")[0]);
+const drawnUnattributed = textsOf(withClass(hosts["view"], "runs-finished")[0]);
 emit({row: rowOf(docs), rowUnattributed: rowOf(unattributed), failedRow: rowOf({runs, attention, report, disk}),
       leg: legOf(docs), drawn, drawnUnattributed});
 """)
@@ -377,16 +377,16 @@ const delegatesHeads = withClass(hosts["view"], "th").map(n => n.textContent);
 const delegateDocs = Object.assign({}, HELD);
 mod.draw(at("#delegate-kimi-code-plan-global~k3", delegateDocs));
 const delegateView = hosts["view"];
-const kindsTable = withClass(delegateView, "t-kinds")[0];
-const drawnDelegate = {labels: firstRow(delegateView), texts: textsOf(delegateView),
-                       kindHeads: withClass(kindsTable, "th").map(n => n.textContent),
-                       pips: withClass(kindsTable, "pip").map(n => n.classes.join(" "))};
+const kindsTable = withClass(delegateView, "model-types")[0];
+const drawnDelegate = {labels: headings(withClass(delegateView, "model-metrics")[0], "H2"),
+                       texts: textsOf(delegateView), kindHeads: headings(kindsTable.children[0], "TH"),
+                       rows: kindsTable.children[1].children.map(tr => tr.children.slice(1).map(td => textsOf(td).at(-1)))};
 mod.draw(at("#overview"));
 emit({tiles: page.tiles, row: page.table.rows[0], harness: at("#delegates", HELD).page.harnesses[0].summary,
       delegatesTexts, delegatesHeads, overviewHeads: withClass(hosts["view"], "th").map(n => n.textContent),
       delegate: at("#delegate-kimi-code-plan-global~k3", delegateDocs).page,
       delegateLabels: drawnDelegate.labels, delegateTexts: drawnDelegate.texts,
-      kindHeads: drawnDelegate.kindHeads, pips: drawnDelegate.pips});
+      kindHeads: drawnDelegate.kindHeads, rows: drawnDelegate.rows});
 """)
     tiles = out["tiles"]
     assert list(tiles) == ["harnesses", "providers", "models", "tasks", "failed", "sentBack"]
@@ -399,21 +399,18 @@ emit({tiles: page.tiles, row: page.table.rows[0], harness: at("#delegates", HELD
     # The table has a column of its own for it, beside Failed, on the overview and on Delegates.
     for heads in (out["delegatesHeads"], out["overviewHeads"]):
         assert heads[heads.index("Failed") + 1] == "Sent back", heads
-    # A delegate's own page: a tile of its own, and a column and a pip of its own for each kind of task.
+    # The attempt summary and the per-type breakdown both separate failures from review returns.
     delegate = out["delegate"]
-    assert list(delegate["tiles"]) == ["tasks", "merged", "attempts", "failed", "sentBack", "moved"]
-    assert (delegate["tiles"]["sentBack"]["figure"], delegate["tiles"]["sentBack"]["line"]) == ("1", "Delegate 1")
-    assert out["delegateLabels"] == ["Tasks", "Merged", "Attempts per finished task", "Failed attempts",
-                                     "Sent back by review", "This delegate spent"]
+    assert (delegate["tiles"]["sentBack"]["figure"], delegate["tiles"]["sentBack"]["line"]) == (1, "Delegate 1")
+    assert out["delegateLabels"] == ["Tasks merged", "Attempts per finished task", "Delegate tokens"]
+    for words in ("0 failed attempts", "1 sent back by review", "Sent back · Delegate 1"):
+        assert words in out["delegateTexts"], words
     kinds = {k["kind"]: k for k in delegate["kinds"]}
     pair, fan = kinds["same-line pair demo"], kinds["fan-out demo"]
-    assert (pair["failed"], pair["sentBack"], pair["pips"], pair["whose"]) == (0, 1, ["sent", "other", "other"],
-                                                                               "delegate 1")
-    assert (fan["failed"], fan["sentBack"], fan["pips"], fan["whose"]) == (0, 0, ["other", "other"], "—")
-    assert out["kindHeads"] == ["Kind", "Tasks", "Attempts", "Failed", "Sent back", "Whose", "Delegate spent"]
-    assert "pip tone-dot-sent" in out["pips"]
-    for words in ("A failed attempt", "An attempt sent back by review", "Another attempt"):
-        assert words in out["delegateTexts"], words
+    assert (pair["failed"], pair["sentBack"], pair["sentBackBy"], pair["attempts"]) == (0, 1, "Delegate 1", 3)
+    assert (fan["failed"], fan["sentBack"], fan["sentBackBy"], fan["attempts"]) == (0, 0, "", 2)
+    assert out["kindHeads"] == ["Task type", "Merged", "Attempts", "Failed", "Sent back", "Delegate tokens"]
+    assert out["rows"] == [["2 of 2", "2", "0", "0", "134k"], ["2 of 2", "3", "0", "1", "112k"]]
 
 
 def test_this_machine_says_what_counts_as_sent_back_beside_what_counts_as_a_failed_attempt():
@@ -453,8 +450,8 @@ emit({share: page("#overview").tiles.share, whose: page("#overview").whose, merg
     assert (out["runs"]["failed"]["figure"], out["runs"]["sentBack"]["figure"]) == (
         str(failures["counted"]), str(sent["counted"]))
     delegated = report_doc["delegated"]
-    assert out["merged"]["firsts"] == (f"{delegated['merged_at_the_first_attempt']} at the first attempt ·  "
-                                       f"{delegated['merged_after_more_than_one']} after more than one")
+    assert out["merged"]["firsts"] == (f"{delegated['merged_at_the_first_attempt']} on the first attempt ·  "
+                                       f"{delegated['merged_after_more_than_one']} after retries")
     track = report_doc["track_record"]["by_delegate"]
     assert [row["sentBack"] for row in out["delegates"]] == [row["sent_back"] for row in track]
     # A tripwire, as the built-home test keeps for the attention lists: every key of the four sections the

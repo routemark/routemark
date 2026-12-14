@@ -30,9 +30,14 @@ function element(id) {
   if (!elements.has(id)) elements.set(id, new Element(id));
   return elements.get(id);
 }
+const document = {
+  documentElement: element('html'), getElementById: element, createElement: tag => new Element(tag),
+  createElementNS: (_, tag) => new Element(tag),
+  querySelectorAll: () => radios, querySelector: () => radios.find(r => r.checked) || null,
+  cookie: 'routemark_console_theme=dark'
+};
 vm.runInNewContext(fs.readFileSync(process.argv[2], 'utf8'), {
-  document: {getElementById: element, createElement: tag => new Element(tag),
-    querySelectorAll: () => radios, querySelector: () => radios.find(r => r.checked) || null},
+  document,
   setInterval: fn => intervals.push(fn),
   fetch: (url, options) => new Promise((resolve, reject) => requests.push({url, options, resolve, reject})),
 });
@@ -98,7 +103,23 @@ async function stage(earlier = 0, preview = {}) {
   for (const read of reads()) answer(read, doc([row]));
   await drain();
 }
+function shownDate(at) {
+  const date = new Date(at);
+  const year = date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined;
+  return date.toLocaleString('en-GB', {day: 'numeric', month: 'short', year, hour: '2-digit', minute: '2-digit'});
+}
 const cases = {
+  async switch_theme() {
+    const root = document.documentElement, button = element('theme');
+    assert.equal(root.getAttribute('data-theme'), 'dark');
+    for (const next of ['system', 'light', 'dark']) {
+      button.click();
+      assert.equal(root.getAttribute('data-theme'), next === 'system' ? null : next);
+      assert.equal(document.cookie, 'routemark_console_theme=' + next + '; Max-Age=31536000; SameSite=Strict; Path=/');
+      assert.ok(button.getAttribute('aria-label').toLowerCase().includes(next));
+    }
+    assert.equal(posts().length, 0);
+  },
   async reading_then_cards() {
     saysItIsReading('before the first answer, the place of the cards says the page is reading');
     assert.equal(cards().length, 0);
@@ -137,7 +158,14 @@ const cases = {
     saysNothingOfReading('nor when it has answered');
     poll(); reads().at(-1).reject(new Error('offline')); await drain();
     saysNothingOfReading('nor when it failed');
-    assert.equal(element('message').textContent, '', 'and a later read that failed is not said either, as before');
+    assert.equal(element('message').textContent, '', 'a poll does not replace connection form messages');
+    const status = element('receipt-status');
+    assert.equal(status.hidden, false);
+    assert.match(status.textContent, /could not be refreshed.*Last updated/);
+    const held = cards()[0];
+    poll(); answer(reads().at(-1), doc([{...row, pending: 1}])); await drain();
+    assert.equal(status.hidden, true);
+    assert.equal(cards()[0], held, 'a recovered read keeps an unchanged card');
   },
   async reading_not_again_after_failure() {
     reads()[0].reject(new Error('offline')); await drain();
@@ -199,7 +227,8 @@ const cases = {
     answer(posts()[0], {person: 'Sam', organisation: 'northwind', earlier: 0, ticket: 'ticket', preview: {}});
     await drain();
     assert.equal(element('checked').hidden, false, 'and what the check offers is shown, as before');
-    assert.equal(element('identity').textContent, 'This key is for Sam at northwind.');
+    assert.equal(element('identity').textContent, 'Connect as Sam');
+    assert.equal(element('verified').textContent, 'Key checked for Sam at northwind');
   },
   async token_after_a_failed_read() {
     element('key').value = 'synthetic-key';
@@ -320,12 +349,15 @@ const cases = {
     await initial(); const card = cards()[0];
     const said = all(card, c => c._text === REMOVAL);
     assert.equal(said.length, 1, 'the approved removal sentence is on the card once');
-    for (let up = said[0].parentNode; up && up !== card; up = up.parentNode) {
-      assert.notEqual(up.tagName, 'details', 'and in view beside Remove key, not behind a fold');
+    const details = card.children[0];
+    assert.equal(details.tagName, 'details');
+    assert.equal(details.open, false);
+    assert.equal(all(details, c => c === said[0]).length, 1);
+    const foot = said[0].parentNode;
+    assert.equal(foot.children[2].children[0], remove(), 'the action immediately follows the warning');
+    for (let up = foot; up !== details; up = up.parentNode) {
+      assert.notEqual(up.tagName, 'details', 'no further disclosure separates the warning from its action');
     }
-    assert.ok(all(said[0].parentNode, c => c.tagName === 'button' && c._text === 'Remove key').length === 1 ||
-      all(said[0].parentNode.parentNode, c => c.tagName === 'button' && c._text === 'Remove key').length === 1,
-      'beside the button');
   },
   async failure_reason() {
     answer(reads()[0], doc([{...row, failure: {at: '2026-10-12T01:46:00Z', reason: 'gaierror'}}])); await drain();
@@ -345,7 +377,7 @@ const cases = {
     answer(reads()[0], doc([{...row, failure: {at, reason: 'not subscribed'}}])); await drain();
     const card = cards()[0];
     const sentence = 'northwind is not subscribed to the team service, which refused this machine\'s last send on ' +
-      new Date(at).toLocaleString() + '. Nothing on this machine is affected: its rows stay here and go by ' +
+      shownDate(at) + '. Nothing on this machine is affected: its rows stay here and go by ' +
       'themselves if the organisation subscribes again.';
     assert.equal(all(card, c => c._text === sentence && c.children.length === 0).length, 1,
       'the one sentence is on the card, once, as a line of its own');
@@ -362,7 +394,7 @@ const cases = {
       answer(reads().at(-1), doc([{...row, failure: {at, reason}}])); await drain();
       const card = cards()[0];
       assert.doesNotMatch(card.textContent, /is not subscribed to the team service/, 'only that reason says it');
-      assert.equal(all(card, c => c._text === 'Last send attempt: ' + new Date(at).toLocaleString() +
+      assert.equal(all(card, c => c._text === 'Last send attempt: ' + shownDate(at) +
         '. Receipt was not confirmed.').length, 1, 'the old first line, unchanged');
       const said = all(card, c => c.tagName === 'code' && c._text === reason);
       assert.equal(said.length, 1, 'the reason is its own piece of data');
@@ -382,7 +414,7 @@ const cases = {
     assert.equal(sentence.length, 1, 'the service\'s line is on the card, once, in its one sentence');
     assert.equal(sentence[0].tagName, 'p', 'as a line of its own');
     assert.equal(all(card, c => c.tagName === 'b').length, 0, 'the line is text, never markup');
-    assert.equal(all(card, c => c._text === 'Last send attempt: ' + new Date(at).toLocaleString() +
+    assert.equal(all(card, c => c._text === 'Last send attempt: ' + shownDate(at) +
       '. Receipt was not confirmed.').length, 1, 'the old first line, unchanged');
     const sender = all(card, c => c.tagName === 'code' && c._text === 'ValueError');
     assert.equal(sender.length, 1, 'the sender\'s words, unchanged');
@@ -420,18 +452,86 @@ const cases = {
       assert.doesNotMatch(card.textContent, /The service said/, 'nothing new without the service\'s line');
     }
   },
+  async receipt_states() {
+    answer(reads()[0], doc([row, {...row, organisation: 'atlas', pending: 1},
+      {...row, organisation: 'cedar', eligible: 0, acknowledged: null},
+      {...row, organisation: 'harbour', pending: 1, failure: {reason: 'offline'}},
+      {...row, organisation: 'south', failure: {reason: 'not subscribed'}}]));
+    await drain();
+    assert.equal(element('count').textContent, '5 connected on this machine');
+    const lines = cards().map(card => card.children[0].children[0].textContent);
+    assert.match(lines[0], /All confirmed/);
+    assert.match(lines[1], /1 pending/);
+    assert.match(lines[2], /No finished tasks.*None yet/);
+    assert.match(lines[3], /Send failed/);
+    assert.match(lines[4], /Not subscribed/);
+    const details = cards()[0].children[0];
+    details.open = true; details.events.toggle();
+    poll(); answer(reads().at(-1), doc([{...row, pending: 2}])); await drain();
+    assert.equal(cards()[0].children[0].open, true, 'keep delivery details open when receipts change');
+  },
+  async first_connection() {
+    answer(reads()[0], doc([])); await drain();
+    assert.equal(element('entry').hidden, false);
+    assert.equal(element('add').hidden, true);
+    assert.equal(element('delivery').hidden, true);
+    element('key').value = 'synthetic-key';
+    poll(); answer(reads().at(-1), doc([row])); await drain();
+    assert.equal(element('entry').hidden, false, 'an incoming connection must not hide a partially typed key');
+    assert.equal(element('key').value, 'synthetic-key');
+    assert.equal(element('cancel').hidden, false);
+    element('cancel').click();
+    assert.equal(element('key').value, '');
+    assert.equal(element('delivery').hidden, false);
+    assert.equal(posts().length, 0);
+  },
+  async cancel_setup() {
+    await initial();
+    assert.equal(element('entry').hidden, true);
+    element('add').click();
+    assert.equal(element('entry').hidden, false);
+    await stage(1, {tasks: [{project: 'orders-app', task: 'Sample text'}]});
+    assert.equal(element('checked').hidden, false);
+    assert.equal(element('entry').hidden, true);
+    assert.equal(element('delivery').hidden, true);
+    assert.equal(element('connect').disabled, true);
+    radios[0].checked = true; radios[0].events.change();
+    element('label').value = 'Laptop'; element('label').events.input();
+    element('document').open = true;
+    element('cancel').click();
+    assert.equal(element('checked').hidden, true);
+    assert.equal(element('delivery').hidden, false);
+    assert.equal(element('label').value, '');
+    assert.equal(element('preview').textContent, '');
+    assert.equal(element('document').open, false);
+    assert.equal(radios[0].checked, false);
+    element('connect').events.click();
+    assert.equal(posts().length, 1, 'only the key check ran');
+  },
+  async preview_text() {
+    await initial();
+    await stage(0, {projects: [{name: 'same', tasks: 1}, {name: 'same', tasks: 1},
+      {name: 'mixed', tasks: 2}, {name: 'empty', tasks: 1}, {name: 'missing', tasks: 1}],
+      tasks: [{project: 'same'}, {project: 'same', task: 'Sample'}, {project: 'mixed', task: 'Sample'},
+        {project: 'mixed', task: null}, {project: 'empty', task: null}], direct: {total: 2}});
+    const table = all(element('preview-summary'), c => c.tagName === 'tbody')[0];
+    assert.deepEqual(table.children.map(r => r.children[2].textContent),
+      ['See document', 'See document', 'Included for 1 of 2', 'No text', 'See document']);
+    assert.match(element('preview-summary').textContent, /Direct runs2/);
+  },
   async preview_summary() {
     await initial();
     const preview = {projects: [{name: 'orders-app', numbered: false, tasks: 3}, {name: 'billing', numbered: false, tasks: 1}],
-      tasks: [{}, {}, {}, {}], direct: {total: 0, ended: 0}, machine_label: null};
+      tasks: [{project: 'orders-app'}, {project: 'orders-app'}, {project: 'orders-app'}, {project: 'billing', task: 'Sample'}],
+      direct: {total: 0, ended: 0}, machine_label: null};
     await stage(0, preview);
-    const summary = () => element('preview-summary').textContent;
-    assert.match(summary(), /orders-app/); assert.match(summary(), /3 finished tasks/);
-    assert.match(summary(), /billing/); assert.match(summary(), /1 finished task(?!s)/);
-    assert.match(summary(), /Sam/);
-    assert.match(summary(), /Absent/, 'an empty label is shown as absent');
+    const table = all(element('preview-summary'), c => c.tagName === 'tbody')[0];
+    assert.deepEqual(table.children.map(r => r.children.map(c => c.textContent)),
+      [['orders-app', '3', 'Excluded'], ['billing', '1', 'Included']]);
+    assert.match(element('verified').textContent, /Sam/);
+    assert.equal(element('label-value').textContent, 'Absent', 'an empty label is shown as absent');
     element('label').value = 'Workshop laptop'; element('label').events.input();
-    assert.match(summary(), /Workshop laptop/, 'the label as typed');
+    assert.equal(element('label-value').textContent, 'Workshop laptop', 'the label as typed');
     assert.equal(element('preview').textContent, JSON.stringify(preview, null, 2), 'the document is unchanged');
   },
   async sending_words() {
