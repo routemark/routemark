@@ -361,31 +361,55 @@
   <section class="band product-proof" id="console">
     <div class="wrap">
       <h2>See Routemark at work.</h2>
-      <p class="big muted">See what’s running, what needs review, and what finished—all in one
-        local console.</p>
+      <p class="big muted">See what needs review, follow work in progress and check what merged in your local console.</p>
       <figure class="console-capture">
         <figcaption>
-          <span class="label">Actual console · Sample data</span>
-          <a href="console-sample-runs.jpg" target="_blank" rel="noopener">View full size <span aria-hidden="true">↗</span></a>
+          <span class="label" aria-live="polite">Console 0.1.6 · Sample data</span>
+          <a href="console-runs-dark-desktop.png" target="_blank" rel="noopener">View full size <span aria-hidden="true">↗</span></a>
         </figcaption>
-        <img src="console-sample-runs.jpg" width="1280" height="1155" loading="lazy" decoding="async"
-          alt="Routemark’s Runs view with sample data: two tasks running under Claude Code and Codex, one awaiting review, and two finished with a merged outcome.">
+        <div class="console-controls" hidden>
+          <fieldset>
+            <legend class="sr">Console view</legend>
+            <label><input class="sr" type="radio" name="console-view" value="runs" checked><span>Runs</span></label>
+            <label><input class="sr" type="radio" name="console-view" value="overview"
+              data-caption="Sample activity · One Mac’s November 2026 results"
+              data-alt="Overview for November 2026. One Mac recorded 20 of 21 tasks merged, 12 on the first attempt. Controllers used about 59,610 fresh tokens per merge for delegation alone. Delegates used 7,182,558 tokens across all 20 merges. The queue and recent finishes are examples."><span>Overview</span></label>
+          </fieldset>
+          <fieldset>
+            <legend class="sr">Screenshot theme</legend>
+            <label><input class="sr" type="radio" name="console-theme" value="dark" checked><span>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10Z"/></svg>Dark</span></label>
+            <label><input class="sr" type="radio" name="console-theme" value="light"><span>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Light</span></label>
+          </fieldset>
+        </div>
+        <picture>
+          <source media="(max-width: 679px)" srcset="console-runs-dark-phone.png" width="480" height="960">
+          <img src="console-runs-dark-desktop.png" width="1280" height="920" loading="lazy" decoding="async"
+            alt="Runs shows Add saved filters awaiting review, two tasks running and two merged. Each running task lists its delegate, elapsed time and last output.">
+        </picture>
+        <noscript>
+          <p>Overview shows November 2026 results from one Mac alongside sample activity.</p>
+          <a href="console-runs-light-desktop.png">Runs in light mode</a> ·
+          <a href="console-overview-dark-desktop.png">Overview in dark mode</a> ·
+          <a href="console-overview-light-desktop.png">Overview in light mode</a>
+        </noscript>
       </figure>
       <ol class="console-notes">
         <li>
-          <span class="label">01 / Running now</span>
-          <h3>Follow the work.</h3>
-          <p>See each task’s delegate, Controller, and current stage.</p>
+          <span class="label">01 / Review</span>
+          <h3>Start with the queue.</h3>
+          <p>See which results need your Controller’s review and which decisions are yours.</p>
         </li>
         <li>
-          <span class="label">02 / Waiting for a decision</span>
-          <h3>See what needs review.</h3>
-          <p>Spot results awaiting the Controller’s review and see who needs to act.</p>
+          <span class="label">02 / Running now</span>
+          <h3>Follow each task.</h3>
+          <p>Check which delegate is working, how long it’s been running and when it last produced output.</p>
         </li>
         <li>
-          <span class="label">03 / Finished</span>
-          <h3>See how it ended.</h3>
-          <p>Find completed runs with their recorded outcomes and attempt counts.</p>
+          <span class="label">03 / Results</span>
+          <h3>See what merged.</h3>
+          <p>Use Overview to check first-attempt merges, then open Runs to see the outcome of each task.</p>
         </li>
       </ol>
       <div class="walkthrough" id="walkthrough">
@@ -941,6 +965,33 @@
 <script>
 (function () {
   document.documentElement.classList.add('js');
+
+  // Keep the screenshot controls independent of the site's colour scheme.
+  var capture = document.querySelector('.console-capture');
+  var controls = capture.querySelector('.console-controls');
+  var image = capture.querySelector('img');
+  var phoneImage = capture.querySelector('source');
+  var phoneScreen = window.matchMedia(phoneImage.media);
+  var runsAlt = image.alt;
+  var caption = capture.querySelector('figcaption .label');
+  var runsCaption = caption.textContent;
+  function setFullSizeLink() {
+    capture.querySelector('figcaption a').href = phoneScreen.matches ? phoneImage.srcset : image.src;
+  }
+  function showConsole() {
+    var view = controls.querySelector('[name="console-view"]:checked');
+    var theme = controls.querySelector('[name="console-theme"]:checked');
+    var base = 'console-' + view.value + '-' + theme.value;
+    phoneImage.srcset = base + '-phone.png';
+    image.src = base + '-desktop.png';
+    image.alt = view.dataset.alt || runsAlt;
+    caption.textContent = view.dataset.caption || runsCaption;
+    setFullSizeLink();
+  }
+  controls.addEventListener('change', showConsole);
+  phoneScreen.addEventListener('change', setFullSizeLink);
+  controls.hidden = false;
+  showConsole();
 
   // Copy buttons: one on each command block, and the ones in the command bars.
   document.querySelectorAll('pre[data-copy]').forEach(function (pre) {

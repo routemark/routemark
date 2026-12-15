@@ -218,11 +218,43 @@ pre .copy { position: absolute; top: 9px; right: 9px; }
   .workflow-signal { display: none; }
 }
 
-/* A screenshot of the shipped console, with its sample-data provenance beside it. */
-.console-capture { margin: 36px 0 0; }
-.console-capture figcaption { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 14px; color: var(--muted); font-size: 0.85rem; }
-.console-capture figcaption a { flex-shrink: 0; color: var(--green); text-underline-offset: 4px; }
-.console-capture img { display: block; width: 100%; height: auto; border: 1px solid var(--hair); border-radius: 8px; box-shadow: 0 12px 36px #14231d12; }
+/* The views use the same sample records in both themes. */
+.console-capture { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 16px 24px; margin: 36px 0 0; }
+.console-capture figcaption { grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-content: flex-end; gap: 24px; color: var(--muted); font-size: 0.85rem; }
+.console-capture figcaption a { flex-shrink: 0; padding-block: 10px; color: var(--green); text-underline-offset: 4px; }
+.console-capture figcaption .label { line-height: 1.3; text-wrap: balance; overflow-anchor: none; }
+.console-controls:not([hidden]) { grid-area: 1 / 1; display: flex; gap: 16px; }
+.console-controls fieldset { display: flex; min-width: 0; margin: 0; padding: 3px; border: 1px solid var(--hair); border-radius: 10px; background: var(--paper-2); }
+.console-controls label { flex: 1; cursor: pointer; }
+.console-controls span { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 7px; color: var(--muted); font-size: 0.93rem; font-weight: 600; }
+.console-controls label:hover span { color: var(--ink); background: var(--paper); }
+.console-controls input:checked + span { background: var(--ink); color: var(--paper); }
+.console-controls input:focus-visible + span { outline: 2px solid var(--green); outline-offset: 2px; }
+.console-controls svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.console-capture picture, .console-capture noscript { grid-column: 1 / -1; }
+.console-capture img { display: block; width: 100%; height: auto; border: 1px solid var(--hair); border-radius: 10px; box-shadow: 0 12px 36px #14231d12; }
+@media (max-width: 940px) {
+  .console-capture { grid-template-columns: 1fr; gap: 12px; }
+  .console-capture figcaption { grid-column: 1; justify-content: space-between; gap: 8px; }
+  .console-controls:not([hidden]) { grid-area: 2 / 1; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .console-controls span { padding-inline: 10px; }
+}
+@media (max-width: 400px) {
+  .console-controls span { padding-inline: 8px; font-size: 0.84rem; }
+  .console-controls svg { display: none; }
+  .console-capture figcaption .label { font-size: 0.64rem; }
+}
+/* Reserve three lines so changing the caption keeps the controls under the user's thumb. */
+@media (max-width: 520px) {
+  .console-capture figcaption { min-height: 3rem; }
+}
+@media (max-width: 355px) {
+  .console-capture figcaption { font-size: 0.78rem; }
+  .console-capture figcaption .label { letter-spacing: 0; }
+}
+@media (forced-colors: active) {
+  .console-controls input:checked + span { outline: 2px solid Highlight; outline-offset: -3px; }
+}
 .console-notes { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; padding: 0; margin: 32px 0 0; }
 .console-notes li { border-top: 1px solid var(--hair); padding-top: 18px; }
 .console-notes .label { display: block; color: var(--green); font-size: 0.65rem; margin-bottom: 12px; }
@@ -244,7 +276,7 @@ pre .copy { position: absolute; top: 9px; right: 9px; }
   .walkthrough-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
 }
 @media (max-width: 679px) {
-  .console-capture figcaption { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .console-capture { max-width: 480px; margin-inline: auto; }
   .console-notes { grid-template-columns: 1fr; gap: 22px; }
 }
 
