@@ -448,8 +448,9 @@
         work. The aim is to leave more of your premium usage for planning, review, and the hard
         problems that need your best model.</p>
       <p><strong>Built for substantial work.</strong> On <a href="measured.html">eight tasks
-        of our own</a>, the larger ones saved 20% to 38% of the Controller's usage; a small task
-        is quicker done by your Controller directly. Figures vary with your project, your
+        of our own</a>, the larger ones saved 20% to 38% of the Controller's usage, and the
+        saving was still growing at the largest we ran; a small task is quicker done by your Controller
+        directly. Figures vary with your project, your
         technology and the kind of task, and Routemark shows you your own.</p>
       <p>Small task? Claude Code or Codex can handle it directly.</p>
     </div>
@@ -667,6 +668,22 @@
       </div>
       <p class="muted">Use a scratch folder for it (<code>mkdir tabs</code>, then <code>git init</code> inside
         it), and name the delegate you set up if it is not Pi.</p>
+      <p><strong>Now a real one.</strong> Routemark pays on substantial work: a feature that crosses
+        several files or layers, not a one-file change. Pick one from your own list, open your
+        Controller in that project, and paste this with your task at the end.</p>
+      <div class="ask">
+        <p>Using Routemark, add this folder as a project if it is not one yet. Then estimate what the
+          task below would cost you alone, and tell me whether it is worth delegating. If I say yes,
+          delegate it to Pi, review the result and merge it if it is good. Then run
+          <code>routemark report</code> and show me what it cost you. The task:</p>
+        <button class="copy" type="button" data-copy="Using Routemark, add this folder as a project if it is not one yet. Then estimate what the task below would cost you alone, and tell me whether it is worth delegating. If I say yes, delegate it to Pi, review the result and merge it if it is good. Then run `routemark report` and show me what it cost you. The task: ">Copy the request</button>
+      </div>
+      <p class="muted">These figures come from our own experiment: <a href="measured.html">eight tasks,
+        each done twice</a>. The three largest saved 20% to 38% of the Controller's usage. The biggest
+        task saved the most, and the saving was still growing with size, so 38% is where our test
+        stopped, not a limit. Figures vary with your project, your technology and the kind of task, and
+        Routemark shows you your own.</p>
+      <p>Then <a href="https://github.com/routemark/routemark/issues/new?template=how-it-went.yml">tell us how it went</a>: three questions, whether it went well or not.</p>
       <details class="more" id="manual-setup">
         <summary class="label">Set up by hand</summary>
         <div class="inner">
@@ -877,13 +894,13 @@
         <div>
           <p>Routemark sends us nothing unless you connect an organisation's key, so we hear how
             it went only when you tell us.</p>
-          <p>Open an issue and say what you ran, which harness and model did the work, and what
-            Routemark printed. A run on a setup we have not tried is the most useful thing you can
-            send, whether it went well or not.</p>
+          <p>Answer three questions: what you asked for, how far it got, and whether you would use it
+            again. It opens a public issue on GitHub, so you need an account there. A run on a setup we
+            have not tried is the most useful thing you can send, whether it went well or not.</p>
           <p>Read what you paste before you send it: a terminal can hold more than Routemark
             printed.</p>
           <nav class="links" aria-label="Where a report goes">
-            <a href="https://github.com/routemark/routemark/issues">Report what happened</a>
+            <a href="https://github.com/routemark/routemark/issues/new?template=how-it-went.yml">Tell us how it went</a>
             <a href="https://github.com/routemark/routemark/blob/main/SECURITY.md">Report a way round a guarantee, privately</a>
           </nav>
           <p class="muted">Ideas and fixes are welcome as issues;

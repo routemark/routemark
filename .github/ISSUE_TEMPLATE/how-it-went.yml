@@ -1,0 +1,39 @@
+name: Tell us how it went
+description: A run on your machine, whether it went well or not.
+title: "How it went: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Good runs help as much as bad ones. This page is public, so leave out private code and credentials, and read what you paste before you send it.
+
+        Found a way round one of Routemark's guarantees? [Report it privately](https://github.com/routemark/routemark/blob/main/SECURITY.md) instead.
+  - type: textarea
+    id: task
+    attributes:
+      label: What did you ask Routemark to do?
+      description: A sentence is enough. Say roughly how big the task was.
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: How far did it get?
+      options:
+        - The work was merged
+        - The work was done, but I did not merge it
+        - The delegate ran, but did not finish
+        - I did not get as far as a run
+    validations:
+      required: true
+  - type: textarea
+    id: again
+    attributes:
+      label: Would you use it again? Why, or why not?
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Your setup (optional)
+      description: Your operating system, Claude Code or Codex, the harness and model that did the work, and what `routemark --version` prints.

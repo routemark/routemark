@@ -39,8 +39,8 @@ everything.
   until you clear it, in person.
 - **Your numbers, not our claims.** `routemark report` shows what each merged task
   cost your Controller, read from its own records, and `routemark console` shows it
-  in your browser. Savings vary with your project, your technology and the kind of
-  task: Routemark measures yours. [What it measures](https://routemark.ai/docs.html#cost) ·
+  in your browser. Figures vary with your project, your technology and the kind of
+  task, and Routemark shows you yours. [What it measures](https://routemark.ai/docs.html#cost) ·
   [What we measured on our own tasks](https://routemark.ai/measured)
 - **Your models, your logins, your machine.** Free, Apache 2.0, no account.
   Routemark picks no model, never sees a login, and calls no service of its own
@@ -90,6 +90,7 @@ login to it is yours to do; Routemark never handles it.
 ## More
 
 [Docs](https://routemark.ai/docs.html) ·
+[Tell us how it went](https://github.com/routemark/routemark/issues/new?template=how-it-went.yml) ·
 [Report a problem](https://github.com/routemark/routemark/issues) ·
 [Report a security issue privately](https://github.com/routemark/routemark/blob/main/SECURITY.md) ·
 [Contributing](https://github.com/routemark/routemark/blob/main/CONTRIBUTING.md) ·

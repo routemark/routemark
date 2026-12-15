@@ -48,15 +48,17 @@ def _page(path: Path) -> str:
 
 # --- 1. the README ------------------------------------------------------------------------------------------
 
-def test_the_readme_says_savings_vary_and_that_routemark_measures_yours():
-    assert f"Savings vary with {WHAT_VARIES}: Routemark measures yours." in _flat(README.read_text())
+def test_the_readme_says_figures_vary_and_that_routemark_shows_yours():
+    """Reworded by his "Yes, apply all four" (2026-12-15): the report shows what a task cost, not what it saved."""
+    assert f"Figures vary with {WHAT_VARIES}, and Routemark shows you yours." in _flat(README.read_text())
 
 
 # --- 2. the landing page's list of limits ---------------------------------------------------------------------
 
 def test_the_landing_page_says_what_the_larger_tasks_saved_and_that_figures_vary():
     assert ("Built for substantial work. On eight tasks of our own, the larger ones saved 20% to 38% of the "
-            "Controller's usage; a small task is quicker done by your Controller directly. Figures vary with "
+            "Controller's usage, and the saving was still growing at the largest we ran; a small task is quicker "
+            "done by your Controller directly. Figures vary with "
             f"{WHAT_VARIES}, and Routemark shows you your own.") in _page(LANDING)
 
 
