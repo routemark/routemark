@@ -28,8 +28,12 @@ Without --csv the output is unchanged.
 Done when the project's checks pass and `streaks export --csv` prints one line per row.
 ```
 
-Keep each task one a review can read in one sitting, and split a larger one before delegating
-rather than after.
+What the user asks for is one task to them, however you carry it out. Decide how as you would for
+your own subagents: whole or in parts, side by side or one after another. A capable model can carry
+a long task whole, so size alone is no reason to split. Split where the parts are truly
+independent, or where this machine's record shows the delegate struggling with work like this, and
+keep each part worth delegating on its own. Tell the user in a line how you are carrying it out;
+they need not choose. Report back once, on the whole.
 
 Your team's lines, when the project is connected to one: `discover` prints the organisation's
 preferences with the lead's reason, its record by kind of work as counts with dates, and this
@@ -326,9 +330,11 @@ quote it as printed, with its notes, never a count of your own, and say absent w
 absent. What is specific to you:
 
 - **In Codex Desktop your cost of delegating is read from your cells.** Routemark reads the command
-  string each `exec_command` call hands the shell, and nothing else in a cell, so a `routemark`
-  command counts when it is that string, as the cells above write it. A `routemark` line inside a
-  heredoc, or in a part of a cell that did not run, is read as run, and the report's note says so.
+  string each `exec_command` call hands the shell, itself or through a function you stored with
+  `store`, and nothing else in a cell. Write each `routemark` command out there in plain text, never
+  built from a variable: when the command that started an attempt cannot be read, the task is given
+  no cost of delegating. A `routemark` line inside a heredoc, or in a part of a cell that did not
+  run, is read as run, and the report's note says so.
 - **Start in the project if you want the figure to be about this task alone**: your session is the
   one Codex tells the command, else the one found by the directory you were STARTED in, else by
   time, and the report's notes say which (how, and which workers are read with it: REFERENCE.md,
@@ -355,6 +361,15 @@ runs in on `sys.path` before it imports anything of the project's
 (`import os, sys; sys.path.insert(0, os.getcwd())`), or the check is a shell line in a `.toml`
 (`python3 -c "..."`), which finds the project from the judged tree as it is. Where this skill says
 nothing of how Codex behaves, leave it out of what you tell the user rather than guess.
+
+When a task's reviews keep failing, do not send it back out of habit. Each time, judge what is most
+likely to finish it: send it back while the findings are getting fewer or smaller; otherwise carry it
+on with a different delegate, or finish it yourself. Tell the user in a line what still blocks and
+which you chose; they need not choose.
+
+To finish it yourself, wait until the delegate has ended, make the change in the run's private copy,
+then run `routemark judge --run <run id>`, review and merge as usual, and say that you changed it. Do
+not commit the result outside Routemark: the run would then read as abandoned, with nothing merged.
 
 ## If this machine has added to this skill
 

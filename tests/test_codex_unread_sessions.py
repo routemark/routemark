@@ -89,7 +89,9 @@ def test_the_baseline_and_the_headline_say_a_codex_worker_is_in_neither(home):
                                       "latest", "subagents", "notes",
                                       # The loop's means (MEAS-7, 2026-10-21); the summary sends none of them.
                                       "loop_per_task", "remainder_per_task", "rebuilt_per_task", "rebuilt_tasks",
-                                      "without_loop", "kept_before_the_rule"}, "a key was added"
+                                      "without_loop", "kept_before_the_rule",
+                                      # The session read again after an idle pause (2026-12-16); not sent either.
+                                      "paused_per_task", "paused_tasks"}, "a key was added"
 
 
 def test_report_says_it_beside_the_headline_and_the_baseline(home):

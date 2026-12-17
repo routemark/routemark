@@ -2372,6 +2372,12 @@ function baselineWords(baseline, ctx) {
   var latest = text(baseline.latest);
   var subagents = obj(baseline.subagents);
   var notes = [];
+  if (baseline.paused_tasks && isNumber(baseline.paused_per_task)) {
+    notes.push("Left out of the direct figure: " + grouped(baseline.paused_per_task) + " fresh tokens per run of " +
+               "session re-read after a pause, on " + baseline.paused_tasks + " of " +
+               plural(tasks - (isNumber(baseline.without_loop) ? baseline.without_loop : 0), "direct run",
+                      "direct runs") + ".");
+  }
   for (var i = 0; i < said.length; i++) {
     if (text(said[i])) {
       notes.push(text(said[i]));
@@ -2490,6 +2496,7 @@ function claudeTile(ctx, scope) {
       plural(tasks, "merged task", "merged tasks") + (scope.narrowed ? " · all delegates" : "");
   model.remainder = null;
   model.rebuilt = null;
+  model.paused = null;
   model.leftOut = null;
   model.inWindow = null;
   model.cache = null;
@@ -2511,6 +2518,10 @@ function claudeTile(ctx, scope) {
           "first turn back after each attempt ended, on " + headline.rebuilt_tasks + " of " +
           plural(inIt, "task", "tasks") + "; a wait that outlives the session's cache shows here as the session's " +
           "size." : null;
+    model.paused = headline.paused_tasks && isNumber(headline.paused_per_task)
+        ? "Left out of the figure: " + grouped(headline.paused_per_task) + " fresh tokens per task of session " +
+          "re-read after a pause, on " + headline.paused_tasks + " of " + plural(inIt, "task", "tasks") + ". No " +
+          "delegate was working when the Controller's cache ran out." : null;
   } else {
     // One figure, not two (the founder, 2026-10-19): what was kept is said as the usage inside the window, never
     // as the cost of delegating.
@@ -2541,13 +2552,13 @@ function claudeTile(ctx, scope) {
     model.readingOver = WHOLE_RECORD;
   }
   model.notesLabel = notesLabel(absent, model.absentWhy,
-                                model.rebuilt !== null || model.kept !== null || model.approximate !== null ||
+                                model.rebuilt !== null || model.paused !== null || model.kept !== null || model.approximate !== null ||
                                 model.reading !== null || ofTheBaseline);
   return model;
 }
 
 // The one line the headline's notes are under, closed until the reader opens it: what the tasks with no
-// figure say of why, then the caveats (`rebuilt`, `kept`, `approximate`, `reading`, then the baseline's own
+// figure say of why, then the caveats (`rebuilt`, `paused`, `kept`, `approximate`, `reading`, then the baseline's own
 // notes). Its name says what is under it and nothing that is not. Where such tasks say why it is named by
 // the count the line above it gives, never a count of its own, and it says "how the figure is counted" as
 // well only where a caveat is under it too; with caveats alone, by how the figure is counted. Null where
@@ -6934,8 +6945,8 @@ function claudeTileNode(c) {
     for (var i = 0; i < c.absentWhy.length; i++) {
       under.push(line(c.absentWhy[i], "tile-small"));
     }
-    under.push(line(c.rebuilt, "tile-small"), line(c.kept, "tile-small"), line(c.approximate, "tile-small"),
-               lineOver(c.reading, c.readingOver, "tile-small"));
+    under.push(line(c.rebuilt, "tile-small"), line(c.paused, "tile-small"), line(c.kept, "tile-small"),
+               line(c.approximate, "tile-small"), lineOver(c.reading, c.readingOver, "tile-small"));
     for (var j = 0; b && j < b.notes.length; j++) {
       under.push(line(b.notes[j], "tile-small"));
     }

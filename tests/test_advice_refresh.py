@@ -137,7 +137,22 @@ def test_each_kept_finding_carries_its_source_and_the_day_it_was_last_checked():
                 + _findings(_section(text, "## Well-specified versus long-horizon")))
     assert len(findings) >= 7, findings
     for finding in findings:
-        assert "Source:" in finding and "last checked 2026-12-14" in finding, finding
+        assert "Source:" in finding and "last checked 2026-12-17" in finding, finding
+
+
+def test_the_flutter_finding_says_what_was_measured_and_what_it_leaves_out():
+    """Until 0.1.6 the advice said the Flutter team's benchmark held no result. Its first run is dated 2026-12-10."""
+    finding = [f for f in _findings(_section(_advice(), "### Swift (iOS) and Flutter/Dart")) if "Flutter Bench" in f][0]
+    for words in ("14 tasks, each run five times by 22 pairings of a coding tool and a model",
+                  "No pairing passed more than 9 of the 14 even once in its five tries, and none passed every try on "
+                  "more than 6.",
+                  "It covers Google's, Anthropic's and OpenAI's own tools and models only.",
+                  "Source: flutter.dev/flutterbench/insights (run published 2026-12-10)"):
+        assert words in finding, words
+    unknown = _flat(_section(_advice(), "## What is not known"))
+    assert "The Flutter team's benchmark says nothing about any other maker's model or tool" in unknown
+    assert "holds no result" not in _flat(_section(_advice(), "### Swift (iOS) and Flutter/Dart"))
+    assert "has none yet" not in unknown
 
 
 def test_no_kept_finding_names_a_model():

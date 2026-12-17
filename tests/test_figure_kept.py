@@ -117,7 +117,7 @@ def _two_overlapping_tasks(home):
 
 
 FIGURE_KEYS = ("window", "by_model", "fresh", "cache_read", "exact", "alone", "shared", "subagents",
-               "controller_versions", "loop", "remainder", "rebuilt", "study", "notes")
+               "controller_versions", "loop", "remainder", "rebuilt", "study", "paused", "notes")
 
 
 def _close(home, records, run_id, at) -> dict:

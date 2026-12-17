@@ -88,7 +88,7 @@ import json
 import os
 import re
 import stat
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 
@@ -1361,6 +1361,10 @@ def _assistant_turns(session_file: Path, *, plain_only: bool = False) -> list[di
     None when the file is not there, cannot be read, or does not look like a
     Claude Code session record. Never raises.
 
+    For the rule on pauses (`_Pauses`), each also carries `life`, the cache life its cache write
+    states; `woken`, when the last background task's end was told to the session between the turn
+    before it and this one; and `compacted`, whether the session was compacted between the two.
+
     What it reads out of a file is kept while the file stands as it was
     (`controller_usage.kept_or_read`, ROU-168): the turns handed back are
     shared with every later reading of the same file, and nothing changes
@@ -1374,6 +1378,21 @@ def _assistant_turns(session_file: Path, *, plain_only: bool = False) -> list[di
 
 
 _A_READ_THAT_FAILED = "The file could not be read."
+
+
+# The cache lives a Claude Code session states on a cache write, each with its length (`usage.cache_creation`).
+_CACHE_LIVES = {"ephemeral_1h_input_tokens": timedelta(hours=1), "ephemeral_5m_input_tokens": timedelta(minutes=5)}
+# The tools that wait for the user: a call of one of these still open is not the Controller working.
+_WAITS_FOR_THE_USER = frozenset({"AskUserQuestion", "ExitPlanMode"})
+
+
+def _the_life_stated(written) -> timedelta | str | None:
+    """How long what a turn wrote to the cache is kept, as the session states it: None where it wrote nothing or
+    states nothing, and "mixed" where it states more than one life, which is no one length."""
+    if not isinstance(written, dict):
+        return None
+    stated = [life for name, life in _CACHE_LIVES.items() if _a_whole(written.get(name))]
+    return stated[0] if len(stated) == 1 else "mixed" if stated else None
 
 
 def _read_assistant_turns(session_file: Path, *, plain_only: bool) -> list[dict] | str | None:
@@ -1393,6 +1412,7 @@ def _read_assistant_turns(session_file: Path, *, plain_only: bool) -> list[dict]
     recognised = False
     turns: dict[str, dict] = {}
     answered: dict[str, datetime | None] = {}
+    woken, compacted = None, False  # since the last answer read
     for raw in lines:
         raw = raw.strip()
         if not raw:
@@ -1406,6 +1426,11 @@ def _read_assistant_turns(session_file: Path, *, plain_only: bool) -> list[dict]
         if "sessionId" in entry:
             recognised = True
         message = entry.get("message")
+        if entry.get("type") == "system" and entry.get("subtype") == "compact_boundary":
+            compacted = True
+        origin = entry.get("origin")
+        if entry.get("type") == "user" and isinstance(origin, dict) and origin.get("kind") == "task-notification":
+            woken = _when(entry.get("timestamp")) or woken
         if entry.get("type") == "user" and isinstance(message, dict):
             for block in message.get("content") if isinstance(message.get("content"), list) else []:
                 if (isinstance(block, dict) and block.get("type") == "tool_result"
@@ -1420,8 +1445,11 @@ def _read_assistant_turns(session_file: Path, *, plain_only: bool) -> list[dict]
         key = message.get("id")
         if not isinstance(key, str) or not key:
             key = f"line:{len(turns)}"
-        turn = turns.setdefault(key, {"at": None, "own": 0, "write": 0, "tools": [], "calls": [],
-                                      "version": None})
+        if key not in turns:
+            turns[key] = {"at": None, "own": 0, "write": 0, "tools": [], "calls": [], "version": None,
+                          "woken": woken, "compacted": compacted}
+            woken, compacted = None, False
+        turn = turns[key]
         turn["at"] = _when(entry.get("timestamp"))
         # A repeat of the message that names no version does not take away the one an earlier line named.
         turn["version"] = controller_usage.a_version(entry.get("version")) or turn["version"]
@@ -1431,6 +1459,7 @@ def _read_assistant_turns(session_file: Path, *, plain_only: bool) -> list[dict]
         turn["own"] = sum(_a_whole(usage.get(field))
                           for field in ("input_tokens", "output_tokens"))
         turn["write"] = _a_whole(usage.get("cache_creation_input_tokens"))
+        turn["life"] = _the_life_stated(usage.get("cache_creation"))
         turn["input"] = _a_whole(usage.get("input_tokens"))
         turn["output"] = _a_whole(usage.get("output_tokens"))
         turn["read"] = _a_whole(usage.get("cache_read_input_tokens"))
@@ -1532,6 +1561,62 @@ class _Rebuilds:
         if not self.met:
             return None
         return {"tokens": self.tokens if tokens is None else tokens, "minutes": self.minutes}
+
+
+def _was_going(span, at: datetime) -> bool:
+    """Whether what started and ended at `span`'s two times was going at `at`; one that does not say its start, or
+    started before and does not say its end, is not known to have stopped, and is taken as going."""
+    started, ended = span
+    return started is None or not _earlier(at, started) and (ended is None or not _earlier(ended, at))
+
+
+class _Pauses:
+    """The session read again after an idle pause (MEAS-7, the founder's "Yes, its own line" of 2026-12-16).
+
+    `tokens(turn)` takes the Controller's turns in order and gives how much of this one's cache write had been in
+    the cache before the gap: what the turn before held (read and written) less what this one still read, and never
+    more than it wrote. It is 0 unless the gap outlived the cache life the session states AND, at the moment the
+    cache ran out, nobody is seen to have been working: no run in `runs` (each its start and its end; one that does
+    not say both is not known to have ended), no call of the turn before still open, no background task whose end
+    was told afterwards, and no subagent between its first turn and the end of its last (`subagents()`, asked only
+    when the rest allows a pause). Where that cannot be told it is 0 too, and the write goes where the other rules put it:
+    no life or two stated, the session compacted in the gap, or another model answering, whose cache it never was.
+    A Codex session states no life, so none of its turns is a pause.
+    """
+
+    def __init__(self, runs, subagents) -> None:
+        self.runs, self.subagents = runs, subagents
+        self.held = None  # the last turn that held anything in the cache
+        self.life = None  # the last life stated
+        self.compacted, self.woken = False, None  # since `held`: a turn that failed holds nothing, and may carry them
+
+    def tokens(self, turn: dict) -> int:
+        held, life = self.held, self.life
+        self.life = turn.get("life") or self.life
+        self.compacted = self.compacted or bool(turn.get("compacted"))
+        self.woken = turn.get("woken") or self.woken
+        if turn["at"] is None or not turn["read"] + turn["write"]:
+            return 0
+        compacted, woken = self.compacted, self.woken
+        self.held, self.compacted, self.woken = turn, False, None
+        if held is None or compacted or not isinstance(life, timedelta):
+            return 0
+        again = min(turn["write"], held["read"] + held["write"] - turn["read"])
+        ran_out = held["at"] + life
+        if (again <= 0 or not _earlier(ran_out, turn["at"]) or turn.get("model") != held.get("model")
+                or self._someone_worked(held, woken, ran_out)):
+            return 0
+        return again
+
+    def _someone_worked(self, held: dict, woken: datetime | None, ran_out: datetime) -> bool:
+        if any(_was_going(run, ran_out) for run in self.runs):
+            return True
+        for (name, _), back in zip(held["tools"], held["answered"]):
+            if name not in _WAITS_FOR_THE_USER and (back is None or _earlier(ran_out, back)):
+                return True
+        if woken is not None and _earlier(ran_out, woken):
+            return True
+        return any(_was_going(subagent, ran_out) for subagent in self.subagents())
 
 
 def _placed_over(turns, start, end, project_root, first_started, ended) -> dict:
@@ -2016,6 +2101,9 @@ def _a_task(chain) -> dict:
             # The delegation itself (MEAS-7, 2026-10-21): None until the task's turns are placed by the
             # rule table, a cell's turns by the command strings it hands its shell (`CODEX_CELL`).
             "loop": None, "remainder": None, "rebuilt": None, "study": None,
+            # The session read again after an idle pause, in neither (2026-12-16): None for a Codex session, which
+            # states no cache life, and on a figure kept before the rule.
+            "paused": None,
             "notes": []}
 
 
@@ -2122,9 +2210,10 @@ def _the_model_said(turn: dict) -> str:
 
 
 REBUILT = "rebuilt"
+PAUSED = "paused"
 
 
-def _charge(tasks, in_windows, turn, own, write_to, subagent: bool, sighted, placing=None) -> None:
+def _charge(tasks, in_windows, turn, own, write_to, subagent: bool, sighted, placing=None, again: int = 0) -> None:
     """Put one turn's counters on the tasks it goes to: each counter once, in whole-token shares.
 
     `sighted` holds, task by task, each charged line that named a version with its
@@ -2135,13 +2224,17 @@ def _charge(tasks, in_windows, turn, own, write_to, subagent: bool, sighted, pla
     one of `PLACED`, `STUDY`, `REBUILT` or None: the same shares that go on `fresh`
     go on the task's `loop` (the three), `study`, and `rebuilt` (inside the loop and
     kept apart), so the loop is never more than the charge.
+
+    `again` is how much of the turn's cache write is the session read again after an idle pause (`_Pauses`):
+    shared as the write is, counted on each task's `paused`, and in no bucket.
     """
     model = _the_model_said(turn)
     for (to, kind), counters, side in ((own, {"input": turn["input"], "output": turn["output"],
                                               "cache_read": turn["read"]}, 0),
                                        (write_to, {"cache_write": turn["write"]}, 1)):
         for name, value in counters.items():
-            for n, share in zip(to, _shares(value, len(to))):
+            paused = _shares(again if name == "cache_write" else 0, len(to))
+            for n, share, left_out in zip(to, _shares(value, len(to)), paused):
                 task = tasks[n]
                 by_model = task["by_model"].setdefault(
                     model, {"input": 0, "output": 0, "cache_write": 0, "cache_read": 0})
@@ -2152,6 +2245,10 @@ def _charge(tasks, in_windows, turn, own, write_to, subagent: bool, sighted, pla
                 if subagent:
                     task["subagents"][which] += share
                 in_windows[which] += share
+                if left_out:
+                    task[PAUSED]["tokens"] += left_out
+                    task[PAUSED]["pauses"] += 1
+                    share -= left_out
                 if which == "fresh" and placing is not None and n in placing:
                     bucket = placing[n][side]
                     if bucket in PLACED or bucket == REBUILT:
@@ -2359,6 +2456,7 @@ def _by_task(session_file: Path, chains: list, open_until=None) -> dict:
         if window is not None:
             task["fresh"], task["cache_read"], task["controller_versions"] = 0, 0, []
             task["loop"], task["study"], task[REBUILT] = 0, 0, {"tokens": 0, "minutes": 0}
+            task[PAUSED] = None if codex else {"tokens": 0, "pauses": 0}
 
     owner = {run_id: n for n, chain in enumerate(chains) if windows[n] is not None
              for run_id, _ in chain}
@@ -2379,11 +2477,17 @@ def _by_task(session_file: Path, chains: list, open_until=None) -> dict:
     # Per task, the counter flags of the turns charged to it, as a Codex turn carries them
     # (`controller_usage.codex_turns`): said in the task's notes as `codex` says them of a window.
     resets, malformed = [0] * len(tasks), [0] * len(tasks)
+    # A Claude Code session's subagents are the transcripts beside it.
+    beside, folder_said = ([], None) if codex else _subagent_files(session_file)
+    pauses = _Pauses([(_when(record.get("started")), _when(record.get("ended"))) for n, chain in enumerate(chains)
+                      if not _usable(chain) for _, record in chain if "direct" not in record],
+                     lambda: _when_each_worked(beside))
     before = None  # where the turn before this one went: (tasks, kind), or None
     previous = None  # the Controller's turn before this one that has a time, for the wait's minutes
     for number, turn in enumerate(turns):
         _counted(session, turn)
         unread += turn.get("unread") or 0
+        again = pauses.tokens(turn)
         holders = _held_by(turn, windows)
         if turn["at"] is None:
             unplaced_in_time += 1
@@ -2401,19 +2505,16 @@ def _by_task(session_file: Path, chains: list, open_until=None) -> dict:
         else:
             own = (tuple(holders), "alone" if len(holders) == 1 else "shared")
         _charge(tasks, in_windows, turn, own, _write_goes(before, holders, own), subagent=False,
-                sighted=sighted, placing=table.placing(turn, holders, previous))
+                sighted=sighted, placing=table.placing(turn, holders, previous), again=again)
         _flagged(turn, own, resets, malformed)
         before = own
         previous = turn
 
-    # A Claude Code session's subagents are the transcripts beside it; a Codex session's are the worker
-    # rollouts spawned from it, each with the moment it was spawned (`_codex_workers`).
-    if codex:
-        files, folder_said = _codex_workers(session_file), None
-    else:
-        beside, folder_said = _subagent_files(session_file)
-        files = [(path, None) for path in beside]
+    # A Codex session's subagents are the worker rollouts spawned from it, each with the moment it was
+    # spawned (`_codex_workers`).
+    files = _codex_workers(session_file) if codex else [(path, None) for path in beside]
     read_files = read_whole = not_read = left_out = 0
+    worker_turns = []  # a Codex session's, where an attempt may have been started (`_starts_not_found`)
     for path, spawned in files:
         theirs = controller_usage.codex_turns(path) if codex else _assistant_turns(path, plain_only=True)
         if theirs is None:
@@ -2428,6 +2529,8 @@ def _by_task(session_file: Path, chains: list, open_until=None) -> dict:
             not_read += 1
             continue
         read_files += 1
+        if codex:
+            worker_turns.append(theirs)
         before = None  # a subagent's cache write follows the turn before it in its OWN file
         table.another_file()
         for turn in theirs:
@@ -2453,10 +2556,14 @@ def _by_task(session_file: Path, chains: list, open_until=None) -> dict:
             _flagged(turn, own, resets, malformed)
             before = own
 
-    for task, window, sightings in zip(tasks, windows, sighted):
+    for chain, task, window, sightings in zip(chains, tasks, windows, sighted):
         if window is not None:
             task["controller_versions"] = _each_once_as_last_named(sightings)
             task[REBUILT] = table.rebuilt(tasks.index(task), task[REBUILT])
+            missing = _starts_not_found(chain, [turns, *worker_turns]) if codex else 0
+            if missing:
+                task["loop"] = task[REBUILT] = None
+                task["notes"].append(START_NOT_FOUND.format(missing, len(chain)))
             _the_split_said(task)
 
     answer["in_windows"] = in_windows
@@ -2535,6 +2642,22 @@ def _by_task(session_file: Path, chains: list, open_until=None) -> dict:
     return answer
 
 
+def _when_each_worked(files) -> list[tuple[datetime | None, datetime | None]]:
+    """When each subagent started and stopped, read off its transcript: its first turn, and its last turn or the
+    last result that came back to that turn. The end is None where a call of the last turn has no result, and both
+    are None where the transcript cannot be read (`_was_going`)."""
+    spans: list[tuple[datetime | None, datetime | None]] = []
+    for path in files:
+        turns = _assistant_turns(path, plain_only=True)
+        timed = [turn for turn in turns or [] if turn["at"] is not None]
+        if timed:
+            ends = [timed[-1]["at"], *timed[-1]["answered"]]
+            spans.append((timed[0]["at"], None if None in ends else max(ends, key=_order)))
+        elif turns is None:
+            spans.append((None, None))
+    return spans
+
+
 class _ATable:
     """The rule table applied per task over the turns `_by_task` holds (MEAS-7, 2026-10-21).
 
@@ -2605,24 +2728,29 @@ class _ATable:
 def _the_split_said(task: dict) -> None:
     """The remainder of a task's figure, and what the row says of the split (MEAS-7, 2026-10-21).
 
-    `remainder` is `fresh` less `loop`, never negative: a reading that placed more than it charged is no
+    `remainder` is `fresh` less `loop` and less the session read again after an idle pause, never negative: a reading that placed more than it charged is no
     split at all, `loop` and `remainder` both None, and the row says so. Otherwise the row says the
     remainder in one sentence, and the cache write on the first turn back where there was one.
     """
-    fresh, loop = task.get("fresh"), task.get("loop")
+    fresh, loop, paused = task.get("fresh"), task.get("loop"), task.get(PAUSED) or {"tokens": 0, "pauses": 0}
     if not (_a_whole_number(fresh) and _a_whole_number(loop)):
         task["loop"] = task["remainder"] = None
         return
-    if loop > fresh:
+    if loop + paused["tokens"] > fresh:
         task["loop"] = task["remainder"] = None
         task["notes"].append(
             "The reading placed more than it charged to this task, so no part of its figure is said to be "
             "the delegation itself: the figure is the Controller's usage inside the window.")
         return
-    task["remainder"] = fresh - loop
+    task["remainder"] = fresh - loop - paused["tokens"]
     task["notes"].append(
         f"{loop} fresh tokens of this figure are the delegation itself, placed by when each turn happened and "
-        f"what it did; the other {fresh - loop} are turns in the window that were not the delegation.")
+        f"what it did; the other {task['remainder']} are turns in the window that were not the delegation.")
+    if paused["tokens"]:
+        task["notes"].append(
+            f"{paused['tokens']} fresh tokens of it are session re-read after a pause "
+            f"({controller_usage._plural(paused['pauses'], 'pause', 'pauses')}), in neither of those two: no delegate "
+            "was working when the Controller's cache ran out.")
     rebuilt = task.get(REBUILT)
     if isinstance(rebuilt, dict) and rebuilt.get("tokens"):
         task["notes"].append(
@@ -2717,6 +2845,8 @@ def _the_making_turn(turns, record) -> int | None:
     The one rule `_made_by` and a direct run's window (`_opened`) both read: the
     latest turn that ran the command no later than the run's recorded start (to
     the second it was recorded in) whose result came back at or after that start.
+    A Codex turn's own time is its usage record's, written a moment after its
+    calls, so there each call's own time is read (`called`).
     """
     started = _when(record.get("started"))
     if started is None:
@@ -2725,16 +2855,31 @@ def _the_making_turn(turns, record) -> int | None:
     last = _to_the_end_of_its_second(started)
     found = None
     for number, turn in enumerate(turns):
-        if _inside(turn["at"], None, last) is not True:
-            continue
-        for (name, given), back in zip(turn["tools"], turn["answered"]):
-            if name != "Bash" or not isinstance(given, dict):
+        called = turn.get("called") or [turn["at"]] * len(turn["tools"])
+        for (name, given), at, back in zip(turn["tools"], called, turn["answered"]):
+            if name != "Bash" or not isinstance(given, dict) or _inside(at, None, last) is not True:
                 continue
             if not any(making.search(command) for command in _commands([(name, given)])):
                 continue
             if back is None or _inside(back, started, None) is True:
                 found = number
     return found
+
+
+# Said on a Codex task that is given no cost of delegating (ROU-223, the founder's "Yes, build both" of
+# 2026-12-16): Routemark knows a command started each attempt, so one it did not find says the reading missed
+# commands, and a low figure would be the wrong one to show.
+START_NOT_FOUND = ("No cost of delegating is given for this task: the command that started {} of its {} attempt(s) "
+                   "was not found in the Codex session read for it, so other commands may be missing too. The "
+                   "figure is the Controller's usage inside the window.")
+
+
+def _starts_not_found(chain, sessions) -> int:
+    """How many of a task's attempts have no turn that ran the `routemark delegate` that made them
+    (`_the_making_turn`), in the Codex session or a worker session spawned from it. Of a direct run, 0: it
+    has no delegation to find."""
+    return sum(1 for _, record in chain if "direct" not in record
+               and all(_the_making_turn(turns, record) is None for turns in sessions))
 
 
 # What a Codex Controller's figure holds and does not (the usability round, 2026-10-05, U8; the founder's yes
@@ -2753,12 +2898,15 @@ CODEX_EACH = ("Only the Codex session each names, with the worker sessions spawn
 # Said of every Codex session read turn by turn, in the session note and each task's (row 1 of the ROU-194
 # sheet, the founder's yes of 2026-10-24, `docs/reviews/cell-reading-2026-10-24/WORDS.md`): the Controller
 # runs its commands inside a code cell, and the command string each cell hands its shell is read as a shell
-# command (`controller_usage.CODEX_TOOLS`), nothing else in the cell; and the direction of its error. A
-# figure kept at the close before this reading keeps the sentence it was kept with (row 3).
+# command (`controller_usage.CODEX_TOOLS`), nothing else in the cell; and the direction of its error. Reworded
+# for ROU-223 (2026-12-16): through a stored function too, and both directions. A figure kept at the close
+# before this reading keeps the sentence it was kept with (row 3).
 CODEX_CELL = ("This Controller runs its commands inside a code cell. Routemark reads the command string each cell "
-              "hands its shell, and nothing else in the cell, so a turn is placed by that command as a shell "
-              "turn is. A command written inside a quoted block of that string, or in a part of the cell that did "
-              "not run, is read as run: where that happens, the cost of delegating reads high.")
+              "hands its shell, itself or through a function the session stored earlier, and nothing else in the "
+              "cell, so a turn is placed by that command as a shell turn is. A command written inside a quoted "
+              "block of that string, or in a part of the cell that did not run, is read as run: where that "
+              "happens, the cost of delegating reads high. A command built from a variable is not read: where "
+              "that happens, it reads low.")
 # Said after it in the session note only, with the count, when a cell handed its shell a command string
 # that could not be read as text (row 2 of the same sheet).
 CELLS_NOT_READ = ("{} cell(s) handed their shell a command Routemark could not read as text (a string built from a "
@@ -2825,11 +2973,12 @@ def _by_task_whole_windows(session_file: Path, tasks, windows, answer) -> dict:
 # both times, by their first attempt's id, so the odd token of an equal
 # division falls to the same task.
 
-# The keys of a task's row that the close keeps, as `by_task` gives them. The last four are the rule
+# The keys of a task's row that the close keeps, as `by_task` gives them. The last is the rule on pauses'
+# (2026-12-16): a figure kept before it has none and stays as it was. The four before it are the rule
 # table's (MEAS-7, 2026-10-21): a figure kept before it has none of them and is still a figure
 # (`kept_figure`); `_claude_usage` works such a task out again from its session while it is there.
 FIGURE_KEYS = ("window", "by_model", "fresh", "cache_read", "exact", "alone", "shared", "subagents",
-               "controller_versions", "notes", "loop", "remainder", "rebuilt", "study")
+               "controller_versions", "notes", "loop", "remainder", "rebuilt", "study", "paused")
 THE_LOOPS_KEYS = ("loop", "remainder", "rebuilt", "study")
 # Said in a session's entry when it was not opened at report time, and read by `report` to count them.
 EVERY_TASK_KEPT = "Not read: every task of this session has its figure kept on its record."
@@ -2858,7 +3007,12 @@ def kept_figure(account: dict) -> dict | None:
     controller = cost.get("controller") if isinstance(cost, dict) else None
     figure = controller.get("figure") if isinstance(controller, dict) else None
     whole = set(FIGURE_KEYS) | {"routemark", "kept"}
-    if not isinstance(figure, dict) or set(figure) not in (whole, whole - set(THE_LOOPS_KEYS)):
+    if not isinstance(figure, dict) or set(figure) not in (whole, whole - {PAUSED},
+                                                           whole - {PAUSED} - set(THE_LOOPS_KEYS)):
+        return None
+    paused = figure.get(PAUSED)
+    if paused is not None and not (isinstance(paused, dict) and set(paused) == {"tokens", "pauses"}
+                                   and all(_a_whole_number(v) and v >= 0 for v in paused.values())):
         return None
     if not (_a_whole_number(figure["fresh"]) and _a_whole_number(figure["cache_read"])):
         return None
@@ -3157,7 +3311,8 @@ def _summary(rows: list[dict]) -> dict:
     `rebuilt_per_task` are None where no counted row has one, and `without_loop` says how many counted rows
     have none and are left out of those three (a figure kept before the rule whose session is gone, a Codex
     task until its turns are read); `kept_before_the_rule` how many of those are the first kind;
-    `rebuilt_tasks` on how many counted rows a first turn back carried a cache write.
+    `rebuilt_tasks` on how many counted rows a first turn back carried a cache write. `paused_per_task` and
+    `paused_tasks` are the same two for the session read again after an idle pause, which is in neither mean.
     """
     counted = [row for row in rows if row.get("fresh") is not None]
     by_model: dict | None = None
@@ -3166,6 +3321,7 @@ def _summary(rows: list[dict]) -> dict:
     with_loop = [row for row in counted if _a_whole_number(row.get("loop"))]
     any_loop = bool(with_loop)
     rebuilt = [row["rebuilt"]["tokens"] if isinstance(row.get("rebuilt"), dict) else 0 for row in with_loop]
+    paused = [row[PAUSED]["tokens"] if isinstance(row.get(PAUSED), dict) else 0 for row in with_loop]
     return {"fresh_per_task": _mean(sum(row["fresh"] for row in counted), len(counted)),
             "cache_read_per_task": _mean(sum(row["cache_read"] or 0 for row in counted), len(counted)),
             "tasks": len(counted), "absent": len(rows) - len(counted), "by_model": by_model,
@@ -3174,6 +3330,8 @@ def _summary(rows: list[dict]) -> dict:
                                    if any_loop else None),
             "rebuilt_per_task": _mean(sum(rebuilt), len(with_loop)) if any_loop else None,
             "rebuilt_tasks": sum(1 for tokens in rebuilt if tokens),
+            "paused_per_task": _mean(sum(paused), len(with_loop)) if any_loop else None,
+            "paused_tasks": sum(1 for tokens in paused if tokens),
             "without_loop": len(counted) - len(with_loop),
             "kept_before_the_rule": sum(1 for row in counted if row.get("loop") is None
                                         and KEPT_BEFORE_THE_RULE in (row.get("notes") or []))}
@@ -3390,7 +3548,7 @@ def _claude_usage(records) -> dict:
             if item["kept"] is not None:
                 # The row the close kept (MEAS-7, his 1 A of 2026-10-14): this task's figure, read off its
                 # record, and no session read for it.
-                item["result"] = {**_a_task(item["pairs"]), **{key: item["kept"][key] for key in FIGURE_KEYS},
+                item["result"] = {**_a_task(item["pairs"]), **{key: item["kept"].get(key) for key in FIGURE_KEYS},
                                   "notes": [*item["kept"]["notes"], kept_said(item["kept"])]}
         abandoned = [item for item in group if item["kind"] == "abandoned"]
         if all(item["kept"] is not None for item in group if item["kind"] != "abandoned"):

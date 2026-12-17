@@ -138,9 +138,11 @@ def test_the_codex_skill_says_why_began_and_what_controller_does():
     assert ("A Codex session is read turn by turn; `--began` still opens your window earlier, else it opens at "
             "the delegation's start and what you spent choosing and writing the task is in no figure.") in text
     assert ("**In Codex Desktop your cost of delegating is read from your cells.** Routemark reads the command "
-            "string each `exec_command` call hands the shell, and nothing else in a cell, so a `routemark` "
-            "command counts when it is that string, as the cells above write it. A `routemark` line inside a "
-            "heredoc, or in a part of a cell that did not run, is read as run, and the report's note says so.") in text
+            "string each `exec_command` call hands the shell, itself or through a function you stored with "
+            "`store`, and nothing else in a cell. Write each `routemark` command out there in plain text, never "
+            "built from a variable: when the command that started an attempt cannot be read, the task is given no "
+            "cost of delegating. A `routemark` line inside a heredoc, or in a part of a cell that did not run, is "
+            "read as run, and the report's note says so.") in text  # reworded for ROU-223, 2026-12-16
     assert "**In Codex Desktop your cost of delegating is absent.**" not in text
     assert "turns are not read one by one" not in text and "A Codex window is charged whole" not in text
     # `measure.account_of`: neither mark, and `_delegated_by_hand` gives no Controller figure at all.

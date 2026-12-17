@@ -27,9 +27,10 @@ ROOT = Path("/private/tmp/no-such-project")
 
 # Row 1's sentence and row 2's, in full, as the sheet words them.
 ROW_1 = ("This Controller runs its commands inside a code cell. Routemark reads the command string each cell hands "
-         "its shell, and nothing else in the cell, so a turn is placed by that command as a shell turn is. A command "
-         "written inside a quoted block of that string, or in a part of the cell that did not run, is read as run: "
-         "where that happens, the cost of delegating reads high.")
+         "its shell, itself or through a function the session stored earlier, and nothing else in the cell, so a turn "
+         "is placed by that command as a shell turn is. A command written inside a quoted block of that string, or in "
+         "a part of the cell that did not run, is read as run: where that happens, the cost of delegating reads high. "
+         "A command built from a variable is not read: where that happens, it reads low.")
 ROW_2 = ("1 cell(s) handed their shell a command Routemark could not read as text (a string built from a "
          "variable), and placed nothing.")
 OLD_CELL = ("This Controller runs its commands inside a code cell, which Routemark does not read, so no turn is "
@@ -84,15 +85,29 @@ def test_shape_2_a_single_quoted_or_plain_template_command_string_is_read_the_sa
 # --- 3: a template literal with `${...}` is not read, places nothing, and row 2 counts it ---------------------
 
 
-def _a_window_of_cells(tmp_path: Path, *cells: str, name: str = "w") -> Path:
-    """A rollout whose turns fall inside task A's window (09:59:30 to 10:30), one cell to a turn."""
-    lines = [_meta(), _context("turn-1", "2026-09-29T09:59:00.000Z")]
+def _a_start(at: str, total: int) -> list:
+    """The turn whose `routemark delegate` started an attempt at `at`, at no token of its own: without one a
+    Codex task is given no cost of delegating (ROU-223), and with it every figure below is as it was."""
+    call = f"d{at[11:16]}"
+    return [_exec(at, call, _call(_js("routemark delegate --project /p --task /t"))), _usage(at, "turn-1", input=total),
+            _output(at.replace(":00.000Z", ":02.000Z"), call)]
+
+
+# When task A's two attempts started, as `_task_a` records them.
+STARTS = ("2026-09-29T10:00:00.000Z", "2026-09-29T10:15:00.000Z")
+
+
+def _a_window_of_cells(tmp_path: Path, *cells: str, name: str = "w", started: bool = False) -> Path:
+    """A rollout whose turns fall inside task A's window (09:59:30 to 10:30), one cell to a turn; `started`
+    puts the turns that started A's two attempts round them (at most three cells then)."""
+    lines = [_meta(), _context("turn-1", "2026-09-29T09:59:00.000Z"), *(_a_start(STARTS[0], 0) if started else [])]
     total = 0
     for n, cell in enumerate(cells):
         at = f"2026-09-29T10:{12 + n:02d}:00.000Z"
         total += 100
         lines += [_exec(at, f"c{n}", cell), _usage(at.replace(":00.000Z", ":01.000Z"), "turn-1", input=total),
                   _output(at.replace(":00.000Z", ":02.000Z"), f"c{n}")]
+    lines += _a_start(STARTS[1], total) if started else []
     return _rollout(tmp_path / f"rollout-2026-09-29T09-50-00-{name}.jsonl", *lines)
 
 
@@ -102,7 +117,7 @@ def test_shape_3_an_interpolated_template_is_not_read_places_nothing_and_is_coun
     assert measure._runs_named(turn["tools"]) == set()
     assert _doing(turn) is None
     assert not any(name == "Bash" for name, _ in turn["tools"])
-    read = measure.by_task(_a_window_of_cells(tmp_path, cell), [_task_a()])
+    read = measure.by_task(_a_window_of_cells(tmp_path, cell, started=True), [_task_a()])
     [a] = read["tasks"]
     assert a["loop"] == 0 and a["remainder"] == a["fresh"] == 100, a
     [said] = [note for note in read["notes"] if note.startswith("This is a Codex session")]
@@ -241,7 +256,7 @@ def _a_with_an_end() -> list:
 
 def _delegating_cells(tmp_path: Path, name: str = "d") -> Path:
     return _a_window_of_cells(tmp_path, _call(_js(f"routemark judge --run {A1}")), _call(_js("git status")),
-                              name=name)
+                              name=name, started=True)
 
 
 def test_shape_12_a_codex_tasks_four_loop_keys_are_numbers_and_its_fresh_is_unchanged(tmp_path, monkeypatch):
@@ -394,13 +409,14 @@ def _cells_under(tmp_path: Path, originator: str, version: str, *cells: str) -> 
     """`_a_window_of_cells`'s rollout, its `session_meta` naming the program that wrote it and its version."""
     meta = _meta(version=version)
     meta["payload"]["originator"] = originator
-    lines = [meta, _context("turn-1", "2026-09-29T09:59:00.000Z")]
+    lines = [meta, _context("turn-1", "2026-09-29T09:59:00.000Z"), *_a_start(STARTS[0], 0)]
     total = 0
     for n, cell in enumerate(cells):
         at = f"2026-09-29T10:{12 + n:02d}:00.000Z"
         total += 100
         lines += [_exec(at, f"c{n}", cell), _usage(at.replace(":00.000Z", ":01.000Z"), "turn-1", input=total),
                   _output(at.replace(":00.000Z", ":02.000Z"), f"c{n}")]
+    lines += _a_start(STARTS[1], total)
     return _rollout(tmp_path / f"rollout-2026-09-29T09-50-00-{originator.replace(' ', '-')}.jsonl", *lines)
 
 
@@ -412,9 +428,9 @@ def test_a_codex_cli_rollout_is_read_as_the_desktop_one_is(tmp_path):
     cli = _cells_under(tmp_path, "codex-tui", "0.160.1", *cells)
     desktop = _cells_under(tmp_path, "Codex Desktop", "0.162.0", *cells)
     turns = controller_usage.codex_turns(cli)
-    assert turns[0]["tools"] == [("Bash", {"command": f"routemark judge --run {A1}"})]
-    assert _doing(turns[0]) == "delegating"
-    assert measure._runs_named(turns[0]["tools"]) == {A1}
+    assert turns[1]["tools"] == [("Bash", {"command": f"routemark judge --run {A1}"})]
+    assert _doing(turns[1]) == "delegating"
+    assert measure._runs_named(turns[1]["tools"]) == {A1}
     assert [turn["tools"] for turn in turns] == [turn["tools"] for turn in controller_usage.codex_turns(desktop)]
     [read] = measure.by_task(cli, [_a_with_an_end()])["tasks"]
     [as_desktop] = measure.by_task(desktop, [_a_with_an_end()])["tasks"]

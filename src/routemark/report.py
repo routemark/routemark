@@ -1658,6 +1658,11 @@ def _said_claude_usage(usage: dict, merged_count: int, direct_ended: int, machin
                              f"the Controller's first turn back after each attempt ended, on "
                              f"{headline['rebuilt_tasks']} of {in_it} tasks; a wait that outlives the "
                              "session's cache shows here as the session's size.")
+            if headline.get("paused_tasks"):
+                # In neither of the two above (his "Yes, as worded" of 2026-12-16); the same for direct work below.
+                lines.append(f"  Left out of the figure: {headline.get('paused_per_task')} fresh tokens per task of "
+                             f"session re-read after a pause, on {headline['paused_tasks']} of {in_it} tasks. No "
+                             "delegate was working when the Controller's cache ran out.")
         if headline.get("kept_before_the_rule"):
             lines.append(f"  {headline['kept_before_the_rule']} task(s) had their figure kept before the rule that "
                          "counts the delegation itself and have no session to read again.")
@@ -1719,6 +1724,10 @@ def _said_claude_usage(usage: dict, merged_count: int, direct_ended: int, machin
             line += (f" Its subagents' turns are counted in: {subagents['fresh']} fresh tokens of those runs "
                      "in all were theirs.")
         lines.append(line)
+        if baseline.get("paused_tasks"):
+            lines.append(f"  Left out of the direct figure: {baseline.get('paused_per_task')} fresh tokens per run of "
+                         f"session re-read after a pause, on {baseline['paused_tasks']} of "
+                         f"{baseline['tasks'] - (baseline.get('without_loop') or 0)} direct runs.")
         # What the reading itself says the baseline does not hold: a Codex session's runs, read alone (U8).
         lines += [f"  {note}" for note in baseline.get("notes") or [] if isinstance(note, str)]
     if baseline.get("absent"):

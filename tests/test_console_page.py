@@ -1052,6 +1052,25 @@ def _no_figure_note(when: str) -> str:
             "spent is not read. Absent is not zero." % when)
 
 
+def test_a_session_read_again_after_a_pause_is_said_under_the_fold_for_the_figure_and_for_direct_work():
+    """MEAS-7, his "Yes, as worded" of 2026-12-16: the two lines as shown to him, one click down; neither where
+    nothing was left out."""
+    out = node_view(FAKE_DOM + USAGE_CARD + r"""
+const r = copy(report);
+Object.assign(r.claude_usage.headline, {paused_per_task: 41200, paused_tasks: 2});
+Object.assign(r.claude_usage.baseline, {paused_per_task: 18000, paused_tasks: 1});
+emit({card: usageCard(r), plain: usageCard(report)});
+""")
+    figure = ("Left out of the figure: 41,200 fresh tokens per task of session re-read after a pause, on 2 of 3 tasks. "
+              "No delegate was working when the Controller's cache ran out.")
+    direct = ("Left out of the direct figure: 18,000 fresh tokens per run of session re-read after a pause, on 1 of 1 "
+              "direct run.")
+    [fold] = out["card"]["folds"]
+    assert figure in fold["lines"] and direct in fold["lines"], fold
+    assert figure not in out["card"]["visible"] and direct not in out["card"]["visible"]
+    assert "Left out" not in json.dumps(out["plain"])
+
+
 def test_the_headline_shows_its_figures_and_every_note_is_under_one_line_the_reader_opens():
     """The founder, 2026-10-09, of the Overview on his machine: "That first piece is very ugly - lots of lines -
     we were supposed to keep dashboard as important figures only and then drill down." 24 merged tasks had no
@@ -1874,6 +1893,8 @@ change("headline.loop_per_task", u => { u.headline.loop_per_task = 1; });
 change("headline.remainder_per_task", u => { u.headline.remainder_per_task = 1; });
 change("headline.rebuilt_per_task", u => { u.headline.rebuilt_per_task = 1; });
 change("headline.rebuilt_tasks", u => { u.headline.rebuilt_tasks = 0; });
+change("headline.paused_per_task, and paused_tasks", u => { u.headline.paused_per_task = 1; u.headline.paused_tasks = 1; });
+change("baseline.paused_per_task, and paused_tasks", u => { u.baseline.paused_per_task = 1; u.baseline.paused_tasks = 1; });
 change("headline.kept_before_the_rule", u => { u.headline.kept_before_the_rule = 1; });
 changeFrom(noLoop, "headline.without_loop", u => { u.headline.without_loop = 2; });
 changeFrom(split, "headline.by_controller.loop_per_task",
@@ -1927,7 +1948,7 @@ CLAUDE_NOT_SHOWN = {
     "task": {"task_run",  # the same as `run`, its first attempt
              "exact", "alone", "shared", "subagents",  # the task's notes say each part in words
              "project", "session", "runs_count",  # the run page says these
-             "loop", "remainder", "rebuilt", "study"},  # the loop's figures, as above; the task's notes say them
+             "loop", "remainder", "rebuilt", "study", "paused"},  # the loop's figures, as above; the task's notes say them
     "window": {"to"},  # a task's window closes at its merge, which the run page shows
 }
 # Until 2026-10-07 `direct`, and a row's `merged_at`, `controller` and `ended_at`, were set aside here too. The

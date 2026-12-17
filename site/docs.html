@@ -343,6 +343,11 @@ commands = []    # how this project's checks run, for example ["pytest -q"]</cod
           machine and Routemark's run records, and kept on the run's record. A task closed before
           that rule is worked out when you ask. It is never estimated. Where a session is gone or
           cannot be read, the figure is absent and says so.</p>
+        <p>If you come back after a long break, your Controller may have to read the whole session
+          again, whoever was doing the work. Where nobody was working when its cache ran out, that
+          is left out of the figure and said on a line of its own, for delegated tasks and for your
+          Controller's own direct work. Where a delegate was still working, it stays in the figure.
+          A Codex session does not say how long its cache lasts, so nothing is left out there.</p>
         <h3>The baseline</h3>
         <p>Beside it stands the same figure for work your Controller did itself. That is recorded
           with <code>routemark direct begin</code> before the work and

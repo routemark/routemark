@@ -139,7 +139,7 @@ def test_the_kept_figure_carries_the_four_keys_and_an_old_one_without_them_is_st
     assert set(measure.FIGURE_KEYS) >= {"loop", "remainder", "rebuilt", "study"}
     account = {"cost": {"controller": {"figure": figure}}}
     assert measure.kept_figure(account) == figure
-    old = {key: value for key, value in figure.items() if key not in ("loop", "remainder", "rebuilt", "study")}
+    old = {key: value for key, value in figure.items() if key not in ("loop", "remainder", "rebuilt", "study", "paused")}
     assert measure.kept_figure({"cost": {"controller": {"figure": old}}}) == old, "a figure kept before the rule"
     for spoil in (lambda f: f.update(loop="12"), lambda f: f.update(rebuilt={"tokens": 1}),
                   lambda f: f.update(remainder=-1), lambda f: f.update(remainder=None, loop=3)):
@@ -162,7 +162,7 @@ def _under_the_controllers_home(tmp_path, monkeypatch) -> Path:
 def _kept_before_the_rule(session, chains) -> dict:
     """A's records as a close before this rule left them: the kept figure without the four keys."""
     a = measure.by_task(session, chains)["tasks"][0]
-    old = {key: a[key] for key in measure.FIGURE_KEYS if key not in measure.THE_LOOPS_KEYS}
+    old = {key: a[key] for key in measure.FIGURE_KEYS if key not in (*measure.THE_LOOPS_KEYS, "paused")}
     old.update({"routemark": "0.1.0b47", "kept": "2026-09-29T10:30:01+00:00"})
     (run_id, record), = chains[0]
     return {run_id: {**record, "cost": {"controller": {"name": "claude-code", "session": str(session),

@@ -137,7 +137,9 @@ def test_every_model_answer_is_one_turn_with_its_own_tokens_and_tool_calls(tmp_p
     # and how many of the turn's cells handed their shell a command that could not be read as text (row 2 of
     # the ROU-194 sheet, the founder's yes of 2026-10-24).
     assert set(first) == {"at", "own", "write", "input", "output", "read", "tools", "calls", "answered",
-                          "model", "version", "reset", "malformed", "unread"}
+                          "model", "version", "reset", "malformed", "unread", "called"}
+    # When each call was made, a moment before its usage record (ROU-223, 2026-12-16).
+    assert len(first["called"]) == 1 and first["called"][0] <= first["at"]
     assert all(turn["reset"] is False and turn["malformed"] == 0 and turn["unread"] == 0 for turn in turns)
 
 
@@ -443,20 +445,22 @@ def test_a_codex_session_with_turn_ids_is_read_turn_by_turn_and_placed_by_the_sa
     # note: how a cell is read, and the direction of its error.
     assert measure.CODEX_CELL == (
         "This Controller runs its commands inside a code cell. Routemark reads the command string each cell "
-        "hands its shell, and nothing else in the cell, so a turn is placed by that command as a shell turn is. "
-        "A command written inside a quoted block of that string, or in a part of the cell that did not run, is "
-        "read as run: where that happens, the cost of delegating reads high.")
+        "hands its shell, itself or through a function the session stored earlier, and nothing else in the cell, "
+        "so a turn is placed by that command as a shell turn is. A command written inside a quoted block of that "
+        "string, or in a part of the cell that did not run, is read as run: where that happens, the cost of "
+        "delegating reads high. A command built from a variable is not read: where that happens, it reads low.")
     assert measure.CODEX_CELL in a["notes"] and measure.CODEX_CELL in b["notes"]
     assert any(measure.CODEX_CELL in note for note in read["notes"])
-    # Since ROU-194 a Codex task's turns are placed by the rule table: its loop is a count, here 0 (no cell
-    # hands its shell a command string), the summary sends it, and the row says the split.
-    for task in (a, b):
-        assert task["loop"] == 0 and task["remainder"] == task["fresh"], task
+    # No cell here hands its shell a command string, so the command that started each attempt was not found:
+    # no cost of delegating is given (ROU-223, 2026-12-16; until then it was 0), and the summary sends none.
+    # A Codex task whose starts were found keeps its count: `test_codex_stored_helpers.py`.
+    for task, attempts in ((a, 2), (b, 1)):
+        assert task["loop"] is None and task["remainder"] is None, task
         assert task["rebuilt"] is None and task["study"] == 0, task
         sent = summary._controller_usage(task)
-        assert sent["loop"] == 0 and sent["remainder"] == task["fresh"] and sent["rebuilt"] is None, sent
+        assert sent["loop"] is None and sent["remainder"] is None and sent["rebuilt"] is None, sent
         assert sent["fresh"] == task["fresh"] and sent["fresh"] is not None
-        assert any("are the delegation itself" in note for note in task["notes"]), task["notes"]
+        assert measure.START_NOT_FOUND.format(attempts, attempts) in task["notes"], task["notes"]
 
 
 def test_a_codex_session_whose_turns_cannot_be_told_apart_is_read_over_the_whole_window_and_says_why(tmp_path):

@@ -42,7 +42,7 @@ def _one_merged_task(folder, *, kept_before_the_rule=False, session_gone=False):
     (run_id, record), = chains[0]
     row = measure.by_task(session, chains)["tasks"][0]
     figure = {key: row[key] for key in measure.FIGURE_KEYS
-              if not (kept_before_the_rule and key in measure.THE_LOOPS_KEYS)}
+              if not (kept_before_the_rule and key in (*measure.THE_LOOPS_KEYS, "paused"))}
     figure.update({"routemark": "0.1.0b47", "kept": "2026-09-29T10:30:01+00:00"})
     account = {**record, "harness": "opencode", "provider": "a-provider", "model": "a-model", "exit_code": 0,
                "usage": {"input": 300, "output": 20, "cache": {"read": 900, "write": 0}},
@@ -112,3 +112,19 @@ def test_report_json_publishes_the_four_keys_on_each_task_and_the_loops_means_on
     assert headline["rebuilt_per_task"] == row["rebuilt"]["tokens"] and headline["rebuilt_tasks"] == 1
     assert headline["without_loop"] == 0 and headline["kept_before_the_rule"] == 0
     json.dumps(told)
+
+
+def test_a_session_read_again_after_a_pause_is_said_on_a_line_of_its_own_for_the_figure_and_for_direct_work(home):
+    """MEAS-7, his "Yes, as worded" of 2026-12-16: the two lines as shown to him, and neither where nothing was."""
+    _one_merged_task(home)
+    assert not any("Left out" in line for line in _said())
+    told = report.report()
+    usage = told["claude_usage"]
+    usage["headline"].update(paused_per_task=41200, paused_tasks=1)
+    usage["baseline"].update(fresh_per_task=90000, cache_read_per_task=5, loop_per_task=60000, remainder_per_task=12000,
+                             without_loop=0, tasks=10, absent=0, paused_per_task=18000, paused_tasks=1)
+    said = report.said(told)
+    assert ("  Left out of the figure: 41200 fresh tokens per task of session re-read after a pause, on 1 of 1 tasks. "
+            "No delegate was working when the Controller's cache ran out.") in _headline(said), said
+    assert ("  Left out of the direct figure: 18000 fresh tokens per run of session re-read after a pause, on 1 of 10 "
+            "direct runs.") in said, said

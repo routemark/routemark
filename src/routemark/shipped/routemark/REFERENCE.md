@@ -1080,7 +1080,7 @@ Attempts on one project run side by side, each in its own private copy
 (DELEG-3). A second one starts straight away; nothing waits for the first.
 
 The delegate works in a private copy and never touches the real repository. Do
-not go and edit that copy yourself.
+not edit that copy while the delegate is running.
 
 ### 5a. When a sandboxed delegate says it needed something outside
 
@@ -1993,7 +1993,10 @@ output and cache writes; cache reads beside the figure, never in it), by model,
 worked out from your kept session once, when the task merges, and kept on its
 record; what else you spent inside the task's window is one number beside it,
 never in it, and the cache write on your first turn back after each attempt
-ended is its own line. The headline is the mean over the merged tasks that have
+ended is its own line. A session read again after a pause, when nobody was
+working as its cache ran out, is left out of both and said on its own line, for
+your own direct work too; where a delegate was still working, it stays in the
+figure. The headline is the mean over the merged tasks that have
 a reading of the delegation itself, said as "over K of N merged task(s)" when
 some have none, with how many are left out on the line beneath; "no figure"
 only where none has one. A task that closed before that rule is worked out again

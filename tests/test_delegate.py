@@ -1992,6 +1992,32 @@ def test_the_command_line_carries_a_run_on(ready, capsys):
         ("opencode", "fakeprovider", "fake-model")
 
 
+def test_a_controller_finishes_a_task_its_reviews_keep_failing_in_the_runs_own_copy(ready, capsys):
+    """What both Controller skills say since the founder's "Yes, add it" of 2026-12-16: edit the private copy
+    once the delegate has ended, judge the run again, review it and merge. The edit lands under the same run,
+    and an attempt already reviewed as failed does not stand in the way."""
+    from routemark import cli, judge
+    machine, repo = ready
+    first = reviewed(ready)
+    assert cli.main(["delegate", "--project", str(repo), "--after", first["run"], "--json"]) == 0
+    run = json.loads(capsys.readouterr().out)["run"]
+    found = judge.capture(run, say=lambda _: None)
+    judge.record_verdict(run, "fail", "a reader", [{"text": "still wrong", "blocking": True}], tree=found["tree"],
+                         harness=A_REVIEWING_HARNESS, model=A_REVIEWING_MODEL, say=lambda _: None)
+    (work_of(machine, first["run"]) / "finished.txt").write_text("by the Controller\n")
+    capsys.readouterr()
+    assert cli.main(["judge", "--run", run, "--json"]) == 0
+    tree = json.loads(capsys.readouterr().out)["tree"]
+    assert tree != found["tree"], "the edit is not in the tree that was judged"
+    assert cli.main(["merge", "--run", run, "--verdict", "pass", "--harness", A_REVIEWING_HARNESS,
+                     "--model", A_REVIEWING_MODEL, "--tree", tree]) == 0, capsys.readouterr().err
+    record = record_of(machine, run)
+    assert "merge" in record and "abandoned" not in record
+    landed = subprocess.run(["git", "-C", str(repo), "show", f"{record['merge']['commit']}:finished.txt"],
+                            capture_output=True, text=True)
+    assert landed.stdout == "by the Controller\n", landed.stderr
+
+
 def test_the_command_line_says_plainly_when_an_attempt_names_nothing_to_run(ready, capsys):
     from routemark import cli
     assert cli.main(["delegate", "--project", str(ready[1])]) == 2

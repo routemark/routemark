@@ -4,6 +4,28 @@ What changed in each version of Routemark, newest first, in the words of someone
 using it. Dates are the day the version reached PyPI (UTC). Every version before
 `0.1.0` was a pre-release of it: an alpha (`a`) or a beta (`b`).
 
+## 0.1.7 (2026-12-17)
+
+- **Codex's own cost of delegating counts the commands it runs through a saved helper.** Recent versions of Codex
+  save a small function and run their commands through it, and Routemark did not read those, so the figure could come
+  out far too low. It now reads a command that is written out in plain text. Where it cannot find the command that
+  started one of a task's attempts, it gives no figure for that task and says why. A figure kept before this stays as
+  it was.
+- **What you ask for is one task, however your Controller carries it out.** The skills now leave it to the Controller
+  to delegate the work whole or in parts, side by side or one after another, and to report back once on the whole.
+- **When reviews keep failing a task, your Controller decides how to finish it and tells you.** It can send the work
+  back, carry it on with a different delegate, or finish it itself. The skills now say how to do that last one inside
+  Routemark, so the result still merges under the same run.
+- **A long break no longer counts as a cost of delegating.** When you come back after your Controller's cache has run
+  out, it reads the whole session again, whoever was doing the work. If nobody was working when the cache ran out,
+  `routemark report` and the console now leave that out, for delegated tasks and for your Controller's own direct work,
+  and say how much it was on a line of its own. If a delegate was still working, it stays in the cost. A Codex session
+  does not say how long its cache lasts, so nothing is left out there. A figure kept before this stays as it was.
+- **The starting advice was checked again on 2026-12-17.** The Flutter team's benchmark now has results, so the advice
+  says what they show for Flutter and Dart; until now it said there were none. The findings from the other five public
+  sources are unchanged, and the counts from both machines are four tasks higher. Run `routemark skills install` after
+  upgrading: this version also changes what the skills tell your Controller.
+
 ## 0.1.6 (2026-12-14)
 
 - **See what needs your attention first.** Open `routemark console` to see questions and decisions,

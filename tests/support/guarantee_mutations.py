@@ -2720,7 +2720,7 @@ MUTATIONS += [
         f"{SUMMARY}::test_team_1_the_summary_carries_the_listed_facts_and_nothing_else",
         "the headline leaves with the loop's means on it, keys format 6 does not send",
         r"the summary's headline carries keys it must not: \['kept_before_the_rule', 'loop_per_task', "
-        r"'rebuilt_per_task', 'rebuilt_tasks', 'remainder_per_task', 'without_loop'\]",
+        r"'paused_per_task', 'paused_tasks', 'rebuilt_per_task', 'rebuilt_tasks', 'remainder_per_task', 'without_loop'\]",
         [(SUMMARY_PY,
           '        "headline": _headline_sent(headline),\n',
           '        "headline": headline,\n')]),
@@ -4472,6 +4472,51 @@ MUTATIONS += [
         r"a cell's double-quoted cmd string was not read as the command it hands its shell",
         [(CONTROLLER_USAGE_PY, 'CODEX_TOOLS: dict[str, tuple[str, str]] = {"exec": ("Bash", "command")}\n',
           "CODEX_TOOLS: dict[str, tuple[str, str]] = {}\n")]),
+]
+
+# --- a Codex Controller's commands run through functions its session stored (MEAS-7; ROU-223, the founder's
+# "Yes, build both" of 2026-12-16): read where they are written out, and no low figure where a start was missed --
+MEAS_7_STORED_FUNCTION = _where("test_meas_7_stored_function_guarantees.py")
+GUARANTEE_FILES += (MEAS_7_STORED_FUNCTION,)
+
+MUTATIONS += [
+    Mutation(
+        f"{MEAS_7_STORED_FUNCTION}::test_meas_7_a_command_given_to_a_stored_function_is_placed_as_delegating_and_"
+        "names_its_run",
+        "what a cell hands its shell through a stored function is dropped, as before the round",
+        r"a command given to a stored function was not read as the command it hands its shell",
+        [(CONTROLLER_USAGE_PY, "                commands, unread = commands + through, unread + not_read\n", "")]),
+    Mutation(
+        f"{MEAS_7_STORED_FUNCTION}::test_meas_7_a_codex_task_whose_start_was_not_found_has_no_cost_of_delegating",
+        "nothing looks for the command that started each attempt, so the low figure is given",
+        r"a low cost of delegating was given though the start was never found",
+        [("src/routemark/measure.py", "_starts_not_found(chain, [turns, *worker_turns]) if codex else 0", "0")]),
+]
+
+# --- a session read again after an idle pause (MEAS-7, the founder's "Yes, as worded" of 2026-12-16): apart from the
+# figure and the remainder, for direct work too, and in the figure where the delegate was still working --------------
+MEAS_7_PAUSE = _where("test_meas_7_pause_guarantees.py")
+GUARANTEE_FILES += (MEAS_7_PAUSE,)
+
+MUTATIONS += [
+    Mutation(
+        f"{MEAS_7_PAUSE}::test_meas_7_a_session_read_again_after_an_idle_pause_is_in_neither_the_figure_nor_the_"
+        "remainder",
+        "the re-read is said and still charged to the bucket the write goes to",
+        r"the re-read after an idle pause is in the cost of delegating",
+        [("src/routemark/measure.py", "                    share -= left_out\n", "")]),
+    Mutation(
+        f"{MEAS_7_PAUSE}::test_meas_7_a_reread_the_delegates_own_run_caused_stays_in_the_figure",
+        "no run is asked whether it was still going when the cache ran out",
+        r"the cost of waiting for the delegate was left out of the cost of delegating",
+        [("src/routemark/measure.py", "        if any(_was_going(run, ran_out) for run in self.runs):\n",
+          "        if False:\n")]),
+    Mutation(
+        f"{MEAS_7_PAUSE}::test_meas_7_the_controllers_own_direct_work_leaves_a_pause_out_by_the_same_rule",
+        "a session that holds no delegation has no pause looked for in it",
+        r"direct work was charged its own pause",
+        [("src/routemark/measure.py", "        again = pauses.tokens(turn)\n",
+          "        again = pauses.tokens(turn) if pauses.runs else 0\n")]),
 ]
 
 # OBS-9 and OBS-4, a wait on several runs (ROU-198, the founder's A of 2026-10-24: "routemark wait takes --run

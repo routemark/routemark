@@ -26,8 +26,12 @@ Without --csv the output is unchanged.
 Done when the project's checks pass and `streaks export --csv` prints one line per row.
 ```
 
-Keep each task one a review can read in one sitting, and split a larger one before delegating
-rather than after.
+What the user asks for is one task to them, however you carry it out. Decide how as you would for
+your own subagents: whole or in parts, side by side or one after another. A capable model can carry
+a long task whole, so size alone is no reason to split. Split where the parts are truly
+independent, or where this machine's record shows the delegate struggling with work like this, and
+keep each part worth delegating on its own. Tell the user in a line how you are carrying it out;
+they need not choose. Report back once, on the whole.
 
 Your team's lines, when the project is connected to one: `discover` prints the organisation's
 preferences with the lead's reason, its record by kind of work as counts with dates, and this
@@ -83,6 +87,9 @@ you do not know whether the launcher is installed, use the first template: witho
   carries the run on with your answer. Tell
   the user that on macOS installing the launcher removes that limit: `routemark launcher install`,
   with their typed yes; on Linux there is no launcher yet, and the run is waited for in this process.
+- With the launcher and several parts to run side by side, start each with `--wait-up-to 10s`, then
+  wait on them all in one call: `routemark wait --run <run id> --run <other run id> --wait-up-to 9m`.
+  It returns for the first that needs you. Without the launcher, run them one at a time.
 
 Once the run has ended, `delegate` or `wait` prints the judgement in the same call (with
 `--no-judge` it prints the `routemark judge --run <run id>` line instead, to run when you choose); if your tool's
@@ -212,6 +219,15 @@ picked after reading the kept output: one of `tests-missing`, `wrong-file-touche
 reviewer's words; that one word leaves for the project's organisation, and the `--reason` stays here.
 Where this skill says nothing of how Claude Code behaves, leave it out of what you tell the user
 rather than guess.
+
+When a task's reviews keep failing, do not send it back out of habit. Each time, judge what is most
+likely to finish it: send it back while the findings are getting fewer or smaller; otherwise carry it
+on with a different delegate, or finish it yourself. Tell the user in a line what still blocks and
+which you chose; they need not choose.
+
+To finish it yourself, wait until the delegate has ended, make the change in the run's private copy,
+then run `routemark judge --run <run id>`, review and merge as usual, and say that you changed it. Do
+not commit the result outside Routemark: the run would then read as abandoned, with nothing merged.
 
 ## If this machine has added to this skill
 

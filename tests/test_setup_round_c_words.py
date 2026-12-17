@@ -128,6 +128,16 @@ def test_the_docs_page_says_the_headline_is_over_the_tasks_with_a_reading():
             "task(s)\" says how many, and those left out are counted beneath it.") in section
 
 
+def test_the_docs_page_says_what_a_pause_leaves_out_of_the_figure():
+    """The founder's "Yes, as worded" of 2026-12-16, for 0.1.7; the rule itself is `tests/test_pause_reread.py`'s."""
+    section = _between(_docs(), '<section id="cost">', "</section>")
+    assert ("<p>If you come back after a long break, your Controller may have to read the whole session again, whoever "
+            "was doing the work. Where nobody was working when its cache ran out, that is left out of the figure and "
+            "said on a line of its own, for delegated tasks and for your Controller's own direct work. Where a "
+            "delegate was still working, it stays in the figure. A Codex session does not say how long its cache "
+            "lasts, so nothing is left out there.</p>") in section
+
+
 def test_the_docs_page_says_a_wait_can_watch_several_runs():
     row = _between(_docs(), "<tr><td><code>routemark wait</code></td>", "</tr>")
     assert "Give <code>--run</code> once for each run to wait on several: it returns for the first that needs you." \
@@ -195,7 +205,9 @@ def test_the_reference_names_the_headline_by_its_name_and_says_over_k_of_n():
     text = _flat(REFERENCE.read_text())
     assert ("the only thing Routemark sets beside your own cost of delegating per merged task.") in text
     assert "beside your own usage per merged task." not in text
-    assert ("after each attempt ended is its own line. The headline is the mean over the merged tasks that have a "
+    assert ("after each attempt ended is its own line. A session read again after a pause, when nobody was working as "
+            "its cache ran out, is left out of both and said on its own line, for your own direct work too; where a "
+            "delegate was still working, it stays in the figure. The headline is the mean over the merged tasks that have a "
             "reading of the delegation itself, said as \"over K of N merged task(s)\" when some have none, with how "
             "many are left out on the line beneath; \"no figure\" only where none has one.") in text
 

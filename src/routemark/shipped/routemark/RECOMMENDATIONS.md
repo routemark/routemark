@@ -1,6 +1,6 @@
 # Starting recommendations for delegates
 
-Date: 2026-12-14. Advice, not a rule: every number below is
+Date: 2026-12-17. Advice, not a rule: every number below is
 sourced and dated, ages within weeks, and this machine's own track record
 (`routemark report`) comes to outweigh it as that record grows. Nothing here
 permits or forbids a harness, model or vendor. This document takes no
@@ -120,11 +120,11 @@ last checked.
   Python, where the same models score above 30 to 40% on Python tasks. That is
   an average over the languages that are not Python, not a figure for Java.
   Source: agentmarketcap.ai/blog/2026/04/10/swe-polybench-amazon-multi-language-coding-agent-benchmark
-  (2026-04-10), last checked 2026-12-14.
+  (2026-04-10), last checked 2026-12-17.
 - IBM Research's ScarfBench (migrating enterprise Java applications from one
   framework to another): even the strongest agents tested achieved under 10%
   behavioral success. Source: huggingface.co/blog/ibm-research/scarfbench
-  (2026-06-30), last checked 2026-12-14.
+  (2026-06-30), last checked 2026-12-17.
 
 ### Swift (iOS) and Flutter/Dart
 
@@ -133,11 +133,17 @@ last checked.
   included: the best of 22 agent-model combinations reached 12% task success,
   and the same model's score swung by up to 6x depending on which of four
   harnesses ran it. Source: SWE-Bench Mobile,
-  arxiv.org/html/2602.09540v1 (2026-02-10), last checked 2026-12-14.
-- The Flutter team has announced a benchmark of its own for Flutter and Dart.
-  Its page says evaluation tooling and benchmarks are coming, and holds no
-  result yet. Source: docs.flutter.dev/ai/flutter-bench (page last updated
-  2026-12-10), last checked 2026-12-14.
+  arxiv.org/html/2602.09540v1 (2026-02-10), last checked 2026-12-17.
+- The Flutter team's own benchmark, Flutter Bench: 14 tasks, each run five
+  times by 22 pairings of a coding tool and a model. No pairing passed more
+  than 9 of the 14 even once in its five tries, and none passed every try on
+  more than 6. Most runs passed on state management (96%), a whole app from a
+  specification (78%), adding tests (78%), and routes and deep links (75%). No
+  run passed on signing in with Firebase, Firebase Storage, a Genkit endpoint
+  on Cloud Run, or adapting an app to Material and Cupertino. It covers
+  Google's, Anthropic's and OpenAI's own tools and models only. Source:
+  flutter.dev/flutterbench/insights (run published 2026-12-10), last checked
+  2026-12-17.
 
 ## Well-specified versus long-horizon
 
@@ -146,20 +152,20 @@ last checked.
   scores are not comparable with those of 3.0 or 2.x. Always check which
   version a score is from. Source:
   codingfleet.com/blog/terminal-bench-4-leaderboard-2026 (updated 2026-11-13),
-  last checked 2026-12-14.
+  last checked 2026-12-17.
 - **The harness swings a model's score as much as the model does, on
   long-horizon work.** The Swift finding above is the clearest evidence: the
   same model swung up to 6x by harness choice alone. This is why
   the choice of harness and the choice of model are separate questions.
   Source: SWE-Bench Mobile, arxiv.org/html/2602.09540v1 (2026-02-10), last
-  checked 2026-12-14.
+  checked 2026-12-17.
 - **No many-hour, many-commit repository trial that sets lower-cost models
   apart was found.** The nearest is Long-Horizon Terminal-Bench: its 2.0
   results (October 2026) are 15 models on 77 terminal tasks, one trial each,
   with a 3-hour budget. The most any model solved was 36 of 77, and runs that
   never pass still keep improving for hours. It is terminal tasks, not a
   repository trial over many commits. Source: github.com/zli12321/lhtb (2.0
-  results, October 2026), last checked 2026-12-14.
+  results, October 2026), last checked 2026-12-17.
 
 ## Where a model stands today
 
@@ -187,12 +193,12 @@ row is shown where it holds at least three tasks. The record cannot show how a
 model will do on your project, your stack or your kind of task: your own
 `routemark report` is that, and it comes to outweigh this one as it grows.
 
-Record read on 2026-12-14 for release 0.1.6.
+Record read on 2026-12-17 for release 0.1.7.
 
 | Harness | Provider | Model | Tasks | Merged |
 |---|---|---|---|---|
 | opencode | kimi-code-plan-global | k3 | 26 | 26 |
-| opencode | kimi-code-plan-global | k3.1-pro | 29 | 29 |
+| opencode | kimi-code-plan-global | k3.1-pro | 31 | 31 |
 | opencode | ollama-cloud | deepseek-v4-pro | 3 | 2 |
 | opencode | ollama-cloud | deepseek-v4.1-flash | 17 | 14 |
 | opencode | ollama-cloud | glm-5.3 | 11 | 11 |
@@ -201,9 +207,9 @@ Record read on 2026-12-14 for release 0.1.6.
 | opencode | opencode | glm-5.3-flash-free | 3 | 3 |
 | pi | kimi-coding | k3 | 5 | 4 |
 | pi | kimi-coding | k3.1-pro | 4 | 3 |
-| pi | ollama-cloud | glm-5.3 | 12 | 12 |
+| pi | ollama-cloud | glm-5.3 | 13 | 12 |
 
-Not in the table: 10 more combinations with fewer than 3 tasks each, 8 tasks between them, and 14 tasks that changed harness, provider, model or effort level partway and are in no row.
+Not in the table: 11 more combinations with fewer than 3 tasks each, 9 tasks between them, and 14 tasks that changed harness, provider, model or effort level partway and are in no row.
 
 What Routemark's first real runs showed about the harnesses themselves (how
 usage is reported, what continuing a session saves) is in
@@ -214,8 +220,8 @@ here.
 
 - No many-hour, many-commit repository trial that sets lower-cost models apart
   was found, for any language.
-- For Flutter and Dart this file holds no result: the Flutter team's own
-  benchmark is announced and has none yet.
+- The Flutter team's benchmark says nothing about any other maker's model or
+  tool, so for Flutter and Dart this file holds no result for those.
 - Prices move often enough that a number quoted today can be stale within
   weeks; this document does not carry them. Look them up when they matter, as
   the providers section says, and date what you find.
@@ -227,11 +233,11 @@ here.
 
 ## Sources
 
-- Multi-SWE-Bench, as reported in an article on SWE-PolyBench (Amazon) — agentmarketcap.ai/blog/2026/04/10/swe-polybench-amazon-multi-language-coding-agent-benchmark (2026-04-10), last checked 2026-12-14
-- ScarfBench (IBM Research) — huggingface.co/blog/ibm-research/scarfbench (2026-06-30), last checked 2026-12-14
-- SWE-Bench Mobile — arxiv.org/html/2602.09540v1 (2026-02-10), last checked 2026-12-14
-- The Flutter team's benchmark page — docs.flutter.dev/ai/flutter-bench (page last updated 2026-12-10), last checked 2026-12-14
-- Terminal-Bench 4.0 — codingfleet.com/blog/terminal-bench-4-leaderboard-2026 (updated 2026-11-13), last checked 2026-12-14
-- Long-Horizon Terminal-Bench — github.com/zli12321/lhtb (2.0 results, October 2026), last checked 2026-12-14
-- Routemark's own record — `routemark report --json` on the two Macs Routemark's maintainer uses, read 2026-12-14 for release 0.1.6
+- Multi-SWE-Bench, as reported in an article on SWE-PolyBench (Amazon) — agentmarketcap.ai/blog/2026/04/10/swe-polybench-amazon-multi-language-coding-agent-benchmark (2026-04-10), last checked 2026-12-17
+- ScarfBench (IBM Research) — huggingface.co/blog/ibm-research/scarfbench (2026-06-30), last checked 2026-12-17
+- SWE-Bench Mobile — arxiv.org/html/2602.09540v1 (2026-02-10), last checked 2026-12-17
+- Flutter Bench (the Flutter team) — flutter.dev/flutterbench/insights (run published 2026-12-10), last checked 2026-12-17
+- Terminal-Bench 4.0 — codingfleet.com/blog/terminal-bench-4-leaderboard-2026 (updated 2026-11-13), last checked 2026-12-17
+- Long-Horizon Terminal-Bench — github.com/zli12321/lhtb (2.0 results, October 2026), last checked 2026-12-17
+- Routemark's own record — `routemark report --json` on the two Macs Routemark's maintainer uses, read 2026-12-17 for release 0.1.7
 - Routemark's own real runs, 2026-09-19 — `routemark-opencode/REPORT.md`, from five real delegations through OpenCode 1.18.30 that day, on scratch projects

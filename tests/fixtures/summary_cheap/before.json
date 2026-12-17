@@ -926,7 +926,7 @@
     "left_out": 0,
     "reviews": 43
    },
-   "routemark": "0.1.0b29",
+   "routemark": "0.1.6",
    "tasks": [
     {
      "alive": null,
@@ -1573,9 +1573,9 @@
       "cache_read": 1370121,
       "controller": "codex",
       "fresh": 78656,
-      "loop": 0,
-      "rebuilt": 0,
-      "remainder": 78656
+      "loop": null,
+      "rebuilt": null,
+      "remainder": null
      },
      "delegate_usage": {
       "input": 1,
@@ -1681,9 +1681,9 @@
       "cache_read": 1124427,
       "controller": "codex",
       "fresh": 66699,
-      "loop": 0,
-      "rebuilt": 0,
-      "remainder": 66699
+      "loop": null,
+      "rebuilt": null,
+      "remainder": null
      },
      "delegate_usage": {
       "input": 1,
@@ -1789,9 +1789,9 @@
       "cache_read": 3407133,
       "controller": "codex",
       "fresh": 199412,
-      "loop": 0,
-      "rebuilt": 0,
-      "remainder": 199412
+      "loop": null,
+      "rebuilt": null,
+      "remainder": null
      },
      "delegate_usage": {
       "input": 1,
@@ -1924,9 +1924,9 @@
       "cache_read": 1282747,
       "controller": "codex",
       "fresh": 80194,
-      "loop": 0,
-      "rebuilt": 0,
-      "remainder": 80194
+      "loop": null,
+      "rebuilt": null,
+      "remainder": null
      },
      "delegate_usage": {
       "input": 1,
@@ -2464,9 +2464,9 @@
       "cache_read": 1037222,
       "controller": "codex",
       "fresh": 70477,
-      "loop": 0,
+      "loop": null,
       "rebuilt": null,
-      "remainder": 70477
+      "remainder": null
      },
      "delegate_usage": {
       "input": 1,
@@ -2545,9 +2545,9 @@
       "cache_read": 1135039,
       "controller": "codex",
       "fresh": 79084,
-      "loop": 0,
+      "loop": null,
       "rebuilt": null,
-      "remainder": 79084
+      "remainder": null
      },
      "delegate_usage": {
       "input": 1,
@@ -2709,9 +2709,9 @@
       "cache_read": 1234455,
       "controller": "codex",
       "fresh": 74884,
-      "loop": 0,
-      "rebuilt": 0,
-      "remainder": 74884
+      "loop": null,
+      "rebuilt": null,
+      "remainder": null
      },
      "delegate_usage": {
       "input": 1,
@@ -4109,7 +4109,7 @@
     "left_out": 0,
     "reviews": 38
    },
-   "routemark": "0.1.0b29",
+   "routemark": "0.1.6",
    "tasks": [
     {
      "alive": null,
@@ -4419,9 +4419,9 @@
       "cache_read": 1370121,
       "controller": "codex",
       "fresh": 78656,
-      "loop": 0,
-      "rebuilt": 0,
-      "remainder": 78656
+      "loop": null,
+      "rebuilt": null,
+      "remainder": null
      },
      "delegate_usage": {
       "input": 1,
@@ -4527,9 +4527,9 @@
       "cache_read": 1124427,
       "controller": "codex",
       "fresh": 66699,
-      "loop": 0,
-      "rebuilt": 0,
-      "remainder": 66699
+      "loop": null,
+      "rebuilt": null,
+      "remainder": null
      },
      "delegate_usage": {
       "input": 1,
@@ -4635,9 +4635,9 @@
       "cache_read": 3407133,
       "controller": "codex",
       "fresh": 199412,
-      "loop": 0,
-      "rebuilt": 0,
-      "remainder": 199412
+      "loop": null,
+      "rebuilt": null,
+      "remainder": null
      },
      "delegate_usage": {
       "input": 1,
@@ -4770,9 +4770,9 @@
       "cache_read": 1282747,
       "controller": "codex",
       "fresh": 80194,
-      "loop": 0,
-      "rebuilt": 0,
-      "remainder": 80194
+      "loop": null,
+      "rebuilt": null,
+      "remainder": null
      },
      "delegate_usage": {
       "input": 1,
@@ -5310,9 +5310,9 @@
       "cache_read": 1037222,
       "controller": "codex",
       "fresh": 70477,
-      "loop": 0,
+      "loop": null,
       "rebuilt": null,
-      "remainder": 70477
+      "remainder": null
      },
      "delegate_usage": {
       "input": 1,
@@ -5391,9 +5391,9 @@
       "cache_read": 1135039,
       "controller": "codex",
       "fresh": 79084,
-      "loop": 0,
+      "loop": null,
       "rebuilt": null,
-      "remainder": 79084
+      "remainder": null
      },
      "delegate_usage": {
       "input": 1,
@@ -5555,9 +5555,9 @@
       "cache_read": 1234455,
       "controller": "codex",
       "fresh": 74884,
-      "loop": 0,
-      "rebuilt": 0,
-      "remainder": 74884
+      "loop": null,
+      "rebuilt": null,
+      "remainder": null
      },
      "delegate_usage": {
       "input": 1,
@@ -6122,5 +6122,5 @@
    ]
   }
  },
- "routemark": "0.1.0b29"
+ "routemark": "0.1.6"
 }

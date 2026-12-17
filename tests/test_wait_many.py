@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -32,7 +33,8 @@ from routemark import cli, judge, progress, state, waiting
 from test_ask import _the_ask_folder_once_made, a_question_planted
 from test_delegate import ready  # noqa: F401  (fixture)
 from test_discover import install, machine  # noqa: F401  (fixtures)
-from test_launcher import project_here, short  # noqa: F401  (fixtures)
+from test_launcher import (agent, project_here, short,  # noqa: F401  (fixtures)
+                           _held, _record, routemark)
 from test_progress import running  # noqa: F401  (fixture)
 from test_project import repo  # noqa: F401  (fixture)
 
@@ -239,3 +241,37 @@ def test_a_liveness_read_that_ends_past_the_bound_returns_at_the_bound_not_for_a
     waiting.watch(FIRST, up_to=1, asked=asked)
     assert asked == [], f"the wait returned for a question after its bound had passed: asked {asked}"
     assert asked_of_the_machine, "the machine was never asked about the process"
+
+
+# --- the sequence the Claude Code skill gives for parts run side by side ------------------------------
+
+
+def test_two_parts_started_with_a_short_wait_are_both_going_and_one_wait_takes_them_both(agent, project_here):
+    """His "Yes, add both" of 2026-12-16. Each `delegate` returns at its short bound with its run still
+    going under the launcher, so the second starts while the first works; one wait then takes both."""
+    _, home, _ = agent
+    hold = _held(home.parent)
+    started = []
+    try:
+        for part in ("one", "two"):
+            task = home.parent / f"{part}.txt"
+            task.write_text(f"Part {part}\nDo part {part}.\n")
+            done = routemark("delegate", "--project", str(project_here), "--task", str(task), "--harness",
+                             "opencode", "--provider", "fakeprovider", "--model", "fake-model",
+                             "--wait-up-to", "2s")
+            assert done.returncode == 3, done.stdout + done.stderr
+            started.append(re.search(r"^routemark wait --run (\S+)", done.stdout, re.M).group(1))
+        first, second = started
+        assert first != second
+        assert not any(_record(home, run_id).get("ended") for run_id in started), "the two were not both going"
+    finally:
+        hold.unlink(missing_ok=True)
+
+    both = routemark("wait", "--run", first, "--run", second, "--wait-up-to", "60s")
+    assert both.returncode == 0, both.stdout + both.stderr
+    (back,) = [run_id for run_id in started if f"returned for run {run_id}." in both.stdout]
+    (other,) = [run_id for run_id in started if run_id != back]
+    assert f"Run {other} was left as it was." in both.stdout, both.stdout
+    left = routemark("wait", "--run", other, "--wait-up-to", "60s")
+    assert left.returncode == 0, left.stdout + left.stderr
+    assert all(_record(home, run_id).get("ended") for run_id in started)

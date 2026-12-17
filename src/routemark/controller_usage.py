@@ -64,6 +64,7 @@ taken only when it is a short version and nothing else (`a_version`).
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
@@ -557,9 +558,10 @@ def is_codex_session(session_file: Path) -> bool:
 # Mac's 78 rollouts (2026-10-21): `exec` is the only custom tool met there, and it is a code cell, not the
 # shell (every one of its 4,091 calls carries JavaScript, measured by shape). The founder's B of 2026-10-24
 # (ROU-194; `docs/reviews/cell-reading-2026-10-24/WORDS.md`): what a cell hands its shell is read, the
-# `cmd` string of each `tools.exec_command({...})` call in it (`_command_strings`), and nothing else in the
-# cell: each is handed on as a shell command, so `measure` places it, names a run by it and finds the turn
-# that made a run by it as it does a shell turn's, with no rule of its own. A cell that hands its shell no
+# `cmd` string of each `tools.exec_command({...})` call in it (`_command_strings`), since ROU-223 the command
+# it gives a function the session stored (`_through_stored_functions`), and nothing else in the cell: each is
+# handed on as a shell command, so `measure` places it, names a run by it and finds the turn that made a run by
+# it as it does a shell turn's, with no rule of its own. A cell that hands its shell no
 # command string, and a name not here, is handed back as the rollout names it, with its text under
 # `input`, and places nothing: `_runs_named` and `_wrote` read it no more than `_what_a_turn_was_doing`
 # does. A `function_call` keeps its namespace in front of its name (`mcp__a_server` and `js` make
@@ -741,8 +743,9 @@ def _cell_tokens(cell: str) -> list[tuple[str, str | None]]:
     return tokens
 
 
-def _command_strings(cell: str) -> tuple[list[str], int]:
-    """The command strings a cell hands its shell, in order, and how many of its calls hand one not read.
+def _command_strings(tokens: list[tuple[str, str | None]]) -> tuple[list[str], int]:
+    """The command strings a cell (its `_cell_tokens`) hands its shell, in order, and how many of its calls hand
+    one not read.
 
     A command string is the `cmd` value of a `tools.exec_command({...})` call when it is one literal
     alone: double-quoted, single-quoted, or a template with no `${`, its escapes decoded. Nothing else in
@@ -750,7 +753,6 @@ def _command_strings(cell: str) -> tuple[list[str], int]:
     key of its own whose value is anything else (a template with a `${`, a name, a sum) hands its shell a
     command that could not be read as text, and is counted; a call with no `cmd` key of its own is not.
     """
-    tokens = _cell_tokens(cell)
     found: list[str] = []
     unread = 0
     at = 0
@@ -786,10 +788,140 @@ def _command_strings(cell: str) -> tuple[list[str], int]:
     return found, unread
 
 
-def _codex_tool(payload: dict) -> tuple[list[tuple[str, dict]], int] | None:
+# --- commands run through a function the session stored (ROU-223, the founder's "Yes, build both" of 2026-12-16)
+#
+# Since Codex 0.177.4 a session keeps text between its cells with `store(name, text)` and reads it back with
+# `load(name)`, a small function's source among it: a later cell runs `await eval(load("hold"))("routemark wait
+# ...")`, often with stored text in front (`load("env") + "..."`). Met by shape in 7 of the 8 sessions since
+# 2026-12-13 on both his Macs. Nothing is run here and no JavaScript is worked out: what is followed is text
+# written out in the rollout itself, joined by `+`, and where it was stored.
+
+_STORED_TEXT_CAP = 100_000  # characters: a session that adds a stored text to itself doubles it each time
+
+
+def _written_out(tokens: list[tuple[str, str | None]], at: int, stored: dict[str, str]) -> str | None:
+    """The text an argument starting at `at` is, where it is literals and `load("...")` joined by `+` and
+    nothing else, up to its `,` or `)`; else None.
+
+    Stored text that is not known (kept by another session, or built from a variable) stands as a line
+    break, so what is written out after it is still read as a command of its own. None when no part of the
+    argument is written out.
+    """
+    parts, read, length = [], False, 0
+    while at < len(tokens):
+        kind, value = tokens[at]
+        if kind == "text":
+            if value is None:
+                return None
+            parts.append(value)
+            read, at = True, at + 1
+        elif (tokens[at:at + 2] == [("name", "load"), ("mark", "(")] and tokens[at + 2:at + 3]
+              and tokens[at + 2][0] == "text" and tokens[at + 3:at + 4] == [("mark", ")")]):
+            known = stored.get(tokens[at + 2][1])
+            parts.append("\n" if known is None else known)
+            read, at = read or known is not None, at + 4
+        else:
+            return None
+        length += len(parts[-1])
+        if length > _STORED_TEXT_CAP:
+            return None
+        if tokens[at:at + 1] == [("mark", "+")]:
+            at += 1
+            continue
+        ends = tokens[at:at + 1] in ([("mark", ",")], [("mark", ")")])
+        return "".join(parts) if read and ends else None
+    return None
+
+
+def _a_stored_function_at(tokens: list[tuple[str, str | None]], at: int) -> str | None:
+    """The name in `eval(load("name"))` at `at`, else None."""
+    shape = tokens[at:at + 7]
+    if (len(shape) == 7 and shape[:4] == [("name", "eval"), ("mark", "("), ("name", "load"), ("mark", "(")]
+            and shape[4][0] == "text" and shape[4][1] is not None
+            and shape[5:] == [("mark", ")"), ("mark", ")")]):
+        return shape[4][1]
+    return None
+
+
+@functools.lru_cache(maxsize=256)
+def _a_source(source: str) -> tuple[tuple[str, ...], int, tuple[str, ...]]:
+    """One stored function's source: the commands written out in it, how many shell calls it holds, and the
+    stored functions it calls. Kept, because a session calls the same few functions over and over."""
+    tokens = _cell_tokens(source)
+    calls = (_a_stored_function_at(tokens, at) for at in range(len(tokens)))
+    return (tuple(_command_strings(tokens)[0]), tokens.count(("name", "exec_command")),
+            tuple(name for name in calls if name is not None))
+
+
+def _what_it_runs(function: str, stored: dict[str, str]) -> tuple[list[str], bool]:
+    """The commands written out in a stored function and in those it calls, and whether one of them may run
+    the command it is given: it holds a shell call whose command is not written out, or is not known."""
+    commands, may, seen, left = [], False, set(), [function]
+    while left:
+        name = left.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        source = stored.get(name)
+        if source is None:
+            may = True
+            continue
+        written, shells, calls = _a_source(source)
+        commands += written
+        may = may or shells > len(written)
+        left += calls
+    return commands, may
+
+
+def _through_stored_functions(tokens: list[tuple[str, str | None]], stored: dict[str, str]) -> tuple[list[str], int]:
+    """The command strings a cell hands its shell through functions the session stored, and how many of its
+    calls hand one not read; `stored` is what the session has stored so far, and gains what this cell stores.
+
+    At each call of a stored function: the commands written out in it, and, where it may run what it is given
+    (`_what_it_runs`), its first argument if that is written out (`_written_out`). One that runs neither (it
+    polls, or writes a patch) hands its shell nothing. One whose source is not known has its argument read as
+    a command, the direction `CODEX_CELL` says.
+    """
+    found: list[str] = []
+    unread = 0
+    called: dict[str, str] = {}  # a name this cell gave a stored function -> the name it is stored under
+    for at, (kind, value) in enumerate(tokens):
+        if kind != "name":
+            continue
+        if value == "store" and tokens[at + 1:at + 2] == [("mark", "(")]:
+            name = tokens[at + 2] if at + 2 < len(tokens) else ("mark", "")
+            if name[0] == "text" and name[1] is not None and tokens[at + 3:at + 4] == [("mark", ",")]:
+                text = _written_out(tokens, at + 4, stored)
+                if text is None:
+                    stored.pop(name[1], None)
+                else:
+                    stored[name[1]] = text
+            continue
+        function = _a_stored_function_at(tokens, at)
+        if function is not None:
+            opens = at + 7
+            if at >= 2 and tokens[at - 1] == ("mark", "=") and tokens[at - 2][0] == "name":
+                called[tokens[at - 2][1]] = function
+        elif value in called and tokens[at - 1:at] != [("mark", ".")]:
+            function, opens = called[value], at + 1
+        else:
+            continue
+        if tokens[opens:opens + 1] != [("mark", "(")]:
+            continue
+        handed, may = _what_it_runs(function, stored)
+        argument = _written_out(tokens, opens + 1, stored) if may else None
+        if argument is not None:
+            handed.append(argument)
+        found += handed
+        unread += 1 if may and not handed else 0
+    return found, unread
+
+
+def _codex_tool(payload: dict, stored: dict[str, str] | None = None) -> tuple[list[tuple[str, dict]], int] | None:
     """One tool call of a rollout as `measure` reads a Claude Code one: its `(name, given)` pairs, by
-    `CODEX_TOOLS`, and 1 for a cell that handed its shell a command not read (`_command_strings`) and no
-    command string read, else 0.
+    `CODEX_TOOLS`, and 1 for a cell that handed its shell a command not read (`_command_strings`,
+    `_through_stored_functions`) and no command string read, else 0. `stored` is what the session has stored
+    so far, which this call may add to.
 
     A mapped cell gives one pair for each command string it hands its shell, as two shell calls in one
     turn give two, and is not counted; with none, the cell is handed back as the rollout names it.
@@ -801,7 +933,15 @@ def _codex_tool(payload: dict) -> tuple[list[tuple[str, dict]], int] | None:
         text = payload.get("input")
         text = text if isinstance(text, str) else ""
         mapped = CODEX_TOOLS.get(name)
-        commands, unread = _command_strings(text) if mapped else ([], 0)
+        commands, unread = [], 0
+        if mapped:
+            try:
+                tokens = _cell_tokens(text)
+                commands, unread = _command_strings(tokens)
+                through, not_read = _through_stored_functions(tokens, {} if stored is None else stored)
+                commands, unread = commands + through, unread + not_read
+            except RecursionError:  # literals nested hundreds deep: this one cell is not read, and is counted
+                commands, unread = [], 1
         if commands:
             return [(mapped[0], {mapped[1]: command}) for command in commands], 0
         return [(name, {"input": text})], 1 if unread else 0
@@ -826,7 +966,9 @@ def _read_codex_turns(session_file: Path) -> list[dict] | str | None:
     turns: list[dict] = []
     pending: list[tuple[str, dict]] = []
     pending_calls: list[str | None] = []
+    pending_called: list[datetime | None] = []
     pending_unread = 0  # the cells since the last record that handed their shell a command not read
+    stored: dict[str, str] = {}  # what this session's cells stored and could be read, by name, so far
     answered: dict[str, datetime | None] = {}
     models: dict[str, str | None] = {}
     last: dict[str, dict[str, int]] = {}
@@ -853,12 +995,13 @@ def _read_codex_turns(session_file: Path) -> list[dict] | str | None:
         elif kind == "response_item":
             item = payload.get("type")
             if item in ("custom_tool_call", "function_call"):
-                tools = _codex_tool(payload)
+                tools = _codex_tool(payload, stored)
                 if tools is not None:
                     call_id = payload.get("call_id")
                     for tool in tools[0]:
                         pending.append(tool)
                         pending_calls.append(call_id if isinstance(call_id, str) and call_id else None)
+                        pending_called.append(_parse_timestamp(obj.get("timestamp")))
                     pending_unread += 1 if tools[1] else 0
             elif item in ("custom_tool_call_output", "function_call_output"):
                 call_id = payload.get("call_id")
@@ -902,10 +1045,10 @@ def _read_codex_turns(session_file: Path) -> list[dict] | str | None:
             fresh = deltas["input"] - read if read <= deltas["input"] else deltas["input"]
             turns.append({"at": _parse_timestamp(obj.get("timestamp")), "own": fresh + deltas["output"],
                           "write": deltas["cache_write"], "input": fresh, "output": deltas["output"],
-                          "read": read, "tools": pending, "calls": pending_calls, "answered": None,
+                          "read": read, "tools": pending, "calls": pending_calls, "called": pending_called, "answered": None,
                           "model": models.get(turn_id) if isinstance(turn_id, str) else None,
                           "version": None, "reset": reset, "malformed": malformed, "unread": pending_unread})
-            pending, pending_calls, pending_unread = [], [], 0
+            pending, pending_calls, pending_called, pending_unread = [], [], [], 0
     if not recognised or not told_apart or not turns:
         return None
     version = codex_version(session_file)
@@ -922,7 +1065,8 @@ def codex_turns(session_file: Path) -> list[dict] | None:
     `measure._assistant_turns` gives a Claude Code turn: `at` (the usage
     record's time), `own` (fresh input plus output), `write`, `input` (fresh,
     cached input taken out as `codex` takes it), `output`, `read`, `tools`
-    (`(name, given)` pairs, by `CODEX_TOOLS`), `calls`, `answered` (when each
+    (`(name, given)` pairs, by `CODEX_TOOLS`), `calls`, `called` (when each call was
+    made, which is a moment before `at`), `answered` (when each
     call's output was written, by `call_id`, None when it never was), `model`
     and `version` (the rollout's one), and the two flags `codex`'s counter
     rules carry: `reset` (a counter fell, and the turn is counted from its own
